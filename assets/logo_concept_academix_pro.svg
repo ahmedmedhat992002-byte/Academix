@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@500;600;700&amp;display=swap');
+      .brand-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 900; }
+      .brand-sub { font-family: 'Inter', sans-serif; font-weight: 600; letter-spacing: 2.5px; }
+    </style>
+
+    <!-- Outer Glow & Ambient Shadow -->
+    <filter id="proGlow" x="-20%" y="-20%" width="140%" height="140%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="28" flood-color="#0D9488" flood-opacity="0.25" />
+      <feDropShadow dx="0" dy="30" stdDeviation="40" flood-color="#1E3A8A" flood-opacity="0.35" />
+    </filter>
+
+    <!-- Electric Cyan to Royal Blue Gradient (Main Ribbon) -->
+    <linearGradient id="ribbonMainGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="45%" stop-color="#2563EB" />
+      <stop offset="85%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#2DD4BF" />
+    </linearGradient>
+
+    <!-- Front Crossing Loop Gradient -->
+    <linearGradient id="loopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF" />
+      <stop offset="50%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+
+    <!-- Graduation Cap Gradient -->
+    <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+
+    <!-- Deep Shading for Ribbon Fold -->
+    <linearGradient id="shadowFold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B132B" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+
+    <!-- Cyan Glow Line Gradient -->
+    <linearGradient id="cyanLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2DD4BF" />
+      <stop offset="100%" stop-color="#67E8F9" />
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Tech Background Canvas -->
+  <rect width="800" height="800" rx="44" fill="#0A0F1D" />
+
+  <!-- Subtle Ambient Radial Glow Behind Logo -->
+  <circle cx="400" cy="300" r="240" fill="#0D9488" fill-opacity="0.12" filter="blur(60px)" />
+  <circle cx="400" cy="240" r="140" fill="#2563EB" fill-opacity="0.15" filter="blur(40px)" />
+
+  <!-- Geometric Grid Pattern (Subtle Tech Texture) -->
+  <g stroke="#1E293B" stroke-width="1" stroke-opacity="0.35">
+    <line x1="150" y1="0" x2="150" y2="800" />
+    <line x1="275" y1="0" x2="275" y2="800" />
+    <line x1="400" y1="0" x2="400" y2="800" />
+    <line x1="525" y1="0" x2="525" y2="800" />
+    <line x1="650" y1="0" x2="650" y2="800" />
+
+    <line x1="0" y1="150" x2="800" y2="150" />
+    <line x1="0" y1="300" x2="800" y2="300" />
+    <line x1="0" y1="450" x2="800" y2="450" />
+    <line x1="0" y1="600" x2="800" y2="600" />
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN GLYPH: THE MINIMALIST & PROFESSIONAL 'A' + GRADUATION CAP FUSION -->
+  <!-- ========================================================================= -->
+  <g id="GlyphContainer" filter="url(#proGlow)">
+
+    <!-- 1. INSIDE THE "A": CLEAN ASCENDING ANALYTICS CHART (DATA GROWTH) -->
+    <!-- Minimalist, elegant vertical bars rising inside the core of the A -->
+    <g id="GrowthBars" opacity="0.85">
+      <rect x="368" y="360" width="8" height="42" rx="4" fill="#1E3A8A" />
+      <rect x="384" y="342" width="8" height="60" rx="4" fill="#2563EB" />
+      <rect x="400" y="320" width="8" height="82" rx="4" fill="#0D9488" />
+      <rect x="416" y="295" width="8" height="107" rx="4" fill="#2DD4BF" />
+      <!-- Top Glowing Spark on the Highest Bar -->
+      <circle cx="420" cy="295" r="4" fill="#FFFFFF" />
+    </g>
+
+    <!-- 2. THE LEFT PILLAR OF "A" WITH EMBEDDED NEURAL CIRCUIT LINE -->
+    <!-- Bold, clean pillar arching up toward the cap -->
+    <path d="M 276 430 L 332 430 L 372 260 L 328 260 Z" fill="url(#ribbonMainGrad)" />
+    <!-- Sleek Minimalist Neural Track on Left Leg -->
+    <path d="M 296 420 L 340 280" stroke="#67E8F9" stroke-width="2.5" stroke-linecap="round" />
+    <circle cx="304" cy="392" r="4.5" fill="#2DD4BF" />
+    <circle cx="328" cy="318" r="4.5" fill="#67E8F9" />
+
+    <!-- 3. THE SPIRAL LOOP & CROSSBAR OF "A" (Continuous 3D Ribbon) -->
+    <!-- Back Shading fold under the cap -->
+    <path d="M 370 260 C 370 210, 430 210, 430 260 L 416 300 C 416 270, 386 270, 386 295 Z" fill="url(#shadowFold)" />
+    
+    <!-- Smooth Front Swirling Ribbon: curves down, forms crossbar, and drops down right leg -->
+    <path d="M 436 248 C 456 280, 456 315, 426 345 C 388 382, 334 382, 320 376 L 314 398 C 342 408, 410 408, 452 358 C 482 322, 482 272, 450 236 Z" 
+          fill="url(#loopGrad)" />
+
+    <!-- Right Leg Base Anchor -->
+    <path d="M 456 352 L 492 430 L 536 430 L 486 324 Z" fill="url(#ribbonMainGrad)" />
+
+    <!-- 4. THE GRADUATION CAP (MORTARBOARD) AT THE APEX -->
+    <!-- Crisp, prestigious isometric diamond roof of the 'A' -->
+    <!-- Bottom Rim/Band -->
+    <path d="M 324 186 L 400 218 L 476 186 L 400 154 Z" fill="none" stroke="#1E293B" stroke-width="8" stroke-linejoin="round" />
+    
+    <!-- 3D Bevel Facet of Cap -->
+    <path d="M 290 178 L 400 226 L 510 178 L 400 130 Z" fill="url(#capGrad)" />
+    <path d="M 400 226 L 510 178 L 510 188 L 400 236 Z" fill="#0E488F" />
+    <path d="M 290 178 L 400 226 L 400 236 L 290 188 Z" fill="#0C346B" />
+
+    <!-- Cap Top Center Button & Reflection Glint -->
+    <circle cx="400" cy="178" r="6.5" fill="#67E8F9" />
+    <path d="M 400 136 L 490 176" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- 5. THE FIBER-OPTIC ACADEMIC TASSEL (LEFT SIDE) -->
+    <!-- Drops from cap corner and branches into 3 clean glowing data nodes -->
+    <path d="M 322 192 C 316 220, 316 250, 322 284" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round" />
+    <!-- Tassel Ring -->
+    <rect x="318" y="284" width="8" height="5" rx="2" fill="#67E8F9" />
+    <!-- 3 Sleek Micro Tassel Strands with End Nodes -->
+    <path d="M 320 289 L 314 316" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" />
+    <circle cx="314" cy="318" r="3" fill="#67E8F9" />
+
+    <path d="M 322 289 L 322 322" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" />
+    <circle cx="322" cy="324" r="3.5" fill="#FFFFFF" />
+
+    <path d="M 324 289 L 330 316" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" />
+    <circle cx="330" cy="318" r="3" fill="#67E8F9" />
+
+    <!-- 6. THE INTELLECTUAL AI LENS FLARE / SPARKLE -->
+    <!-- Starburst on top right of the cap -->
+    <g transform="translate(488, 168)">
+      <circle cx="0" cy="0" r="14" fill="#67E8F9" fill-opacity="0.25" filter="blur(4px)" />
+      <path d="M 0 -12 L 0 12 M -12 0 L 12 0" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+      <circle cx="0" cy="0" r="3" fill="#FFFFFF" />
+    </g>
+
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- PROFESSIONAL BRAND TYPOGRAPHY -->
+  <!-- ========================================================================= -->
+  <g id="BrandName" transform="translate(400, 560)">
+    
+    <!-- Main Title: Academix AI (Correct Spelling, Pristine Kerning) -->
+    <text x="0" y="0" text-anchor="middle" class="brand-title" font-size="64" letter-spacing="-1">
+      <tspan fill="#FFFFFF">Academix</tspan>
+      <tspan fill="#000000"> </tspan>
+      <tspan fill="#2DD4BF" filter="drop-shadow(0 0 12px rgba(45,212,191,0.6))">AI</tspan>
+    </text>
+
+    <!-- Subtitle (Tracking 2.5px, crisp slate 400) -->
+    <text x="0" y="44" text-anchor="middle" class="brand-sub" font-size="14.5" fill="#94A3B8">
+      ACADEMIC PERFORMANCE &amp; RECOMMENDATION SYSTEM
+    </text>
+
+    <!-- Project Badge Chip -->
+    <rect x="-105" y="74" width="210" height="30" rx="15" fill="#1E293B" stroke="#334155" stroke-width="1" />
+    <circle cx="-82" cy="89" r="4" fill="#2DD4BF" />
+    <text x="12" y="94" text-anchor="middle" class="brand-title" font-size="11.5" font-weight="800" fill="#E2E8F0" letter-spacing="0.8">
+      GRADUATION PROJECT 2026
+    </text>
+  </g>
+
+  <!-- Bottom Accent Line -->
+  <line x1="280" y1="720" x2="520" y2="720" stroke="url(#cyanLine)" stroke-width="2" stroke-linecap="round" opacity="0.4" />
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Cairo:wght@700;900&amp;family=Inter:wght@500;600&amp;display=swap');
+      .logo-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 900; }
+      .arabic-title { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; font-weight: 900; }
+      .logo-sub { font-family: 'Inter', sans-serif; font-weight: 600; letter-spacing: 2px; }
+    </style>
+
+    <linearGradient id="masarGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="60%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#2DD4BF" />
+    </linearGradient>
+
+    <linearGradient id="ribbonDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#172554" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+
+    <filter id="masarShadow" x="-15%" y="-15%" width="130%" height="130%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0F172A" flood-opacity="0.16" />
+    </filter>
+  </defs>
+
+  <rect width="600" height="600" rx="36" fill="#F8FAFC" />
+
+  <!-- App Icon Squircle Container -->
+  <g filter="url(#masarShadow)">
+    <rect x="180" y="70" width="240" height="240" rx="60" fill="#0F172A" />
+    <rect x="181" y="71" width="238" height="238" rx="59" stroke="#334155" stroke-width="1.5" />
+  </g>
+
+  <!-- ICON GLYPH: THE ASCENDING PATHWAY & GRADUATION STAR -->
+  <!-- Letter 'M' (Masar) stylized as an upward staircase and growth trajectory -->
+  <g transform="translate(180, 70)">
+    
+    <!-- Path 1: The Foundation Block (Left Pillar) -->
+    <path d="M 60 180 L 92 180 L 92 130 L 60 144 Z" fill="url(#ribbonDark)" />
+    
+    <!-- Path 2: Upward Ascending Bridge -->
+    <path d="M 88 130 L 126 90 L 152 110 L 120 148 Z" fill="url(#masarGrad)" />
+
+    <!-- Path 3: The Breakthrough Peak & Cap Outline -->
+    <path d="M 124 90 L 176 54 L 188 94 L 150 112 Z" fill="#2DD4BF" />
+
+    <!-- 4. The Graduation Mortarboard Silhouette at Summit -->
+    <path d="M 148 76 L 176 60 L 204 76 L 176 92 Z" fill="#FFFFFF" />
+    <path d="M 176 92 L 204 76 L 176 84 Z" fill="#0D9488" />
+
+    <!-- 5. Guiding Pathway Stars / AI Sparks -->
+    <circle cx="92" cy="180" r="4" fill="#64748B" />
+    <circle cx="120" cy="148" r="4.5" fill="#0D9488" />
+    <circle cx="150" cy="112" r="5" fill="#5EEAD4" />
+    <circle cx="176" cy="60" r="6" fill="#FBBF24" filter="drop-shadow(0 0 8px #F59E0B)" />
+  </g>
+
+  <!-- BRAND TYPOGRAPHY -->
+  <g id="BrandText" transform="translate(300, 395)">
+    <text x="0" y="0" text-anchor="middle" class="logo-title" font-size="42" fill="#0F172A">
+      MASAR <tspan fill="#0D9488">AI</tspan>
+    </text>
+
+    <!-- Arabic Calligraphic Tech Subtitle -->
+    <text x="0" y="32" text-anchor="middle" class="arabic-title" font-size="16" fill="#1E3A8A">
+      مَسار · المرشد الأكاديمي الذكي
+    </text>
+
+    <text x="0" y="58" text-anchor="middle" class="logo-sub" font-size="11" fill="#64748B">
+      PERSONALIZED ACADEMIC PATHWAY
+    </text>
+  </g>
+</svg>

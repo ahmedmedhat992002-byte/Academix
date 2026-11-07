@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@500;600&amp;display=swap');
+      .logo-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 900; }
+      .logo-sub { font-family: 'Inter', sans-serif; font-weight: 600; letter-spacing: 2px; }
+    </style>
+
+    <!-- Deep Blue to Teal Gradient -->
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+
+    <!-- Vibrant Teal Glow Gradient -->
+    <linearGradient id="tealGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#2DD4BF" />
+    </linearGradient>
+
+    <!-- Soft Ambient Shadow -->
+    <filter id="logoShadow" x="-15%" y="-15%" width="130%" height="130%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#1E3A8A" flood-opacity="0.18" />
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0D9488" flood-opacity="0.12" />
+    </filter>
+
+    <!-- Icon Card Clip -->
+    <clipPath id="squircleClip">
+      <rect x="180" y="70" width="240" height="240" rx="60" />
+    </clipPath>
+  </defs>
+
+  <!-- Clean Canvas Background -->
+  <rect width="600" height="600" rx="36" fill="#F8FAFC" />
+
+  <!-- App Icon Squircle Container with Soft Shadow -->
+  <g filter="url(#logoShadow)">
+    <rect x="180" y="70" width="240" height="240" rx="60" fill="url(#brandGrad)" />
+    <!-- Glass Inner Border -->
+    <rect x="181" y="71" width="238" height="238" rx="59" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="2" />
+  </g>
+
+  <!-- ICON GLYPH: THE EDUPULSE EMBLEM -->
+  <!-- Combining Graduation Cap (Education) + Dynamic Heartbeat/Data Pulse + AI Spark -->
+  <g transform="translate(180, 70)">
+    
+    <!-- Background Ambient Glow Ring -->
+    <circle cx="120" cy="120" r="70" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5" stroke-dasharray="6 6" />
+
+    <!-- 1. The Graduation Cap Top Diamond (Abstract Origami Fold) -->
+    <path d="M 120 54 L 184 86 L 120 114 L 56 86 Z" fill="#FFFFFF" fill-opacity="0.95" />
+    <!-- 3D Shadow Facet of the Cap -->
+    <path d="M 120 114 L 184 86 L 120 98 Z" fill="#0D9488" fill-opacity="0.3" />
+
+    <!-- 2. The Tassel & Neural Drop -->
+    <path d="M 66 92 Q 52 110, 56 136" fill="none" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round" />
+    <circle cx="56" cy="138" r="4.5" fill="#5EEAD4" />
+
+    <!-- 3. The Academic Pulse Line (ECG / Analytics Trajectory Wave) -->
+    <!-- Passes fluidly through the graduation cap into an upward breakthrough surge -->
+    <path d="M 44 148 L 82 148 L 96 126 L 112 174 L 132 104 L 148 156 L 164 144 L 196 144" 
+          fill="none" 
+          stroke="url(#tealGlow)" 
+          stroke-width="5" 
+          stroke-linecap="round" 
+          stroke-linejoin="round" />
+
+    <!-- 4. Peak Progress Glow Points (Data Nodes) -->
+    <circle cx="132" cy="104" r="6" fill="#FFFFFF" filter="drop-shadow(0 0 6px #5EEAD4)" />
+    <circle cx="112" cy="174" r="4" fill="#5EEAD4" />
+    <circle cx="196" cy="144" r="5" fill="#FFFFFF" />
+
+    <!-- 5. AI Sparkle at Top Right (Smart Intelligence) -->
+    <path d="M 176 56 Q 182 64, 190 64 Q 182 64, 176 72 Q 170 64, 162 64 Q 170 64, 176 56 Z" fill="#FACC15" />
+  </g>
+
+  <!-- BRAND TYPOGRAPHY -->
+  <g id="BrandText" transform="translate(300, 395)">
+    <!-- Main Title -->
+    <text x="0" y="0" text-anchor="middle" class="logo-title" font-size="44" fill="#0F172A">
+      Edu<tspan fill="#0D9488">Pulse</tspan>
+    </text>
+
+    <!-- Subtitle / Academic Tagline -->
+    <text x="0" y="30" text-anchor="middle" class="logo-sub" font-size="12" fill="#64748B">
+      ACADEMIC ANALYTICS &amp; AI RECOMMENDATION
+    </text>
+
+    <!-- Badge Pill -->
+    <rect x="-85" y="52" width="170" height="26" rx="13" fill="#DBEAFE" />
+    <text x="0" y="69" text-anchor="middle" class="logo-title" font-size="11" font-weight="800" fill="#1E3A8A" letter-spacing="0.5">
+      GRADUATION PROJECT 2026
+    </text>
+  </g>
+
+  <!-- Accent Decorative Grid Dots -->
+  <g fill="#CBD5E1" opacity="0.6">
+    <circle cx="50" cy="50" r="2.5" />
+    <circle cx="70" cy="50" r="2.5" />
+    <circle cx="90" cy="50" r="2.5" />
+    <circle cx="50" cy="70" r="2.5" />
+    <circle cx="70" cy="70" r="2.5" />
+    <circle cx="90" cy="70" r="2.5" />
+
+    <circle cx="510" cy="530" r="2.5" />
+    <circle cx="530" cy="530" r="2.5" />
+    <circle cx="550" cy="530" r="2.5" />
+    <circle cx="510" cy="550" r="2.5" />
+    <circle cx="530" cy="550" r="2.5" />
+    <circle cx="550" cy="550" r="2.5" />
+  </g>
+</svg>

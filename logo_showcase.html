@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>معرض الشعارات الإبداعية — مشروع التخرج 2026</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    :root {
+      --primary: #1E3A8A;
+      --teal: #0D9488;
+      --amber: #F59E0B;
+      --bg-dark: #0B0F19;
+      --card-dark: #111827;
+      --border-dark: #1F2937;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-dark);
+      color: #F8FAFC;
+      min-height: 100vh;
+      padding: 30px 20px 60px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .showcase-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(13, 148, 136, 0.2);
+      border: 1px solid rgba(13, 148, 136, 0.4);
+      color: #5EEAD4;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .showcase-header h1 {
+      font-size: 32px;
+      font-weight: 900;
+      color: #FFFFFF;
+      margin-bottom: 8px;
+    }
+
+    .showcase-header p {
+      color: #94A3B8;
+      font-size: 15px;
+      max-width: 650px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Grid of Concepts */
+    .concepts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 28px;
+      margin-bottom: 40px;
+    }
+
+    .concept-card {
+      background: var(--card-dark);
+      border: 1.5px solid var(--border-dark);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s, border-color 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .concept-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--teal);
+    }
+
+    .concept-card.featured {
+      border-color: #0D9488;
+      box-shadow: 0 0 30px rgba(13, 148, 136, 0.2);
+    }
+
+    .card-preview {
+      background: #F8FAFC;
+      padding: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 380px;
+      position: relative;
+    }
+
+    .card-preview img {
+      max-width: 100%;
+      height: auto;
+      max-height: 340px;
+      filter: drop-shadow(0 10px 25px rgba(15, 23, 42, 0.12));
+    }
+
+    .card-details {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .concept-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: #5EEAD4;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .concept-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 8px;
+    }
+
+    .concept-desc {
+      font-size: 13.5px;
+      color: #94A3B8;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    .concept-philosophy {
+      background: #1F2937;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: #E2E8F0;
+      margin-bottom: 18px;
+      border-right: 3px solid var(--teal);
+      line-height: 1.5;
+    }
+
+    .concept-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-download {
+      flex: 1;
+      background: var(--teal);
+      color: #FFFFFF;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-download:hover {
+      background: #14B8A6;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #1F2937;
+      color: #D1D5DB;
+      border: 1px solid #374151;
+      padding: 12px 14px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background: #374151;
+      color: #FFF;
+    }
+
+    /* Mockup phone home screen */
+    .mockup-section {
+      background: var(--card-dark);
+      border: 1px solid var(--border-dark);
+      border-radius: 24px;
+      padding: 30px;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .mockup-section h3 {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .mockup-section p {
+      color: #94A3B8;
+      font-size: 13.5px;
+      margin-bottom: 24px;
+    }
+
+    .icons-row {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      flex-wrap: wrap;
+    }
+
+    .phone-icon-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .phone-app-squircle {
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s;
+    }
+
+    .phone-app-squircle:hover {
+      transform: scale(1.08);
+    }
+
+    .phone-app-squircle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .phone-app-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #D1D5DB;
+    }
+
+    .back-nav {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .back-link {
+      color: #5EEAD4;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header class="showcase-header">
+      <div class="badge-pill">
+        <i class="ph-fill ph-sparkle"></i>
+        <span>هوية بصرية إبداعية 2026</span>
+      </div>
+      <h1>مفاهيم الشعار الاحترافية لتطبيق التخرج</h1>
+      <p>تصميمات Vector SVG فائقة الجودة مصممة هندسياً للدمج بين <strong>التعليم الأكاديمي</strong> و <strong>نبض البيانات والذكاء الاصطناعي</strong>، جاهزة للنقل مباشرة إلى Figma وتطبيق الهاتف.</p>
+    </header>
+
+    <div class="concepts-grid">
+
+      <!-- ========================================================================= -->
+      <!-- TOP PRIORITY: ACADEMIX AI LOGO TUNED TO THE EXACT APPLICATION PALETTE     -->
+      <!-- ========================================================================= -->
+      <div class="concept-card featured" style="grid-column: 1 / -1; border-color: #0D9488; box-shadow: 0 0 60px rgba(13, 148, 136, 0.4); background: #08111E;">
+        <div style="background: rgba(13, 148, 136, 0.15); border-bottom: 1px solid rgba(13, 148, 136, 0.3); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="background: #0D9488; color: #FFF; font-weight: 900; font-size: 13px; padding: 4px 12px; border-radius: 20px;">النسخة المعتمدة للتطبيق 📱</span>
+            <strong style="color: #5EEAD4; font-size: 16px;">Academix AI — متناسق 100% مع ألوان تطبيق الهاتف</strong>
+          </div>
+          <span style="color: #94A3B8; font-size: 13px;">Royal Blue (#1E3A8A) + Vibrant Teal (#0D9488)</span>
+        </div>
+
+        <!-- 3 Previews Grid: Light Mode Logo, Dark Mode Logo, Mobile App Icon -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; padding: 24px; background: #060B14;">
+          
+          <!-- 1. Light Mode Card -->
+          <div style="background: #F8FAFC; border-radius: 18px; padding: 20px; text-align: center; border: 1.5px solid #E2E8F0; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <span style="background: #E2E8F0; color: #0F172A; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 12px; display: inline-block; margin-bottom: 12px;">Light Theme (لواجهات التطبيق البيضاء)</span>
+              <div style="min-height: 220px; display: flex; align-items: center; justify-content: center;">
+                <img src="assets/academix_app_logo_light.svg" alt="Academix AI Light Logo" style="max-height: 200px; width: 100%; object-fit: contain;">
+              </div>
+            </div>
+            <a href="assets/academix_app_logo_light.svg" download class="btn-download" style="background: #1E3A8A; color: #FFF; font-size: 12.5px; padding: 10px 14px; margin-top: 14px;">
+              <i class="ph ph-download-simple"></i>
+              <span>تحميل SVG الفاتح (Light)</span>
+            </a>
+          </div>
+
+          <!-- 2. Dark Mode Card -->
+          <div style="background: #0F172A; border-radius: 18px; padding: 20px; text-align: center; border: 1.5px solid #1E293B; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <span style="background: #1E293B; color: #5EEAD4; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 12px; display: inline-block; margin-bottom: 12px;">Dark Theme (للكروت الكحلية والدارك مود)</span>
+              <div style="min-height: 220px; display: flex; align-items: center; justify-content: center;">
+                <img src="assets/academix_app_logo_dark.svg" alt="Academix AI Dark Logo" style="max-height: 200px; width: 100%; object-fit: contain;">
+              </div>
+            </div>
+            <a href="assets/academix_app_logo_dark.svg" download class="btn-download" style="background: #0D9488; color: #FFF; font-size: 12.5px; padding: 10px 14px; margin-top: 14px;">
+              <i class="ph ph-download-simple"></i>
+              <span>تحميل SVG الداكن (Dark)</span>
+            </a>
+          </div>
+
+          <!-- 3. Mobile App Icon Squircle -->
+          <div style="background: #0B132B; border-radius: 18px; padding: 20px; text-align: center; border: 1.5px solid #1D2D50; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <span style="background: rgba(13, 148, 136, 0.2); color: #2DD4BF; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 12px; display: inline-block; margin-bottom: 12px;">Mobile App Icon (أيقونة شاشة الهاتف)</span>
+              <div style="min-height: 220px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px;">
+                <img src="assets/academix_app_icon.svg" alt="Academix AI App Icon" style="width: 140px; height: 140px; object-fit: contain; filter: drop-shadow(0 15px 30px rgba(0,0,0,0.5));">
+                <span style="color: #94A3B8; font-size: 12px; font-weight: 600;">Academix AI (512×512)</span>
+              </div>
+            </div>
+            <a href="assets/academix_app_icon.svg" download class="btn-download" style="background: linear-gradient(135deg, #1E3A8A, #0D9488); color: #FFF; font-size: 12.5px; padding: 10px 14px; margin-top: 14px;">
+              <i class="ph ph-download-simple"></i>
+              <span>تحميل أيقونة التطبيق (App Icon)</span>
+            </a>
+          </div>
+
+        </div>
+
+        <div class="card-details" style="padding: 24px;">
+          <div class="concept-philosophy" style="border-right-color: #0D9488; background: #0E172A; margin-bottom: 0;">
+            <strong style="color: #5EEAD4; font-size: 15px;">كيف تم ضبط الألوان هندسياً لتطابق التطبيق؟</strong>
+            <ul style="padding-right: 20px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; color: #E2E8F0; font-size: 13.5px;">
+              <li><strong style="color: #60A5FA;">الأزرق الملكي الأكاديمي (#1E3A8A):</strong> يمثل الهوية الجامعية الرسمية (المستخدمة في زر تسجيل الدخول Sign In، شريط التنقل، وبطاقة الطالب الجامعية).</li>
+              <li><strong style="color: #2DD4BF;">التيل الذكي المشع (#0D9488 / #14B8A6):</strong> يمثل خوارزميات محرك التوصيات بالذكاء الاصطناعي (AI Curricular Engine) وعقد البيانات المتفرعة.</li>
+              <li><strong style="color: #FFFFFF;">التصميم فلات ونقي (Flat &amp; Clean):</strong> تم إزالة اللمعة الزائدة ليصبح الشعار عصرياً ومريحاً للعين، ومناسباً جداً للمشروع الأكاديمي وأساتذة القسم والمناقشة.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- HERO ADOPTED: THE EXACT REPLICA OF USER REFERENCE (ACADEMIX AI OFFICIAL) -->
+      <div class="concept-card featured" style="grid-column: 1 / -1; border-color: #00F2FE; box-shadow: 0 0 60px rgba(0, 242, 254, 0.35); background: #0A0F1D;">
+        <div class="card-preview" style="background: #070B14; min-height: 520px; padding: 20px;">
+          <img src="assets/academix_ai_official_logo.svg" alt="Academix AI Official Logo" style="max-height: 480px; width: 100%;">
+        </div>
+        <div class="card-details">
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <span class="concept-tag" style="color: #00F2FE; font-size: 14px; font-weight: 900;">🎯 الشعار الرسمي المعتمد (المطابق لصورتك بالملي مع أعلى دقة هندسية)</span>
+              <span style="background: rgba(0, 242, 254, 0.15); color: #00F2FE; border: 1px solid #00F2FE; padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 800;">Ultra Precision Vector SVG</span>
+            </div>
+            <h2 class="concept-title" style="font-size: 30px;">Academix AI — الهوية البصرية الرسمية لمشروع التخرج 2026</h2>
+            <p class="concept-desc" style="font-size: 15.5px; color: #CBD5E1;">
+              تمت مطابقة <strong>الصورة التي أرسلتها بكل تفاصيلها الهندسية المتقنة</strong> وتحويلها إلى <strong>ملف Vector SVG فائق الدقة والنقاء</strong> قابل للتكبير والطباعة بحجم غير محدود:
+            </p>
+            
+            <div class="concept-philosophy" style="border-right-color: #00F2FE; background: #0E1628;">
+              <strong>تفاصيل الهيكل الهندسي المتطابق مع صورتك:</strong>
+              <ul style="padding-right: 20px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; color: #E2E8F0; font-size: 14px;">
+                <li><strong style="color: #00F2FE;">قبعة التخرج ذات الطوق الأسطواني (Headband Collar):</strong> في قمة الحرف A ترتكز قبعة التخرج مع الطوق البيضاوي الداخلي المتناسق.</li>
+                <li><strong style="color: #00F2FE;">الشراشيب المتدلية على اليسار (The Tassel):</strong> نازلة من الحافة اليسرى للقبعة بحبل مستقيم ينتهي برأس الشرابة الأنيق.</li>
+                <li><strong style="color: #00F2FE;">شريط الموجة المتفرع إلى 3 عقد بيانات (The 3 Data Nodes):</strong> ينطلق الشريط من أسفل الساق اليسرى ليمر عبر قلب الحرف A، ثم يلتف للأعلى متفرعاً إلى <strong>3 أذرع بيانات تنتهي بدوائر الـ AI المزدوجة</strong> المطابقة تماماً لصورتك!</li>
+                <li><strong style="color: #FFFFFF;">التدرج اللوني الأصلي:</strong> من الأزرق الملكي في الأسفل (`#2563EB`) إلى التركواز والسيان الكهربائي المتوهج في الأعلى (`#00F2FE`).</li>
+                <li><strong style="color: #FFFFFF;">الكتابة والنصوص:</strong> كلمة <strong>"Academix"</strong> ناصعة البياض مع كلمة <strong>"AI"</strong> بالسيان المتوهج وشعار النظام بالأسفل.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="concept-actions" style="margin-top: 16px;">
+            <a href="assets/academix_ai_official_logo.svg" download class="btn-download" style="background: linear-gradient(135deg, #1E3A8A, #00F2FE); font-size: 15px; padding: 15px 28px; font-weight: 800;">
+              <i class="ph ph-download-simple"></i>
+              <span>📥 تحميل ملف الـ SVG الرسمي لفيجما (Academix AI Official)</span>
+            </a>
+            <a href="assets/academix_ai_official_logo.svg" target="_blank" class="btn-secondary" style="font-size: 14px; padding: 15px 22px;">
+              <i class="ph ph-arrow-square-out"></i>
+              <span>عرض بالحجم الكامل 900×900</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRIMARY ADOPTED: ACADEMIX AI FLAT 2D VECTOR (BASED ON REFERENCE WITHOUT 3D) -->
+      <div class="concept-card featured" style="grid-column: 1 / -1; border-color: #00F2FE; box-shadow: 0 0 50px rgba(0, 242, 254, 0.28); background: #0E1526;">
+        <div class="card-preview" style="background: #0A0E1A; min-height: 480px;">
+          <img src="assets/logo_academix_flat_vector.svg" alt="Academix AI Flat 2D Vector Logo" style="max-height: 440px;">
+        </div>
+        <div class="card-details">
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <span class="concept-tag" style="color: #00F2FE; font-size: 14px; font-weight: 900;">⭐ التصميم المعتمد رسمياً (Flat 2D Vector بدون ثري دي)</span>
+              <span style="background: rgba(0, 242, 254, 0.15); color: #00F2FE; border: 1px solid #00F2FE; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: bold;">Professional 2D Vector</span>
+            </div>
+            <h2 class="concept-title" style="font-size: 28px;">Academix AI (Flat Vector Edition) — نفس فكرتك بالضبط بأسلوب مسطح راقٍ</h2>
+            <p class="concept-desc" style="font-size: 15px; color: #CBD5E1;">
+              تم أخذ <strong>نفس التصميم والعناصر التي اخترتها بالكامل</strong> (قبعة التخرج، حرف A الملتف بالشريط، مسارات الدوائر العصبية في الداخل، وأعمدة الـ Analytics الصاعدة في الأسفل)، ولكن تم تحويلها من أسلوب الـ 3D البلاستيكي المعقد إلى <strong>تصميم Vector 2D مسطح ونظيف جداً (Modern Flat Vector)</strong> يطابق أعلى معايير الـ Tech Brands العالمية.
+            </p>
+            
+            <div class="concept-philosophy" style="border-right-color: #00F2FE; background: #131E33;">
+              <strong>مميزات هذا التحويل الفلات (2D Flat):</strong>
+              <ul style="padding-right: 20px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; color: #E2E8F0; font-size: 13.5px;">
+                <li><strong style="color: #00F2FE;">وضوح فائق وخفة في الأداء:</strong> تم الاستغناء عن اللمعة البلاستيكية والظلال الثقيلة المعقدة، والاعتماد على خطوط وأشكال هندسية نظيفة بتدرج ناعم يسهل استخدامه في أي شاشة أو مطبوعات.</li>
+                <li><strong style="color: #FFFFFF;">نفس العناصر الأصلية بدقة:</strong> الساق اليسرى لحرف A، الشريط الملتف في الساق اليمنى، الدوائر العصبية في المنتصف، وأعمدة الرسم البياني على اليمين موجودة بالكامل.</li>
+                <li><strong style="color: #00F2FE;">ألوان نظيفة وعميقة:</strong> أزرق ملكي كحلي عميق مع تركواز كهربائي مشرق عالي التباين (Contrast).</li>
+                <li><strong style="color: #FFFFFF;">ملف Vector أصلي لفيجما:</strong> الشعار مرسوم بالكامل كمسارات Vector حقيقية وليس صورة بكسل، مما يمكنك من فكه وتعديله بالكامل داخل Figma.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="concept-actions" style="margin-top: 14px;">
+            <a href="assets/logo_academix_flat_vector.svg" download class="btn-download" style="background: linear-gradient(135deg, #1E3A8A, #00D2D3); font-size: 15px; padding: 14px 24px; font-weight: 800;">
+              <i class="ph ph-download-simple"></i>
+              <span>تحميل SVG الشعار المعتمد لفيجما (Flat Vector)</span>
+            </a>
+            <a href="assets/logo_academix_flat_vector.svg" target="_blank" class="btn-secondary" style="font-size: 14px; padding: 14px 20px;">
+              <i class="ph ph-arrow-square-out"></i>
+              <span>عرض بالحجم الكامل 800×800</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- PURE SYMBOLIC MARK: THE ACADEMIC NAVIGATOR (LETTER-INDEPENDENT) -->
+      <div class="concept-card featured" style="grid-column: 1 / -1; border-color: #FBBF24; box-shadow: 0 0 50px rgba(251, 191, 36, 0.25); background: #0C0E1A;">
+        <div class="card-preview" style="background: #080912; min-height: 480px;">
+          <img src="assets/logo_concept_symbolic_mark.svg" alt="Academic Navigator Symbolic Mark" style="max-height: 440px;">
+        </div>
+        <div class="card-details">
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <span class="concept-tag" style="color: #FBBF24; font-size: 14px; font-weight: 900;">🌟 الشعار الرمزي الخالص (بعيداً عن الحروف والأسماء)</span>
+              <span style="background: rgba(251, 191, 36, 0.15); color: #FBBF24; border: 1px solid #FBBF24; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: bold;">Pure Iconic Symbol</span>
+            </div>
+            <h2 class="concept-title" style="font-size: 28px;">The Academic Navigator (بوصلة التوجيه ومنحنى الصعود)</h2>
+            <p class="concept-desc" style="font-size: 15px; color: #CBD5E1;">
+              شعار أيقوني بحت <strong>غير مقيد بأي حرف أو اسم تجاري معين</strong>، بل يجسد الفلسفة الكاملة لمشروع التخرج: <strong>تحليل الأداء (المنحنى الحلزوني الصاعد) + الذكاء الاصطناعي (نجمة البوصلة ونقاط العقد) + الهدف الأسمى (قبعة التخرج في القمة)</strong>.
+            </p>
+            
+            <div class="concept-philosophy" style="border-right-color: #FBBF24; background: #131728;">
+              <strong>دلالات الرموز الأربعة المندمجة:</strong>
+              <ul style="padding-right: 20px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; color: #E2E8F0; font-size: 13.5px;">
+                <li><strong style="color: #FBBF24;">نجمة البوصلة المضيئة في المركز (The Guiding Beacon):</strong> ترمز إلى <strong>محرك التوصيات (AI Recommender)</strong> الذي يضيء للطالب المسار الصحيح للمواد مثل النجمة القطبية.</li>
+                <li><strong style="color: #F43F5E;">شريط الصعود الديناميكي (Soaring Trajectory Swoosh):</strong> منحنى صاعد حلزوني ينطلق من أسفل ويتسارع للأعلى متجاوزاً الصعاب ليعبر عن <strong>تحليل وتطور الـ GPA</strong>.</li>
+                <li><strong style="color: #C084FC;">قبعة التخرج العائمة في الذروة (The Zenith):</strong> تمثل الهدف النهائي لكل طالب جامعي، بتدرج بنفسجي ملكي هادئ.</li>
+                <li><strong style="color: #10B981;">نقاط القياس والمحطات (Data Milestones):</strong> عقد متصلة بالمسار من الأخضر (البداية) إلى الذهب (التخرج بمرتبة الشرف).</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="concept-actions" style="margin-top: 14px;">
+            <a href="assets/logo_concept_symbolic_mark.svg" download class="btn-download" style="background: linear-gradient(135deg, #7C3AED, #F59E0B); font-size: 15px; padding: 14px 24px; font-weight: 800;">
+              <i class="ph ph-download-simple"></i>
+              <span>تحميل SVG الشعار الرمزي لفيجما (Symbolic Mark)</span>
+            </a>
+            <a href="assets/logo_concept_symbolic_mark.svg" target="_blank" class="btn-secondary" style="font-size: 14px; padding: 14px 20px;">
+              <i class="ph ph-arrow-square-out"></i>
+              <span>عرض بالحجم الكامل 800×800</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- MASTERPIECE: ACADEMIX AI (FUSION OF BOTH USER REFERENCES + NEW VIBRANT PALETTE) -->
+      <div class="concept-card featured" style="grid-column: 1 / -1; border-color: #F43F5E; box-shadow: 0 0 50px rgba(244, 63, 94, 0.28); background: #0E1022;">
+        <div class="card-preview" style="background: #090A15; min-height: 480px;">
+          <img src="assets/logo_concept_academix_fusion.svg" alt="Academix AI Fusion Concept" style="max-height: 440px;">
+        </div>
+        <div class="card-details">
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <span class="concept-tag" style="color: #F43F5E; font-size: 14px; font-weight: 900;">🔥 التحفة النهائية: دمج الصورتين بألوان جديدة مبتكرة</span>
+              <span style="background: rgba(244, 63, 94, 0.15); color: #F43F5E; border: 1px solid #F43F5E; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: bold;">Sunset Violet &amp; Amber Gold</span>
+            </div>
+            <h2 class="concept-title" style="font-size: 28px;">Academix AI (The Fusion Edition) — شارت الصعود المندمج مع قبعة التخرج وحرف A</h2>
+            <p class="concept-desc" style="font-size: 15px; color: #CBD5E1;">
+              تم الدمج الهندسي الذكي بين الصورتين اللتين أرسلتهما: <strong>جعلنا الضلع الأوسط لحرف الـ A هو نفسه الرسم البياني الصاعد للأداء الأكاديمي (Ascending Line Chart) بنقاطه العصبية</strong>، مع <strong>تغيير الألوان الزرقاء التقليدية</strong> إلى مزيج لوني عصري ومبهر جداً (Deep Indigo + Electric Violet + Sunset Coral + Luminous Gold).
+            </p>
+            
+            <div class="concept-philosophy" style="border-right-color: #F43F5E; background: #161833;">
+              <strong>تفاصيل الدمج والابتكار الهندسي:</strong>
+              <ul style="padding-right: 20px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; color: #E2E8F0; font-size: 13.5px;">
+                <li><strong style="color: #FBBF24;">الضلع الأوسط هو شارت الصعود:</strong> الضلع الذي يربط ساقي الـ A يبدأ من اليسار كخط بياني، ثم ينطلق بقوة للأعلى مخترقاً الساق اليمنى وينتهي بنقاط بيانات ذهبية متوهجة تعبر عن التفوق الأكاديمي.</li>
+                <li><strong style="color: #A855F7;">قبعة التخرج المندمجة كتاج:</strong> قبعة التخرج في القمة أصبحت نقية وذات أبعاد هندسية حادة وأنيقة دون أي زحام ثلاثي أبعاد، مع شرابة متدلية بلون بنفسجي كهربي.</li>
+                <li><strong style="color: #F43F5E;">الألوان الجديدة غير المعتادة:</strong> استبدلنا الأزرق الفاتح التقليدي بألوان الـ AI الحديثة (بنفسجي النجوم، والوردي المرجاني Sunset Coral، والذهب الساطع)، وهي ألوان تعطي فخامة وجرأة تكسر رتابة المشاريع المعتادة.</li>
+                <li><strong style="color: #FFFFFF;">بساطة واحترافية قابلة للاستخدام:</strong> الشعار أصبح Scalable؛ يظهر بوضوح فائق سواء كان بحجم 16px كأيقونة في المتصفح أو على شاشة عرض عملاقة في قاعة المناقشة.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="concept-actions" style="margin-top: 14px;">
+            <a href="assets/logo_concept_academix_fusion.svg" download class="btn-download" style="background: linear-gradient(135deg, #E11D48, #F59E0B); font-size: 15px; padding: 14px 24px; font-weight: 800;">
+              <i class="ph ph-download-simple"></i>
+              <span>تحميل SVG التحفة النهائية لفيجما (Fusion Edition)</span>
+            </a>
+            <a href="assets/logo_concept_academix_fusion.svg" target="_blank" class="btn-secondary" style="font-size: 14px; padding: 14px 20px;">
+              <i class="ph ph-arrow-square-out"></i>
+              <span>عرض بالحجم الكامل 800×800</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- CONCEPT 2: EDUPULSE -->
+      <div class="concept-card">
+        <div class="card-preview">
+          <img src="assets/logo_concept_edupulse.svg" alt="EduPulse Logo Concept">
+        </div>
+        <div class="card-details">
+          <div>
+            <span class="concept-tag">المفهوم الثاني</span>
+            <h2 class="concept-title">EduPulse — نبض التعليم والذكاء الأكاديمي</h2>
+            <p class="concept-desc">دمج انسيابي بين <strong>قبعة التخرج</strong> و <strong>نبض مؤشرات الأداء الحيوية (Data Pulse Wave)</strong> مع نقاط العقد العصبية ونجمة الصعود الأكاديمي.</p>
+            
+            <div class="concept-philosophy">
+              <strong>فلسفة الرمز:</strong> الخط الصاعد يعبر عن طفرة صعود الـ GPA للطالب، واختراقه لقبعة التخرج يرمز للنجاح الأكاديمي بمرتبة الشرف.
+            </div>
+          </div>
+
+          <div class="concept-actions">
+            <a href="assets/logo_concept_edupulse.svg" download class="btn-download">
+              <i class="ph ph-download-simple"></i>
+              <span>تحميل SVG لفيجما (EduPulse)</span>
+            </a>
+            <a href="assets/logo_concept_edupulse.svg" target="_blank" class="btn-secondary">
+              <i class="ph ph-arrow-square-out"></i>
+              <span>عرض بالحجم الكامل</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONCEPT 3: MASAR AI -->
+      <div class="concept-card">
+        <div class="card-preview" style="background: #0F172A;">
+          <img src="assets/logo_concept_masar.svg" alt="Masar AI Logo Concept">
+        </div>
+        <div class="card-details">
+          <div>
+            <span class="concept-tag" style="color: #93C5FD;">المفهوم الثالث</span>
+            <h2 class="concept-title">MASAR AI — مَسار (المرشد الأكاديمي)</h2>
+            <p class="concept-desc">رمز حرف <strong>M</strong> بتجريد ثلاثي الأبعاد هندسي يمثل درجات سلم صاعدة ونقاط توجيه مضيئة تنتهي بنجمة التخرج الذهبية.</p>
+            
+            <div class="concept-philosophy">
+              <strong>فلسفة الرمز:</strong> يعبر عن خارطة الطريق (Roadmap) والمسار الآمن الذي يرسمه التطبيق للطالب لتجاوز عقبات المواد والتخرج بأمان.
+            </div>
+          </div>
+
+          <div class="concept-actions">
+            <a href="assets/logo_concept_masar.svg" download class="btn-download" style="background: #2563EB;">
+              <i class="ph ph-download-simple"></i>
+              <span>تحميل SVG لفيجما (Masar AI)</span>
+            </a>
+            <a href="assets/logo_concept_masar.svg" target="_blank" class="btn-secondary">
+              <i class="ph ph-arrow-square-out"></i>
+              <span>عرض بالحجم الكامل</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Mobile App Icon Preview Mockup -->
+    <div class="mockup-section">
+      <h3>📱 كيف يظهر الشعار كأيقونة تطبيق حقيقية على شاشة الهاتف؟</h3>
+      <p>معاينة دقيقة بمقاس الأيقونة في iOS و Android (Squircle App Icon with Ambient Elevation):</p>
+
+      <div class="icons-row">
+        <!-- Academix AI Official App Icon -->
+        <div class="phone-icon-item">
+          <div class="phone-app-squircle" style="background: #070B14; border: 2px solid #00F2FE; box-shadow: 0 12px 36px rgba(0,242,254,0.4);">
+            <svg width="48" height="48" viewBox="0 0 900 900" fill="none">
+              <!-- Cap -->
+              <path d="M 450 100 L 590 190 L 450 256 L 310 190 Z" fill="url(#mainBrandGrad)" />
+              <path d="M 374 238 C 374 216, 526 216, 526 238 L 526 290 C 526 312, 374 312, 374 290 Z" fill="url(#mainBrandGrad)" />
+              <!-- A Legs -->
+              <path d="M 374 300 L 426 300 L 332 490 L 268 490 Z" fill="url(#mainBrandGrad)" />
+              <path d="M 474 300 L 526 300 L 610 490 L 546 490 L 520 430 L 474 430 Z" fill="url(#mainBrandGrad)" />
+              <!-- Wave & 3 Nodes -->
+              <path d="M 282 486 C 304 436, 360 410, 436 414 C 496 418, 532 374, 550 326 C 564 366, 520 446, 430 440 C 374 436, 334 456, 314 490 Z" fill="url(#mainBrandGrad)" />
+              <circle cx="582" cy="282" r="16" fill="#00F2FE" />
+              <circle cx="628" cy="342" r="16" fill="#00F2FE" />
+              <circle cx="630" cy="424" r="14" fill="#00F2FE" />
+            </svg>
+          </div>
+          <span class="phone-app-name" style="color: #00F2FE; font-weight: 800;">Academix Official</span>
+        </div>
+
+        <!-- EduPulse App Icon -->
+        <div class="phone-icon-item">
+          <div class="phone-app-squircle" style="background: linear-gradient(135deg, #1E3A8A, #0D9488);">
+            <svg width="46" height="46" viewBox="0 0 240 240" fill="none">
+              <path d="M 120 54 L 184 86 L 120 114 L 56 86 Z" fill="#FFFFFF" />
+              <path d="M 44 148 L 82 148 L 96 126 L 112 174 L 132 104 L 148 156 L 164 144 L 196 144" fill="none" stroke="#5EEAD4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="132" cy="104" r="9" fill="#FFFFFF" />
+            </svg>
+          </div>
+          <span class="phone-app-name">EduPulse</span>
+        </div>
+
+        <!-- Masar App Icon -->
+        <div class="phone-icon-item">
+          <div class="phone-app-squircle" style="background: #0F172A; border: 1.5px solid #1E293B;">
+            <svg width="46" height="46" viewBox="0 0 240 240" fill="none">
+              <path d="M 88 130 L 126 90 L 152 110 L 120 148 Z" fill="#0D9488" />
+              <path d="M 148 76 L 176 60 L 204 76 L 176 92 Z" fill="#FFFFFF" />
+              <circle cx="176" cy="60" r="8" fill="#FBBF24" />
+            </svg>
+          </div>
+          <span class="phone-app-name">Masar AI</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="back-nav">
+      <a href="index.html" class="back-link">
+        <i class="ph ph-arrow-right"></i>
+        <span>الرجوع إلى بروتوتايب الشاشات الخمسة (Figma Prototype)</span>
+      </a>
+    </div>
+
+  </div>
+
+</body>
+</html>

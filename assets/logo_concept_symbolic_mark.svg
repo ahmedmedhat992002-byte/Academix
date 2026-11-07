@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@500;600;700&amp;display=swap');
+      .brand-title { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; font-weight: 900; }
+      .brand-sub { font-family: 'Inter', -apple-system, sans-serif; font-weight: 600; letter-spacing: 2px; }
+    </style>
+
+    <!-- Deep Tech Glow Filters -->
+    <filter id="symbolGlow" x="-30%" y="-30%" width="160%" height="160%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#6366F1" flood-opacity="0.35" />
+      <feDropShadow dx="0" dy="24" stdDeviation="32" flood-color="#F43F5E" flood-opacity="0.25" />
+    </filter>
+
+    <!-- Gradient 1: The Graduation Cap Zenith (Electric Violet to Indigo) -->
+    <linearGradient id="zenithCapGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C084FC" />
+      <stop offset="45%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+
+    <!-- Gradient 2: Ascending Trajectory Ribbon (Sunset Rose to Amber Gold) -->
+    <linearGradient id="growthSwooshGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4338CA" />
+      <stop offset="35%" stop-color="#7C3AED" />
+      <stop offset="70%" stop-color="#F43F5E" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+
+    <!-- Gradient 3: The Left Stabilization Wing (Deep Cyan to Emerald) -->
+    <linearGradient id="leftWingGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1E1B4B" />
+      <stop offset="60%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+
+    <!-- Core AI Spark Glow -->
+    <filter id="coreSparkGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Deep Obsidian Studio Background -->
+  <rect width="800" height="800" rx="44" fill="#080912" />
+
+  <!-- Multi-layered Ambient Light Circles -->
+  <circle cx="400" cy="300" r="250" fill="#6366F1" fill-opacity="0.12" filter="blur(80px)" />
+  <circle cx="470" cy="330" r="180" fill="#F43F5E" fill-opacity="0.12" filter="blur(70px)" />
+  <circle cx="330" cy="360" r="140" fill="#10B981" fill-opacity="0.08" filter="blur(60px)" />
+
+  <!-- Concentric Academic Orbit Rings (Curricular Knowledge Circles) -->
+  <g stroke="#1F2338" stroke-width="1.2" opacity="0.6">
+    <circle cx="400" cy="300" r="140" fill="none" stroke-dasharray="3 9" />
+    <circle cx="400" cy="300" r="220" fill="none" stroke-dasharray="4 12" />
+    <circle cx="400" cy="300" r="300" fill="none" stroke-dasharray="1 16" opacity="0.4" />
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- THE PURE SYMBOLIC MARK: THE ACADEMIC NAVIGATOR & AI TRAJECTORY -->
+  <!-- Elements: 1. Graduation Cap Apex | 2. Upward Soaring Performance Ribbon | -->
+  <!--           3. Neural AI Nodes | 4. The Guiding North Star Core             -->
+  <!-- ========================================================================= -->
+  <g id="SymbolicIcon" filter="url(#symbolGlow)">
+
+    <!-- 1. THE FOUNDATION WING (Left Wing: Historical Performance Baseline) -->
+    <!-- Curves upward from bottom left to meet the core -->
+    <path d="M 280 410 C 250 370, 260 300, 310 260 L 338 292 C 308 318, 300 358, 320 388 Z" 
+          fill="url(#leftWingGrad)" />
+
+    <!-- 2. THE SOARING PERFORMANCE SWOOSH (Ascending Spiral to Success) -->
+    <!-- Sweeps from base, loops through the center beacon, and rockets to the top right -->
+    <path d="M 290 420 C 340 455, 430 455, 480 395 C 520 345, 525 285, 495 240 L 465 264 C 485 296, 480 338, 452 372 C 418 412, 354 416, 314 388 Z" 
+          fill="url(#growthSwooshGrad)" />
+
+    <!-- 3. THE GRADUATION MORTARBOARD (THE APEX TARGET) -->
+    <!-- Sits at the summit, floating harmoniously above the core -->
+    <!-- Cap Diamond Plane -->
+    <path d="M 400 130 L 490 178 L 400 224 L 310 178 Z" fill="url(#zenithCapGrad)" />
+    <!-- 3D Depth Facet -->
+    <path d="M 400 224 L 490 178 L 490 188 L 400 234 Z" fill="#312E81" />
+    <path d="M 310 178 L 400 224 L 400 234 L 310 188 Z" fill="#1E1B4B" />
+    
+    <!-- Cap Button & Light Glint -->
+    <circle cx="400" cy="177" r="6" fill="#FBBF24" />
+    <path d="M 400 136 L 474 174" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- 4. DYNAMIC MINIMALIST TASSEL (Left Side) -->
+    <!-- Drops down with 2 micro fiber strands -->
+    <path d="M 334 190 C 324 214, 324 240, 332 268" fill="none" stroke="#C084FC" stroke-width="2.8" stroke-linecap="round" />
+    <circle cx="332" cy="272" r="3.5" fill="#F43F5E" />
+
+    <!-- 5. THE AI GUIDING STAR / RECOMMENDATION BEACON (AT THE HEART) -->
+    <!-- 4-Pointed Star Compass in the Center Core -->
+    <g transform="translate(400, 300)" filter="url(#coreSparkGlow)">
+      <!-- Outer Pulsing Halo -->
+      <circle cx="0" cy="0" r="28" fill="#FBBF24" fill-opacity="0.15" />
+      <circle cx="0" cy="0" r="14" fill="#FBBF24" fill-opacity="0.35" />
+      <!-- Star Shape -->
+      <path d="M 0 -22 Q 3 -4, 22 0 Q 3 4, 0 22 Q -3 4, -22 0 Q -3 -4, 0 -22 Z" fill="#FFFFFF" />
+      <circle cx="0" cy="0" r="4.5" fill="#FBBF24" />
+    </g>
+
+    <!-- 6. CONNECTED ANALYTICS NODES (AI MILESTONES ALONG THE CURVE) -->
+    <!-- Node 1: Beginning of Assessment -->
+    <circle cx="280" cy="410" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="2" />
+
+    <!-- Node 2: Optimization Pivot -->
+    <circle cx="420" cy="434" r="6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="2" />
+
+    <!-- Node 3: The Recommendation Boost -->
+    <circle cx="496" cy="370" r="7" fill="#F43F5E" stroke="#FFFFFF" stroke-width="2.5" filter="url(#coreSparkGlow)" />
+
+    <!-- Node 4: The Graduation Honors Peak (Top Right) -->
+    <circle cx="495" cy="240" r="8" fill="#FBBF24" stroke="#FFFFFF" stroke-width="3" filter="url(#coreSparkGlow)" />
+
+    <!-- Dynamic Sparkle at Peak -->
+    <g transform="translate(528, 220)">
+      <path d="M 0 -12 L 0 12 M -12 0 L 12 0" stroke="#FBBF24" stroke-width="2" stroke-linecap="round" />
+      <circle cx="0" cy="0" r="2.5" fill="#FFFFFF" />
+    </g>
+
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- PROJECT BRANDING (INDEPENDENT OF ANY SPECIFIC COMMERCIAL NAME)             -->
+  <!-- ========================================================================= -->
+  <g id="ProjectTitle" transform="translate(400, 565)">
+    
+    <!-- Concept Category / Tagline -->
+    <text x="0" y="-12" text-anchor="middle" class="brand-title" font-size="12" font-weight="800" fill="#F43F5E" letter-spacing="3">
+      AI ACADEMIC INTELLIGENCE MARK
+    </text>
+
+    <!-- Main Name / Project Title -->
+    <text x="0" y="32" text-anchor="middle" class="brand-title" font-size="44" fill="#FFFFFF" letter-spacing="-0.5">
+      Academic<tspan fill="#FBBF24">Pulse</tspan>
+    </text>
+
+    <!-- Formal Academic Description -->
+    <text x="0" y="70" text-anchor="middle" class="brand-sub" font-size="13" fill="#94A3B8">
+      PERFORMANCE ANALYSIS &amp; RECOMMENDATION SYSTEM
+    </text>
+
+    <!-- University Graduation Badge -->
+    <rect x="-115" y="96" width="230" height="30" rx="15" fill="#151728" stroke="#2A2F4C" stroke-width="1.2" />
+    <circle cx="-92" cy="111" r="4" fill="#FBBF24" />
+    <text x="12" y="116" text-anchor="middle" class="brand-title" font-size="11" font-weight="800" fill="#E2E8F0" letter-spacing="1">
+      GRADUATION PROJECT 2026
+    </text>
+  </g>
+
+  <!-- Grounding Ambient Horizon Line -->
+  <line x1="260" y1="740" x2="540" y2="740" stroke="url(#growthSwooshGrad)" stroke-width="2" stroke-linecap="round" opacity="0.4" />
+</svg>

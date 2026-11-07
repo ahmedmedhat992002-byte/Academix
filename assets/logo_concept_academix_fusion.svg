@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@500;600;700&amp;display=swap');
+      .title-font { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; font-weight: 900; }
+      .sub-font { font-family: 'Inter', -apple-system, sans-serif; font-weight: 600; letter-spacing: 2.5px; }
+    </style>
+
+    <!-- Glowing Ambient Atmosphere Filter -->
+    <filter id="fusionGlow" x="-20%" y="-20%" width="140%" height="140%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#7C3AED" flood-opacity="0.35" />
+      <feDropShadow dx="0" dy="24" stdDeviation="36" flood-color="#F43F5E" flood-opacity="0.25" />
+    </filter>
+
+    <!-- NEW COLOR PALETTE 1: Electric Violet to Midnight Indigo (The Architectural 'A') -->
+    <linearGradient id="violetIndigoGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="50%" stop-color="#7C3AED" />
+      <stop offset="100%" stop-color="#A855F7" />
+    </linearGradient>
+
+    <!-- NEW COLOR PALETTE 2: Sunset Coral to Luminous Amber Gold (The Ascending Graph & Cap Peak) -->
+    <linearGradient id="sunsetSurgeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E11D48" />
+      <stop offset="40%" stop-color="#F43F5E" />
+      <stop offset="75%" stop-color="#FB7185" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+
+    <!-- Graduation Cap Gradient -->
+    <linearGradient id="capSunsetGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A855F7" />
+      <stop offset="50%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#4338CA" />
+    </linearGradient>
+
+    <!-- Inner Arch Dark Shading -->
+    <linearGradient id="archInnerDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E1B4B" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+
+    <!-- Gold Node Glow -->
+    <filter id="goldGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Deep Cosmic Indigo Background (Replaces Generic Blue) -->
+  <rect width="800" height="800" rx="44" fill="#090A15" />
+
+  <!-- Soft Ambient Radial Lighting -->
+  <circle cx="400" cy="290" r="260" fill="#7C3AED" fill-opacity="0.12" filter="blur(70px)" />
+  <circle cx="480" cy="330" r="180" fill="#F43F5E" fill-opacity="0.10" filter="blur(60px)" />
+
+  <!-- Subtle Minimal Tech Grid Matrix -->
+  <g stroke="#1E1B4B" stroke-width="1" stroke-opacity="0.45">
+    <circle cx="400" cy="290" r="180" fill="none" stroke-dasharray="4 8" />
+    <circle cx="400" cy="290" r="280" fill="none" stroke-dasharray="2 12" stroke-opacity="0.25" />
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN EMBLEM: THE FUSION (A-FRAME + GRADUATION CAP + RISING GRAPH CROSSBAR) -->
+  <!-- ========================================================================= -->
+  <g id="MainEmblem" filter="url(#fusionGlow)">
+
+    <!-- 1. THE ARCHITECTURAL 'A' CATHEDRAL / GATEWAY SHADOW ARCH (INSIDE) -->
+    <path d="M 346 410 L 400 248 L 454 410 C 440 395, 420 380, 400 380 C 380 380, 360 395, 346 410 Z" 
+          fill="url(#archInnerDark)" 
+          stroke="#312E81" 
+          stroke-width="2" />
+
+    <!-- 2. THE MAIN 'A' STRUCTURE (ELEGANT MINIMALIST TWIN PILLARS) -->
+    <!-- Left Leg: Bold ascending sweep -->
+    <path d="M 270 424 L 324 424 L 388 230 L 350 230 Z" 
+          fill="url(#violetIndigoGrad)" />
+    
+    <!-- Right Leg: Symmetrical architectural pillar -->
+    <path d="M 530 424 L 476 424 L 412 230 L 450 230 Z" 
+          fill="url(#violetIndigoGrad)" />
+
+    <!-- 3. THE GRADUATION CAP AT THE SUMMIT (INTEGRATED AS THE ROOF) -->
+    <!-- Cap Rim Underlay -->
+    <path d="M 330 188 L 400 216 L 470 188 L 400 160 Z" fill="#1E1B4B" />
+    
+    <!-- Top Diamond Plane of the Cap (Crisp Geometry) -->
+    <path d="M 280 180 L 400 226 L 520 180 L 400 134 Z" fill="url(#capSunsetGrad)" />
+    
+    <!-- 3D Bevel Edge under the Cap (Right Side Glow, Left Side Deep Shadow) -->
+    <path d="M 400 226 L 520 180 L 520 190 L 400 236 Z" fill="#F43F5E" fill-opacity="0.75" />
+    <path d="M 280 180 L 400 226 L 400 236 L 280 190 Z" fill="#312E81" />
+
+    <!-- Center Apex Node on Cap -->
+    <circle cx="400" cy="180" r="7" fill="#FBBF24" filter="url(#goldGlow)" />
+
+    <!-- 4. THE SLEEK MINIMALIST TASSEL (LEFT SIDE) -->
+    <!-- Curved cord dropping from the cap's left vertex -->
+    <path d="M 314 192 C 304 220, 304 254, 312 284" 
+          fill="none" 
+          stroke="#A855F7" 
+          stroke-width="3" 
+          stroke-linecap="round" />
+    <!-- Tassel Bell -->
+    <path d="M 307 286 L 317 286 L 319 308 L 305 308 Z" fill="#7C3AED" rx="2" />
+    <!-- Glowing Tassel Pearl Node -->
+    <circle cx="312" cy="315" r="4.5" fill="#F43F5E" />
+
+    <!-- 5. THE SIGNATURE CROSSBAR: THE ASCENDING PERFORMANCE GRAPH -->
+    <!-- This is the core requested innovation: The crossbar of the 'A' IS the performance trajectory! -->
+    <!-- It begins at the left leg, dips slightly, then surges sharply UP and across past the right leg -->
+    
+    <!-- Glowing Path Trajectory Stroke -->
+    <path d="M 292 396 L 358 358 L 418 382 L 504 286 L 538 250" 
+          fill="none" 
+          stroke="url(#sunsetSurgeGrad)" 
+          stroke-width="7" 
+          stroke-linecap="round" 
+          stroke-linejoin="round" />
+
+    <!-- Secondary Harmonic Echo Beam (Adds High-Tech Depth without Clutter) -->
+    <path d="M 368 386 L 424 406 L 488 334 L 526 298" 
+          fill="none" 
+          stroke="#F43F5E" 
+          stroke-width="2.5" 
+          stroke-opacity="0.6" 
+          stroke-linecap="round" 
+          stroke-linejoin="round" />
+
+    <!-- 6. THE CONNECTED AI DATA NODES (CIRCUIT VERTICES) -->
+    <!-- Node 1: Left Anchor (Initial Performance Baseline) -->
+    <circle cx="292" cy="396" r="6" fill="#7C3AED" stroke="#FFFFFF" stroke-width="2.5" />
+    
+    <!-- Node 2: First Pivot (Midterm Analytics Point) -->
+    <circle cx="358" cy="358" r="6.5" fill="#A855F7" stroke="#FFFFFF" stroke-width="2.5" />
+
+    <!-- Node 3: Dip / Challenge Resolved (Deep Amber Warning Converted to Growth) -->
+    <circle cx="418" cy="382" r="7" fill="#F43F5E" stroke="#FFFFFF" stroke-width="2.5" />
+
+    <!-- Node 4: The High Surge (Breakthrough GPA Point) -->
+    <circle cx="504" cy="286" r="8" fill="#FBBF24" stroke="#FFFFFF" stroke-width="3" filter="url(#goldGlow)" />
+
+    <!-- Node 5: Top Peak Future Prediction (Graduation Success Summit) -->
+    <circle cx="538" cy="250" r="9" fill="#FFFFFF" stroke="#FBBF24" stroke-width="3.5" filter="url(#goldGlow)" />
+
+    <!-- Secondary Micro Node -->
+    <circle cx="526" cy="298" r="5" fill="#F43F5E" />
+
+    <!-- 7. TOP AI BRILLIANCE SPARKLE (UPPER RIGHT OF CAP) -->
+    <g transform="translate(496, 172)">
+      <circle cx="0" cy="0" r="16" fill="#FBBF24" fill-opacity="0.3" filter="blur(6px)" />
+      <path d="M 0 -14 L 0 14 M -14 0 L 14 0" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+      <circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
+    </g>
+
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- PREMIUM BRAND TYPOGRAPHY -->
+  <!-- ========================================================================= -->
+  <g id="TypographyBlock" transform="translate(400, 565)">
+    
+    <!-- Brand Title: Academix AI -->
+    <text x="0" y="0" text-anchor="middle" class="title-font" font-size="64" letter-spacing="-0.5">
+      <tspan fill="#FFFFFF">Academix</tspan>
+      <tspan fill="#000000"> </tspan>
+      <tspan fill="url(#sunsetSurgeGrad)" filter="drop-shadow(0 0 16px rgba(244,63,94,0.5))">AI</tspan>
+    </text>
+
+    <!-- Subtitle with generous luxury tracking -->
+    <text x="0" y="44" text-anchor="middle" class="sub-font" font-size="14" fill="#A5B4FC">
+      ACADEMIC PERFORMANCE &amp; RECOMMENDATION SYSTEM
+    </text>
+
+    <!-- Sleek Tech Pill Badge -->
+    <rect x="-115" y="74" width="230" height="32" rx="16" fill="#1E1B4B" stroke="#4338CA" stroke-width="1.2" />
+    <circle cx="-92" cy="90" r="4.5" fill="#F43F5E" />
+    <text x="12" y="96" text-anchor="middle" class="title-font" font-size="11.5" font-weight="800" fill="#E0E7FF" letter-spacing="1">
+      GRADUATION PROJECT 2026
+    </text>
+  </g>
+
+  <!-- Subtle Tech Base Accent Bar -->
+  <line x1="260" y1="728" x2="540" y2="728" stroke="url(#sunsetSurgeGrad)" stroke-width="2.5" stroke-linecap="round" opacity="0.6" />
+</svg>

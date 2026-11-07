@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- App Theme Gradient: Deep Academic Royal Blue (#1E3A8A) to Smart Teal (#0D9488) -->
+    <linearGradient id="appIconBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="50%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#0F2E3A" />
+    </linearGradient>
+
+    <linearGradient id="iconEmblemGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="45%" stop-color="#06B6D4" />
+      <stop offset="85%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#2DD4BF" />
+    </linearGradient>
+
+    <!-- Icon Glow Shadow -->
+    <filter id="iconGlow" x="-20%" y="-20%" width="140%" height="140%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#0D9488" flood-opacity="0.3" />
+      <feDropShadow dx="0" dy="24" stdDeviation="32" flood-color="#1E3A8A" flood-opacity="0.45" />
+    </filter>
+
+    <filter id="nodeGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- iOS / Android Squircle Base -->
+  <rect width="512" height="512" rx="115" fill="url(#appIconBg)" />
+  <!-- Inner Border Highlight -->
+  <rect x="1.5" y="1.5" width="509" height="509" rx="113.5" stroke="#38BDF8" stroke-opacity="0.25" stroke-width="3" fill="none" />
+
+  <!-- Subtle Radial Spotlight in Center -->
+  <circle cx="256" cy="240" r="180" fill="#0D9488" fill-opacity="0.12" filter="blur(50px)" />
+
+  <!-- Emblem Scaled & Centered (Original 450,300 scale to fit 512x512) -->
+  <g id="EmblemMark" transform="translate(256, 256) scale(0.92) translate(-450, -315)" filter="url(#iconGlow)">
+    
+    <!-- 1. GRADUATION CAP -->
+    <path d="M 450 110 L 590 200 L 450 266 L 310 200 Z" fill="url(#iconEmblemGrad)" />
+    <!-- Cap Bevel -->
+    <path d="M 310 200 L 450 266 L 450 276 L 310 210 Z" fill="#0B192C" />
+    <path d="M 450 266 L 590 200 L 590 210 L 450 276 Z" fill="#0D4844" />
+
+    <!-- 2. CYLINDRICAL HEADBAND COLLAR -->
+    <path d="M 374 248 C 374 226, 526 226, 526 248 L 526 300 C 526 322, 374 322, 374 300 Z" 
+          fill="url(#iconEmblemGrad)" />
+    <ellipse cx="450" cy="300" rx="60" ry="16" fill="#0F172A" />
+
+    <!-- 3. TASSEL ON LEFT -->
+    <path d="M 350 196 L 350 284" stroke="url(#iconEmblemGrad)" stroke-width="4.5" stroke-linecap="round" />
+    <circle cx="350" cy="196" r="5" fill="#2DD4BF" />
+    <path d="M 342 284 C 342 280, 358 280, 358 284 L 355 314 C 355 318, 345 318, 345 314 Z" 
+          fill="url(#iconEmblemGrad)" />
+    <circle cx="350" cy="318" r="3" fill="#3B82F6" />
+
+    <!-- 4. MAIN 'A' LEGS -->
+    <path d="M 374 310 L 426 310 L 332 500 L 268 500 Z" fill="url(#iconEmblemGrad)" />
+    <path d="M 474 310 L 526 310 L 610 500 L 546 500 L 520 440 L 474 440 Z" fill="url(#iconEmblemGrad)" />
+    <!-- Negative Space Center Arch -->
+    <path d="M 450 326 L 392 454 L 508 454 Z" fill="#0F172A" />
+
+    <!-- 5. FLUID UPWARD WAVE -->
+    <path d="M 282 496 C 304 446, 360 420, 436 424 C 496 428, 532 384, 550 336 C 564 376, 520 456, 430 450 C 374 446, 334 466, 314 500 Z" 
+          fill="url(#iconEmblemGrad)" />
+
+    <!-- 6. THE 3 DATA CIRCUIT NODES -->
+    <!-- Node 1 -->
+    <path d="M 544 346 L 572 306" stroke="url(#iconEmblemGrad)" stroke-width="6.5" stroke-linecap="round" />
+    <circle cx="582" cy="292" r="15" fill="#0F172A" stroke="url(#iconEmblemGrad)" stroke-width="5.5" />
+    <circle cx="582" cy="292" r="6" fill="#2DD4BF" filter="url(#nodeGlow)" />
+
+    <!-- Node 2 -->
+    <path d="M 548 366 L 612 354" stroke="url(#iconEmblemGrad)" stroke-width="6.5" stroke-linecap="round" />
+    <circle cx="628" cy="352" r="16" fill="#0F172A" stroke="url(#iconEmblemGrad)" stroke-width="5.5" />
+    <circle cx="628" cy="352" r="6.5" fill="#2DD4BF" filter="url(#nodeGlow)" />
+
+    <!-- Node 3 -->
+    <path d="M 552 414 L 616 430" stroke="url(#iconEmblemGrad)" stroke-width="6" stroke-linecap="round" />
+    <circle cx="630" cy="434" r="14" fill="#0F172A" stroke="url(#iconEmblemGrad)" stroke-width="5" />
+    <circle cx="630" cy="434" r="5.5" fill="#2DD4BF" filter="url(#nodeGlow)" />
+
+  </g>
+</svg>

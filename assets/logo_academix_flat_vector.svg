@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@500;600;700&amp;display=swap');
+      .brand-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 900; }
+      .brand-sub { font-family: 'Inter', sans-serif; font-weight: 600; letter-spacing: 2.2px; }
+    </style>
+
+    <!-- Clean Linear Gradient for the Main 'A' Ribbon (Flat Vector Aesthetics) -->
+    <linearGradient id="flatRibbonGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="45%" stop-color="#2563EB" />
+      <stop offset="85%" stop-color="#00D2D3" />
+      <stop offset="100%" stop-color="#54A0FF" />
+    </linearGradient>
+
+    <!-- Front Crossing Ribbon Gradient -->
+    <linearGradient id="frontLoopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F2FE" />
+      <stop offset="50%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+
+    <!-- Flat 2D Graduation Cap Gradient -->
+    <linearGradient id="flatCapGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F2FE" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+
+    <!-- Electric Cyan Line Gradient -->
+    <linearGradient id="circuitCyan" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00D2D3" />
+      <stop offset="100%" stop-color="#00F2FE" />
+    </linearGradient>
+
+    <!-- Ambient Flat Card Shadow -->
+    <filter id="flatLogoShadow" x="-15%" y="-15%" width="130%" height="130%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="22" flood-color="#00F2FE" flood-opacity="0.18" />
+      <feDropShadow dx="0" dy="28" stdDeviation="36" flood-color="#1E3A8A" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Deep Midnight Clean Background (Flat Tech Studio) -->
+  <rect width="800" height="800" rx="44" fill="#0A0E1A" />
+
+  <!-- Subtle Minimal Grid Lines (Engineering Blueprint Vibe) -->
+  <g stroke="#162035" stroke-width="1" opacity="0.6">
+    <line x1="200" y1="0" x2="200" y2="800" />
+    <line x1="400" y1="0" x2="400" y2="800" />
+    <line x1="600" y1="0" x2="600" y2="800" />
+    <line x1="0" y1="200" x2="800" y2="200" />
+    <line x1="0" y1="400" x2="800" y2="400" />
+    <line x1="0" y1="600" x2="800" y2="600" />
+  </g>
+
+  <!-- Soft Ambient Glow (Non-3D, pure atmosphere) -->
+  <circle cx="400" cy="285" r="210" fill="#00D2D3" fill-opacity="0.08" filter="blur(60px)" />
+  <circle cx="400" cy="240" r="140" fill="#2563EB" fill-opacity="0.12" filter="blur(50px)" />
+
+  <!-- ========================================================================= -->
+  <!-- FLAT 2D VECTOR LOGO: THE LETTER 'A' + GRADUATION CAP + NEURAL CIRCUITS   -->
+  <!-- Exactly matching your reference image, but clean, 2D flat & professional! -->
+  <!-- ========================================================================= -->
+  <g id="FlatEmblem" filter="url(#flatLogoShadow)">
+
+    <!-- 1. INSIDE THE "A": 2D NEURAL NETWORK CIRCUIT TRACES (FLAT & CRISP) -->
+    <g id="NeuralCircuits" opacity="0.85">
+      <!-- Circuit Lines -->
+      <path d="M 374 380 L 374 330 L 396 304 L 396 268" stroke="url(#circuitCyan)" stroke-width="2.2" stroke-linecap="round" fill="none" />
+      <path d="M 396 304 L 420 324 L 420 368" stroke="url(#circuitCyan)" stroke-width="2.2" stroke-linecap="round" fill="none" />
+      <path d="M 374 346 L 354 360" stroke="url(#circuitCyan)" stroke-width="1.8" stroke-linecap="round" fill="none" />
+      <path d="M 420 336 L 436 348" stroke="url(#circuitCyan)" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+      <!-- Circuit Solder Nodes -->
+      <circle cx="396" cy="268" r="4.5" fill="#00F2FE" />
+      <circle cx="396" cy="304" r="3.5" fill="#00F2FE" />
+      <circle cx="374" cy="380" r="4" fill="#00D2D3" />
+      <circle cx="354" cy="360" r="3" fill="#2563EB" />
+      <circle cx="420" cy="368" r="4" fill="#00D2D3" />
+      <circle cx="436" cy="348" r="3" fill="#2563EB" />
+
+      <!-- Center Neural Nucleus Spark -->
+      <circle cx="396" cy="336" r="6" fill="#FFFFFF" />
+      <circle cx="396" cy="336" r="10" stroke="#00F2FE" stroke-width="1.5" stroke-dasharray="3 3" fill="none" />
+    </g>
+
+    <!-- 2. LOWER RIGHT: FLAT ASCENDING GROWTH CHART BARS (ANALYTICS) -->
+    <!-- Matches the bars in your reference, converted to modern 2D flat shapes -->
+    <g id="AscendingBars" opacity="0.9">
+      <rect x="472" y="380" width="7" height="36" rx="3.5" fill="#1E3A8A" />
+      <rect x="485" y="362" width="7" height="54" rx="3.5" fill="#2563EB" />
+      <rect x="498" y="340" width="7" height="76" rx="3.5" fill="#0D9488" />
+      <rect x="511" y="314" width="7" height="102" rx="3.5" fill="#00F2FE" />
+      <!-- Top Node Spark -->
+      <circle cx="514.5" cy="314" r="3.5" fill="#FFFFFF" />
+    </g>
+
+    <!-- 3. THE LEFT PILLAR OF "A" (SOLID 2D FLAT SHAPE WITH SUBTLE BEVEL) -->
+    <!-- Clean, bold geometric column rising to the cap -->
+    <path d="M 276 420 L 334 420 L 374 252 L 328 252 Z" fill="url(#flatRibbonGrad)" />
+    <!-- Crisp Inner Bevel Edge -->
+    <path d="M 334 420 L 374 252" stroke="#00F2FE" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- 4. THE 2D REFINED SPIRAL RIBBON (FORMING CROSSBAR & RIGHT WING) -->
+    <!-- Back Loop (Clean Flat Arc) -->
+    <path d="M 372 252 C 372 198, 436 198, 436 252 L 418 290 C 418 262, 390 262, 390 286 Z" fill="#152445" />
+
+    <!-- Front Graceful Ribbon Wrap (Forms the Crossbar of 'A') -->
+    <!-- Crisp flat vector path: curves down from cap, crosses the A, and anchors the right leg -->
+    <path d="M 436 242 C 458 274, 458 312, 426 342 C 386 380, 332 380, 318 374 L 312 396 C 342 406, 412 406, 454 354 C 484 316, 484 266, 450 230 Z" 
+          fill="url(#frontLoopGrad)" />
+
+    <!-- Right Leg Base Anchor -->
+    <path d="M 456 348 L 492 420 L 538 420 L 486 320 Z" fill="url(#flatRibbonGrad)" />
+    <!-- Right Leg Accent Highlight -->
+    <path d="M 492 420 L 456 348" stroke="#00F2FE" stroke-width="2" stroke-linecap="round" />
+
+    <!-- 5. THE 2D FLAT GEOMETRIC GRADUATION CAP AT THE TOP (MORTARBOARD) -->
+    <!-- Flat 2D diamond plane sitting cleanly on the apex of the 'A' -->
+    <!-- Cap Base Band -->
+    <path d="M 330 186 L 400 214 L 470 186 L 400 158 Z" fill="#0F172A" stroke="#1E293B" stroke-width="2" />
+
+    <!-- Flat Top Diamond Plane -->
+    <path d="M 282 178 L 400 224 L 518 178 L 400 132 Z" fill="url(#flatCapGrad)" />
+    
+    <!-- Flat 2D Bevel Facets (Just clean dual-tone color, NO 3D plastic gloss) -->
+    <path d="M 400 224 L 518 178 L 518 186 L 400 232 Z" fill="#0D9488" />
+    <path d="M 282 178 L 400 224 L 400 232 L 282 186 Z" fill="#1E3A8A" />
+
+    <!-- Cap Center Apex Button -->
+    <circle cx="400" cy="178" r="6" fill="#00F2FE" stroke="#FFFFFF" stroke-width="1.5" />
+    
+    <!-- Flat Diagonal Reflection Slit -->
+    <path d="M 400 138 L 494 176" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round" />
+
+    <!-- 6. THE FLAT 2D TASSEL (LEFT SIDE) -->
+    <!-- Clean vector cord dropping down from the cap's left vertex -->
+    <path d="M 318 190 C 310 216, 310 248, 318 276" fill="none" stroke="#00D2D3" stroke-width="3" stroke-linecap="round" />
+    <!-- Tassel Head Band -->
+    <rect x="314" y="276" width="8" height="5" rx="2" fill="#00F2FE" />
+    <!-- 3 Flat Hanging Tassel Strands with Clean Terminal Nodes -->
+    <path d="M 316 281 L 310 306" stroke="#00D2D3" stroke-width="2" stroke-linecap="round" />
+    <circle cx="310" cy="308" r="3" fill="#00F2FE" />
+
+    <path d="M 318 281 L 318 312" stroke="#00D2D3" stroke-width="2" stroke-linecap="round" />
+    <circle cx="318" cy="314" r="3.5" fill="#FFFFFF" />
+
+    <path d="M 320 281 L 326 306" stroke="#00D2D3" stroke-width="2" stroke-linecap="round" />
+    <circle cx="326" cy="308" r="3" fill="#00F2FE" />
+
+    <!-- 7. THE FLAT INTELLECTUAL AI SPARKLE (UPPER RIGHT OF CAP) -->
+    <g transform="translate(498, 170)">
+      <path d="M 0 -12 L 0 12 M -12 0 L 12 0" stroke="#00F2FE" stroke-width="2.2" stroke-linecap="round" />
+      <circle cx="0" cy="0" r="3" fill="#FFFFFF" />
+    </g>
+
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- FLAT VECTOR BRAND TYPOGRAPHY                                              -->
+  <!-- ========================================================================= -->
+  <g id="Typography" transform="translate(400, 560)">
+    
+    <!-- Title: Academix AI (Correct spelling, clean flat luxury kerning) -->
+    <text x="0" y="0" text-anchor="middle" class="brand-title" font-size="64" letter-spacing="-0.5">
+      <tspan fill="#FFFFFF">Academix</tspan>
+      <tspan fill="#000000"> </tspan>
+      <tspan fill="#00F2FE" filter="drop-shadow(0 0 12px rgba(0,242,254,0.6))">AI</tspan>
+    </text>
+
+    <!-- Subtitle (Tracking 2.2px, crisp slate 400) -->
+    <text x="0" y="44" text-anchor="middle" class="brand-sub" font-size="14" fill="#94A3B8">
+      ACADEMIC PERFORMANCE &amp; RECOMMENDATION SYSTEM
+    </text>
+
+    <!-- Project Badge Chip -->
+    <rect x="-105" y="74" width="210" height="30" rx="15" fill="#141E33" stroke="#2563EB" stroke-width="1.2" />
+    <circle cx="-82" cy="89" r="4" fill="#00F2FE" />
+    <text x="12" y="94" text-anchor="middle" class="brand-title" font-size="11.5" font-weight="800" fill="#E2E8F0" letter-spacing="0.8">
+      GRADUATION PROJECT 2026
+    </text>
+  </g>
+
+  <!-- Bottom Accent Horizon Line -->
+  <line x1="280" y1="720" x2="520" y2="720" stroke="url(#circuitCyan)" stroke-width="2" stroke-linecap="round" opacity="0.5" />
+</svg>

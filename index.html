@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Academic Performance Analysis & Recommendation System — Mobile UI Prototype</title>
+  <meta name="description" content="High-fidelity 5-screen mobile application UI design for university graduation project: Academic Performance Analysis and Recommendation System (APARS), built with Material 3 and Flutter components.">
+  
+  <!-- Modern Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Phosphor Icons for Material Design 3 / Flutter iconography -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  
+  <!-- Chart.js for silky smooth interactive analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- html2canvas for instant 1-click PNG/Figma export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Top Navigation & Presentation Bar -->
+  <header class="figma-toolbar" id="mainHeader">
+    <div class="toolbar-left">
+      <div class="brand-badge">
+        <div class="brand-dot"></div>
+        <span class="project-tag">Graduation Project 2026</span>
+      </div>
+      <h1 class="project-title">Academic Performance Analysis & Recommendation System (APARS)</h1>
+    </div>
+
+    <div class="toolbar-center">
+      <div class="view-switch-group">
+        <button class="view-tab active" id="btnCanvasView" onclick="switchView('canvas')">
+          <i class="ph ph-layout"></i>
+          <span>Figma 5-Screen Canvas</span>
+          <span class="badge">393×852</span>
+        </button>
+        <button class="view-tab" id="btnSimView" onclick="switchView('simulator')">
+          <i class="ph ph-device-mobile"></i>
+          <span>Interactive Phone Demo</span>
+        </button>
+        <button class="view-tab" id="btnTokensView" onclick="switchView('tokens')">
+          <i class="ph ph-palette"></i>
+          <span>Design System Tokens</span>
+        </button>
+        <a href="logo_showcase.html" target="_blank" class="view-tab" style="text-decoration: none; color: #5EEAD4;">
+          <i class="ph-fill ph-sparkle"></i>
+          <span>الشعار الإبداعي (Logo)</span>
+        </a>
+        <button class="view-tab" id="btnFlutterView" onclick="switchView('flutter')">
+          <i class="ph ph-code"></i>
+          <span>Flutter M3 Code</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar-right">
+      <div class="zoom-controls">
+        <button class="icon-btn" onclick="adjustZoom(-0.1)" title="Zoom Out"><i class="ph ph-minus"></i></button>
+        <span class="zoom-level" id="zoomDisplay">100%</span>
+        <button class="icon-btn" onclick="adjustZoom(0.1)" title="Zoom In"><i class="ph ph-plus"></i></button>
+        <button class="icon-btn" onclick="resetZoom()" title="Reset Zoom (100%)"><i class="ph ph-arrows-out-cardinal"></i></button>
+      </div>
+      <button class="primary-btn active" onclick="openFigmaExportModal()" id="figmaExportBtn" style="background: #0D9488; border-color: #0D9488;">
+        <i class="ph ph-figma-logo"></i>
+        <span>عرض في فيجما (Export to Figma)</span>
+      </button>
+      <button class="primary-btn" onclick="toggleInspector()" id="inspectBtn">
+        <i class="ph ph-ruler"></i>
+        <span>Specs Overlay</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- FIGMA EXPORT MODAL -->
+  <div class="modal-backdrop-overlay" id="figmaGuideModal" style="z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.75);">
+    <div style="background: #111827; border: 1px solid #374151; border-radius: 20px; width: 90%; max-width: 600px; padding: 24px; color: #FFF; box-shadow: 0 25px 60px rgba(0,0,0,0.7); text-align: right; direction: rtl;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1F2937; padding-bottom: 14px; margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 36px; height: 36px; background: rgba(13, 148, 136, 0.2); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #5EEAD4; font-size: 20px;">
+            <i class="ph-fill ph-figma-logo"></i>
+          </div>
+          <div>
+            <h3 style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 17px; font-weight: 700; margin: 0;">كيف تعرض التصميم مباشرة داخل Figma؟</h3>
+            <span style="font-size: 11.5px; color: #9CA3AF;">3 طرق سهلة وسريعة لنقل الشاشات الـ 5 إلى ملف فيجما الخاص بك</span>
+          </div>
+        </div>
+        <button onclick="closeFigmaExportModal()" style="background: transparent; border: none; color: #9CA3AF; font-size: 20px; cursor: pointer;"><i class="ph ph-x"></i></button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px; font-size: 13px; line-height: 1.6;">
+        <!-- Method 1 -->
+        <div style="background: #1F2937; border: 1px solid #374151; border-radius: 12px; padding: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <span style="background: #0D9488; color: #FFF; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 20px;">الطريقة 1 (الموصى بها - بضغطة زر)</span>
+            <strong style="color: #5EEAD4;">إضافة html.to.design</strong>
+          </div>
+          <p style="color: #D1D5DB; margin-bottom: 8px;">هذه الإضافة الرسمية في Figma تقوم بتحويل الكود والشاشات إلى <strong>Figma Layers و Frames قابلة للتعديل 100%</strong> مع النصوص والألوان والـ Auto Layout:</p>
+          <ol style="padding-right: 20px; color: #9CA3AF; display: flex; flex-direction: column; gap: 4px; font-size: 12px;">
+            <li>افتح أي ملف تصميم في <strong>Figma</strong>.</li>
+            <li>اضغط بزر الفأرة الأيمن واختر <strong>Plugins > Manage plugins</strong> ثم ابحث عن: <code style="background: #111; padding: 2px 6px; border-radius: 4px; color: #5EEAD4;">html.to.design</code>.</li>
+            <li>اضغط على خيار <strong>Import from Chrome Extension</strong> أو الصق الرابط المحلي: <code style="background: #111; padding: 2px 6px; border-radius: 4px; color: #93C5FD;">http://localhost:4182</code>.</li>
+            <li>ستظهر لك جميع الشاشات الخمسة كـ Frames جاهزة بمقاس <code style="background: #111; padding: 2px 6px; border-radius: 4px; color: #F59E0B;">393 × 852 px</code>!</li>
+          </ol>
+        </div>
+
+        <!-- Method 2 -->
+        <div style="background: #1F2937; border: 1px solid #374151; border-radius: 12px; padding: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <span style="background: #2563EB; color: #FFF; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 20px;">الطريقة 2 (نسخ ولصق كود الـ Frame)</span>
+            <strong style="color: #93C5FD;">Builder.io Figma Plugin</strong>
+          </div>
+          <p style="color: #D1D5DB; font-size: 12px;">
+            يمكنك استخدام إضافة <strong>Figma to Code / HTML to Figma</strong> من Builder.io لسحب الصفحة مباشرة.
+          </p>
+        </div>
+
+        <!-- Method 3 -->
+        <div style="background: #1F2937; border: 1px solid #374151; border-radius: 12px; padding: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <span style="background: #F59E0B; color: #000; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 20px;">الطريقة 3 (جاهزة فوراً)</span>
+            <strong style="color: #FCD34D;">أخذ لقطات أو التوليد اليدوي بالمقاس</strong>
+          </div>
+          <p style="color: #D1D5DB; font-size: 12px;">
+            داخل Figma: اضغط مفتاح <kbd style="background: #111; padding: 2px 6px; border-radius: 4px;">F</kbd> واختر <strong>iPhone 14 / 15 / 16 Pro</strong> بمقاس <code style="background: #111; padding: 2px 6px; border-radius: 4px; color: #F59E0B;">393 × 852</code>، واستخدم كود الـ Dart والـ Tokens المتوفر في تبويب <strong>Design System Tokens</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div style="background: #1F2937; border: 1.5px solid #0D9488; border-radius: 12px; padding: 14px; margin-top: 6px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <span style="background: #0D9488; color: #FFF; font-size: 11px; font-weight: bold; padding: 2px 10px; border-radius: 20px;">جاهزة للتحميل الفوري (Vector SVG)</span>
+          <strong style="color: #5EEAD4;">ملفات SVG أصلية لفيجما (Drag &amp; Drop)</strong>
+        </div>
+        <p style="color: #D1D5DB; font-size: 12px; margin-bottom: 10px;">
+          تم إنشاء 5 ملفات SVG مستقلة تماماً بمقاسات <strong>393 × 852 px</strong>. يمكنك سحب أي ملف مباشرة وإفلاته داخل فيجما ليتحول إلى عناصر متجهة قابلة للتعديل 100%:
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <a href="svg_screens/all_5_screens_canvas.svg" download class="primary-btn" style="background: #0D9488; color: #FFF; text-decoration: none; border-color: #0D9488; font-size: 11.5px; padding: 6px 12px;">
+            <i class="ph ph-file-svg"></i>
+            <span>تحميل الـ 5 شاشات معاً (Canvas SVG)</span>
+          </a>
+          <a href="svg_screens/01_signin_screen.svg" download class="primary-btn" style="text-decoration: none; font-size: 11px; padding: 5px 10px;">
+            <span>01 Sign In</span>
+          </a>
+          <a href="svg_screens/02_home_analytics_screen.svg" download class="primary-btn" style="text-decoration: none; font-size: 11px; padding: 5px 10px;">
+            <span>02 Home Analytics</span>
+          </a>
+          <a href="svg_screens/03_recommendations_hub_screen.svg" download class="primary-btn" style="text-decoration: none; font-size: 11px; padding: 5px 10px;">
+            <span>03 Recs Hub</span>
+          </a>
+          <a href="svg_screens/04_about_us_screen.svg" download class="primary-btn" style="text-decoration: none; font-size: 11px; padding: 5px 10px;">
+            <span>04 About Us</span>
+          </a>
+          <a href="svg_screens/05_signout_profile_modal.svg" download class="primary-btn" style="text-decoration: none; font-size: 11px; padding: 5px 10px;">
+            <span>05 Sign Out Modal</span>
+          </a>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <button onclick="closeFigmaExportModal()" style="background: #374151; border: none; color: #FFF; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: 600;">إغلاق</button>
+        <a href="https://www.figma.com/community/plugin/1159128347891295788/html-to-design" target="_blank" style="background: #1F2937; border: 1px solid #374151; text-decoration: none; color: #FFF; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+          <i class="ph ph-arrow-square-out"></i>
+          <span>إضافة html.to.design في Figma</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Banner -->
+  <div class="specs-pill-bar">
+    <div class="spec-pill"><i class="ph-fill ph-check-circle"></i> Material Design 3 Specs</div>
+    <div class="spec-pill"><i class="ph ph-frame-corners"></i> 393 × 852 px (iOS 16+ / Android 14 Flagship)</div>
+    <div class="spec-pill"><i class="ph ph-paint-brush"></i> Royal Blue (#1E3A8A) • Teal (#0D9488) • Amber (#F59E0B)</div>
+    <div class="spec-pill"><i class="ph ph-text-t"></i> Plus Jakarta Sans & Inter</div>
+  </div>
+
+  <!-- MAIN WORKSPACE CONTAINER -->
+  <main class="workspace-viewport" id="viewport">
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: FIGMA MULTI-SCREEN CANVAS -->
+    <!-- ========================================== -->
+    <div class="figma-canvas-container" id="canvasView">
+      <div class="screens-row" id="screensRow">
+
+        <!-- ----------------------------------------- -->
+        <!-- SCREEN 1: SIGN IN SCREEN -->
+        <!-- ----------------------------------------- -->
+        <div class="screen-wrapper" data-screen-id="signin">
+          <div class="screen-header-meta">
+            <span class="screen-number">01</span>
+            <div class="screen-meta-text">
+              <h3>Sign In Screen</h3>
+              <p>Authentication, Role Selection & SSO</p>
+            </div>
+            <span class="screen-dim">393 × 852</span>
+          </div>
+
+          <div class="device-frame" id="frame-signin">
+            <!-- Mobile Status Bar -->
+            <div class="status-bar">
+              <span class="status-time">9:41</span>
+              <div class="dynamic-island"></div>
+              <div class="status-icons">
+                <i class="ph ph-chart-bar-horizontal"></i>
+                <i class="ph ph-wifi-high"></i>
+                <i class="ph ph-battery-charging"></i>
+              </div>
+            </div>
+
+            <!-- Screen Content: Sign In -->
+            <div class="screen-scrollable auth-screen-content">
+              <div class="auth-header">
+                <div class="university-logo-box" style="width: 88px; height: 88px; padding: 4px; background: #FFFFFF; border-radius: 20px;">
+                  <img src="assets/academix_app_logo_light.svg" alt="Academix AI Logo" class="brand-crest" style="object-fit: contain;">
+                </div>
+                <div class="project-tag-pill" style="background: #CCFBF1; color: #0D9488; font-weight: 800;">Academix AI v2.4</div>
+                <h2 class="auth-title">Welcome Back</h2>
+                <p class="auth-subtitle">Academic Performance Analysis &amp; Recommendation</p>
+              </div>
+
+              <!-- Role Selector Segmented Control -->
+              <div class="segmented-control" role="tablist" aria-label="Role Selection">
+                <button class="segment-btn active" onclick="selectRole(this, 'Student')">Student</button>
+                <button class="segment-btn" onclick="selectRole(this, 'Advisor')">Advisor</button>
+                <button class="segment-btn" onclick="selectRole(this, 'Admin')">Admin</button>
+              </div>
+
+              <!-- Login Form -->
+              <form class="auth-form" onsubmit="event.preventDefault(); goToScreen('home');">
+                <div class="input-group">
+                  <label for="univ-email">University Email</label>
+                  <div class="input-field-box">
+                    <i class="ph ph-envelope-simple input-leading-icon"></i>
+                    <input type="email" id="univ-email" placeholder="hossam@gmail.com" value="hossam@gmail.com" required>
+                    <span class="input-status-icon success"><i class="ph ph-check"></i></span>
+                  </div>
+                  <span class="helper-text">Use your institutional @univ.edu address</span>
+                </div>
+
+                <div class="input-group">
+                  <div class="label-row">
+                    <label for="univ-pass">Password</label>
+                    <a href="javascript:void(0)" class="forgot-link" onclick="alert('Password reset link has been dispatched to your institutional student email.')">Forgot Password?</a>
+                  </div>
+                  <div class="input-field-box">
+                    <i class="ph ph-lock-key input-leading-icon"></i>
+                    <input type="password" id="univ-pass" placeholder="••••••••••••" value="Graduation2026!#" required>
+                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('univ-pass', this)">
+                      <i class="ph ph-eye"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="remember-row">
+                  <label class="checkbox-container">
+                    <input type="checkbox" checked>
+                    <span class="checkmark"></span>
+                    <span class="checkbox-label">Keep me signed in</span>
+                  </label>
+                  <span class="biometric-tag"><i class="ph ph-fingerprint"></i> Biometric enabled</span>
+                </div>
+
+                <button type="submit" class="m3-button primary-btn-lg" onclick="goToScreen('home')">
+                  <span>Sign In</span>
+                  <i class="ph ph-arrow-right"></i>
+                </button>
+              </form>
+
+              <!-- SSO Section -->
+              <div class="divider-with-text">
+                <span>OR SIGN IN WITH</span>
+              </div>
+
+              <button type="button" class="sso-btn" onclick="goToScreen('home')">
+                <div class="sso-icon-circle">
+                  <i class="ph-fill ph-shield-check"></i>
+                </div>
+                <div class="sso-text">
+                  <span class="sso-primary">Institutional SSO Portal</span>
+                  <span class="sso-secondary">Federated Campus Identity (SAML / OAuth2)</span>
+                </div>
+                <i class="ph ph-caret-right"></i>
+              </button>
+
+              <div class="auth-footer">
+                <p>Faculty of Business Administration — BIS</p>
+                <div class="compliance-badge">
+                  <i class="ph ph-lock"></i> AES-256 Encrypted Academic Session
+                </div>
+              </div>
+            </div>
+
+            <!-- Home Bar Indicator -->
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+
+        <!-- ----------------------------------------- -->
+        <!-- SCREEN 2: HOME SCREEN (ANALYTICS) -->
+        <!-- ----------------------------------------- -->
+        <div class="screen-wrapper" data-screen-id="home">
+          <div class="screen-header-meta">
+            <span class="screen-number">02</span>
+            <div class="screen-meta-text">
+              <h3>Home Screen</h3>
+              <p>Academic Analytics &amp; AI Insights</p>
+            </div>
+            <span class="screen-dim">393 × 852</span>
+          </div>
+
+          <div class="device-frame" id="frame-home">
+            <div class="status-bar">
+              <span class="status-time">9:41</span>
+              <div class="dynamic-island"></div>
+              <div class="status-icons">
+                <i class="ph ph-chart-bar-horizontal"></i>
+                <i class="ph ph-wifi-high"></i>
+                <i class="ph ph-battery-charging"></i>
+              </div>
+            </div>
+
+            <div class="screen-scrollable">
+              <!-- Top App Bar -->
+              <div class="top-app-bar">
+                <div class="user-profile-summary">
+                  <div class="avatar-ring">
+                    <img src="assets/student_avatar.jpg" alt="Hossam Eldien" class="user-avatar-img">
+                    <span class="status-badge-dot"></span>
+                  </div>
+                  <div class="user-text-info">
+                    <span class="greeting-sub">Welcome back 👋</span>
+                    <h2 class="user-name-title">Hossam Eldien</h2>
+                    <span class="program-tag">B.Sc. BIS • Senior</span>
+                  </div>
+                </div>
+                <div class="appbar-actions">
+                  <button class="icon-round-btn notification-btn" onclick="alert('Notification: Spring 2026 Course Registration opens next Monday.')">
+                    <i class="ph ph-bell"></i>
+                    <span class="notif-badge-count">2</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Main KPI Summary Grid -->
+              <div class="section-title-row">
+                <h4>Academic Key Metrics</h4>
+                <span class="term-pill">Spring 2026 Term</span>
+              </div>
+
+              <div class="kpi-grid">
+                <!-- GPA Card -->
+                <div class="kpi-card gpa-card">
+                  <div class="kpi-top">
+                    <span class="kpi-label">Cumulative GPA</span>
+                    <span class="kpi-trend positive"><i class="ph ph-trend-up"></i> +0.12</span>
+                  </div>
+                  <div class="kpi-main-val">
+                    <span class="big-number">3.45</span>
+                    <span class="scale-number">/ 4.0</span>
+                  </div>
+                  <div class="kpi-progress-bar">
+                    <div class="kpi-fill" style="width: 86.25%;"></div>
+                  </div>
+                  <div class="kpi-sub-text">
+                    <span class="status-pill teal-pill">Dean's Honor List</span>
+                  </div>
+                </div>
+
+                <!-- Credits Card -->
+                <div class="kpi-card credits-card">
+                  <div class="kpi-top">
+                    <span class="kpi-label">Completed Credits</span>
+                    <span class="kpi-badge-neutral">72.7%</span>
+                  </div>
+                  <div class="kpi-main-val">
+                    <span class="big-number">96</span>
+                    <span class="scale-number">/ 132</span>
+                  </div>
+                  <div class="kpi-progress-bar">
+                    <div class="kpi-fill fill-teal" style="width: 72.7%;"></div>
+                  </div>
+                  <div class="kpi-sub-text">
+                    <span class="credits-left-text">36 credits to graduate</span>
+                  </div>
+                </div>
+
+                <!-- Attendance Card -->
+                <div class="kpi-card attendance-card full-width-card">
+                  <div class="attendance-flex">
+                    <div class="attendance-circular-metric">
+                      <svg viewBox="0 0 36 36" class="circular-chart teal-stroke">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="92, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <text x="18" y="20.35" class="percentage">92%</text>
+                      </svg>
+                    </div>
+                    <div class="attendance-info">
+                      <span class="kpi-label">Attendance Rate</span>
+                      <h4 class="attendance-status">Excellent Standing</h4>
+                      <p class="attendance-sub">Attended 138 of 150 lectures this semester across 5 enrolled courses.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Line Chart: GPA Progression -->
+              <div class="chart-card">
+                <div class="chart-header">
+                  <div>
+                    <h4 class="chart-title">Semester-by-Semester GPA Progression</h4>
+                    <span class="chart-subtitle">Historical trajectory from Freshman to Senior</span>
+                  </div>
+                  <div class="chart-legend-badge">
+                    <span class="legend-color-dot"></span>
+                    <span>Target: 3.50</span>
+                  </div>
+                </div>
+                <div class="chart-canvas-container">
+                  <canvas id="gpaProgressChart" width="345" height="150"></canvas>
+                </div>
+              </div>
+
+              <!-- Bar/Radar Chart: Subject Performance -->
+              <div class="chart-card">
+                <div class="chart-header">
+                  <div>
+                    <h4 class="chart-title">Subject Competency Mastery</h4>
+                    <span class="chart-subtitle">Academic performance weighted by credit load</span>
+                  </div>
+                  <span class="badge-accent">AI Evaluated</span>
+                </div>
+
+                <div class="subject-bars-list">
+                  <div class="subject-bar-item">
+                    <div class="subj-label-row">
+                      <span class="subj-name"><i class="ph ph-users-three"></i> Human Resource</span>
+                      <span class="subj-score high">92% (A)</span>
+                    </div>
+                    <div class="bar-track">
+                      <div class="bar-fill teal-bg" style="width: 92%;"></div>
+                    </div>
+                  </div>
+
+                  <div class="subject-bar-item">
+                    <div class="subj-label-row">
+                      <span class="subj-name"><i class="ph ph-graduation-cap"></i> Graduation Project</span>
+                      <span class="subj-score med-high">85% (B+)</span>
+                    </div>
+                    <div class="bar-track">
+                      <div class="bar-fill blue-bg" style="width: 85%;"></div>
+                    </div>
+                  </div>
+
+                  <div class="subject-bar-item warning-subject">
+                    <div class="subj-label-row">
+                      <span class="subj-name"><i class="ph ph-gear"></i> Production and operation</span>
+                      <span class="subj-score warning">76% (B-)</span>
+                    </div>
+                    <div class="bar-track">
+                      <div class="bar-fill amber-bg" style="width: 76%;"></div>
+                    </div>
+                    <div class="subject-warning-pill">
+                      <i class="ph ph-warning-circle"></i> Recommended study enhancement area
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smart AI Insight Banner -->
+              <div class="ai-insight-banner">
+                <div class="ai-sparkle-icon">
+                  <i class="ph-fill ph-sparkle"></i>
+                </div>
+                <div class="ai-insight-content">
+                  <div class="ai-badge-row">
+                    <span class="ai-pill-label">Smart AI Recommendation Engine</span>
+                    <span class="ai-confidence">96% Confidence</span>
+                  </div>
+                  <p class="ai-insight-text">
+                    <strong>Boost Opportunity:</strong> Improving your Applied Math score by just <strong>+4%</strong> in upcoming coursework raises your projected graduation honor to <strong>Magna Cum Laude</strong>.
+                  </p>
+                  <button class="ai-action-btn" onclick="goToScreen('recommendations')">
+                    <span>Explore Study Plan</span>
+                    <i class="ph ph-arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="scroll-spacer"></div>
+            </div>
+
+            <!-- Bottom Navigation Bar -->
+            <nav class="m3-bottom-nav">
+              <button class="nav-item active" onclick="goToScreen('home')">
+                <i class="ph-fill ph-house"></i>
+                <span>Analytics</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('recommendations')">
+                <i class="ph ph-lightbulb-filament"></i>
+                <span>Hub</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('about')">
+                <i class="ph ph-info"></i>
+                <span>About</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('signout')">
+                <i class="ph ph-user"></i>
+                <span>Profile</span>
+              </button>
+            </nav>
+
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+
+        <!-- ----------------------------------------- -->
+        <!-- SCREEN 3: PRODUCT SCREEN (RECOMMENDATIONS) -->
+        <!-- ----------------------------------------- -->
+        <div class="screen-wrapper" data-screen-id="recommendations">
+          <div class="screen-header-meta">
+            <span class="screen-number">03</span>
+            <div class="screen-meta-text">
+              <h3>Product Screen</h3>
+              <p>Academic Recommendations Hub</p>
+            </div>
+            <span class="screen-dim">393 × 852</span>
+          </div>
+
+          <div class="device-frame" id="frame-recommendations">
+            <div class="status-bar">
+              <span class="status-time">9:41</span>
+              <div class="dynamic-island"></div>
+              <div class="status-icons">
+                <i class="ph ph-chart-bar-horizontal"></i>
+                <i class="ph ph-wifi-high"></i>
+                <i class="ph ph-battery-charging"></i>
+              </div>
+            </div>
+
+            <div class="screen-scrollable">
+              <!-- Screen Top Header -->
+              <div class="screen-page-header">
+                <div class="header-pre-title">AI CURRICULAR ENGINE</div>
+                <h2 class="page-title">Recommendations Hub</h2>
+                <p class="page-desc">Personalized courses & career roadmaps tailored to your transcript.</p>
+              </div>
+
+              <!-- Search Bar & Filters -->
+              <div class="search-bar-box">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" placeholder="Search electives, careers, skills..." value="">
+                <button class="filter-tune-btn"><i class="ph ph-sliders-horizontal"></i></button>
+              </div>
+
+              <!-- Filter Tabs: Elective Courses / Career Tracks / Study Resources -->
+              <div class="m3-filter-tabs">
+                <button class="filter-chip active" onclick="switchFilterTab(this, 'electives')">
+                  <i class="ph ph-book-open"></i>
+                  <span>Elective Courses</span>
+                  <span class="chip-count">4</span>
+                </button>
+                <button class="filter-chip" onclick="switchFilterTab(this, 'careers')">
+                  <i class="ph ph-briefcase"></i>
+                  <span>Career Tracks</span>
+                </button>
+                <button class="filter-chip" onclick="switchFilterTab(this, 'resources')">
+                  <i class="ph ph-article"></i>
+                  <span>Study Resources</span>
+                </button>
+              </div>
+
+              <!-- Recommendation Hub Section: Next Semester Electives -->
+              <div class="recommendations-container" id="recommendationsList">
+                
+                <!-- Feature Card 1 -->
+                <div class="recommendation-card">
+                  <div class="rec-card-top">
+                    <div class="match-badge high-match">
+                      <i class="ph-fill ph-sparkle"></i>
+                      <span>94% Match</span>
+                    </div>
+                    <span class="difficulty-tag intermediate">Intermediate</span>
+                  </div>
+
+                  <div class="course-main-info">
+                    <span class="course-code">IS-402 • 3 Credits</span>
+                    <h3 class="course-name">Human Resource Management</h3>
+                    <p class="course-instructor"><i class="ph ph-chalkboard-teacher"></i> Dr. Mahmoud • 10:00 AM</p>
+                  </div>
+
+                  <div class="impact-metrics-row">
+                    <div class="impact-item">
+                      <span class="impact-label">Predicted GPA Impact</span>
+                      <span class="impact-value positive"><i class="ph ph-trend-up"></i> +0.08 GPA Boost</span>
+                    </div>
+                    <div class="impact-item">
+                      <span class="impact-label">Specialization</span>
+                      <span class="impact-value highlight">Business Information System</span>
+                    </div>
+                  </div>
+
+                  <div class="card-action-row">
+                    <button class="plan-action-btn" onclick="toggleAddToPlan(this, 'IS-402')">
+                      <i class="ph ph-plus-circle"></i>
+                      <span>+ Add to Semester Plan</span>
+                    </button>
+                    <button class="syllabus-btn" onclick="alert('Viewing Info: IS-402 Human Resource Management')">
+                      <span>Info</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Feature Card 2 -->
+                <div class="recommendation-card">
+                  <div class="rec-card-top">
+                    <div class="match-badge high-match">
+                      <i class="ph-fill ph-sparkle"></i>
+                      <span>91% Match</span>
+                    </div>
+                    <span class="difficulty-tag advanced">Advanced</span>
+                  </div>
+
+                  <div class="course-main-info">
+                    <span class="course-code">IS-465 • 3 Credits</span>
+                    <h3 class="course-name">Production and Operation management</h3>
+                    <p class="course-instructor"><i class="ph ph-chalkboard-teacher"></i> Prof. Hany • 2:00 PM</p>
+                  </div>
+
+                  <div class="impact-metrics-row">
+                    <div class="impact-item">
+                      <span class="impact-label">Predicted GPA Impact</span>
+                      <span class="impact-value positive"><i class="ph ph-trend-up"></i> +0.06 GPA Boost</span>
+                    </div>
+                    <div class="impact-item">
+                      <span class="impact-label">Specialization</span>
+                      <span class="impact-value highlight">Business Information System</span>
+                    </div>
+                  </div>
+
+                  <div class="card-action-row">
+                    <button class="plan-action-btn" onclick="toggleAddToPlan(this, 'IS-465')">
+                      <i class="ph ph-plus-circle"></i>
+                      <span>+ Add to Semester Plan</span>
+                    </button>
+                    <button class="syllabus-btn" onclick="alert('Viewing Info: IS-465 Production and Operation management')">
+                      <span>Info</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Feature Card 3 (GPA Booster) -->
+                <div class="recommendation-card booster-card" style="border-color: #F59E0B;">
+                  <div class="rec-card-top">
+                    <div class="match-badge booster-match">
+                      <i class="ph-fill ph-trend-up"></i>
+                      <span>GPA Booster • 88% Match</span>
+                    </div>
+                    <span class="difficulty-tag foundational" style="background: #CCFBF1; color: #0D9488;">Project</span>
+                  </div>
+
+                  <div class="course-main-info">
+                    <span class="course-code">MAT-310 • 3 Credits</span>
+                    <h3 class="course-name">Graduation Project-1</h3>
+                    <p class="course-instructor"><i class="ph ph-chalkboard-teacher"></i> Dr. Sarah • 1:30 PM</p>
+                  </div>
+
+                  <div class="impact-metrics-row">
+                    <div class="impact-item">
+                      <span class="impact-label">Strategic AI Benefit</span>
+                      <span class="impact-value positive"><i class="ph ph-shield-check"></i> Solves Math Alert</span>
+                    </div>
+                    <div class="impact-item">
+                      <span class="impact-label">Predicted Grade</span>
+                      <span class="impact-value highlight">Expected Grade: A / A-</span>
+                    </div>
+                  </div>
+
+                  <div class="card-action-row">
+                    <button class="plan-action-btn" style="background: linear-gradient(135deg, #0D9488, #14B8A6); color: #FFF;" onclick="toggleAddToPlan(this, 'MAT-310')">
+                      <i class="ph-fill ph-check-circle"></i>
+                      <span>Strategic Enroll Recommended</span>
+                    </button>
+                    <button class="syllabus-btn" onclick="alert('Viewing Info: Graduation Project-1')">
+                      <span>Info</span>
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="scroll-spacer"></div>
+            </div>
+
+            <nav class="m3-bottom-nav">
+              <button class="nav-item" onclick="goToScreen('home')">
+                <i class="ph ph-house"></i>
+                <span>Analytics</span>
+              </button>
+              <button class="nav-item active" onclick="goToScreen('recommendations')">
+                <i class="ph-fill ph-lightbulb-filament"></i>
+                <span>Hub</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('about')">
+                <i class="ph ph-info"></i>
+                <span>About</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('signout')">
+                <i class="ph ph-user"></i>
+                <span>Profile</span>
+              </button>
+            </nav>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+
+        <!-- ----------------------------------------- -->
+        <!-- SCREEN 4: ABOUT US SCREEN -->
+        <!-- ----------------------------------------- -->
+        <div class="screen-wrapper" data-screen-id="about">
+          <div class="screen-header-meta">
+            <span class="screen-number">04</span>
+            <div class="screen-meta-text">
+              <h3>About Us Screen</h3>
+              <p>Project Mission, Team & Supervisor</p>
+            </div>
+            <span class="screen-dim">393 × 852</span>
+          </div>
+
+          <div class="device-frame" id="frame-about">
+            <div class="status-bar">
+              <span class="status-time">9:41</span>
+              <div class="dynamic-island"></div>
+              <div class="status-icons">
+                <i class="ph ph-chart-bar-horizontal"></i>
+                <i class="ph ph-wifi-high"></i>
+                <i class="ph ph-battery-charging"></i>
+              </div>
+            </div>
+
+            <div class="screen-scrollable">
+              <!-- About Top Header -->
+              <!-- About Top Header -->
+              <div class="about-hero-card" style="background: linear-gradient(135deg, #1E3A8A, #0F172A); color: #FFF; padding: 18px; border-radius: 20px; display: flex; align-items: center; gap: 14px;">
+                <div class="about-hero-logo" style="width: 56px; height: 56px; min-width: 56px; background: rgba(255,255,255,0.1); border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 4px;">
+                  <img src="assets/academix_app_icon.svg" alt="Academix AI Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+                <div>
+                  <span class="project-pill-highlight" style="font-size: 10px; background: rgba(13, 148, 136, 0.3); color: #5EEAD4; padding: 2px 8px; border-radius: 10px; font-weight: 800;">GRADUATION PROJECT 2026</span>
+                  <h2 class="about-hero-title" style="font-size: 15px; margin: 4px 0 2px; color: #FFF; font-weight: 800;">Academic Performance Analysis &amp; Recommendation System (APARS)</h2>
+                  <span class="dept-text" style="font-size: 11px; color: #94A3B8;">Dept. of Business Information System (BIS)</span>
+                </div>
+              </div>
+
+              <!-- Academic Supervision Card -->
+              <div class="section-title-row" style="margin-top: 18px;">
+                <h4>Academic Supervision</h4>
+              </div>
+
+              <div class="supervisor-card">
+                <div class="supervisor-avatar-wrap" style="width: 54px; height: 54px; border: 2px solid #1E3A8A; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #EFF6FF;">
+                  <i class="ph ph-user" style="font-size: 26px; color: #1E3A8A;"></i>
+                </div>
+                <div class="supervisor-details">
+                  <span class="supervisor-role-badge">PROJECT ADVISOR &amp; MENTOR</span>
+                  <h3 class="supervisor-name">Prof. Dr. Ganna</h3>
+                  <p class="supervisor-title">Professor at BIS</p>
+                </div>
+              </div>
+
+              <!-- Graduation Project Team Members -->
+              <div class="section-title-row" style="margin-top: 18px;">
+                <h4>Project Development Team</h4>
+              </div>
+
+              <div class="team-list">
+                <!-- Member 1: Hossam -->
+                <div class="team-card">
+                  <div class="member-avatar-box color-1" style="background: #2563EB;">
+                    <span class="member-initials">OT</span>
+                    <span class="member-status-online"></span>
+                  </div>
+                  <div class="member-info">
+                    <h4 class="member-name">Hossam</h4>
+                    <span class="member-role flutter-role">
+                      <i class="ph ph-device-mobile"></i> Lead Flutter &amp; Mobile Architect
+                    </span>
+                    <p class="member-desc">Material 3 UI, BLoC &amp; analytics visualization</p>
+                  </div>
+                </div>
+
+                <!-- Member 2: Mostafa -->
+                <div class="team-card">
+                  <div class="member-avatar-box color-2" style="background: #0D9488;">
+                    <span class="member-initials">LM</span>
+                    <span class="member-status-online"></span>
+                  </div>
+                  <div class="member-info">
+                    <h4 class="member-name">Mostafa</h4>
+                    <span class="member-role ai-role">
+                      <i class="ph ph-brain"></i> AI &amp; Data Intelligence Engineer
+                    </span>
+                    <p class="member-desc">Predictive Grade Models &amp; Curricular Graphs</p>
+                  </div>
+                </div>
+
+                <!-- Member 3: Lamar -->
+                <div class="team-card">
+                  <div class="member-avatar-box color-3" style="background: #7C3AED;">
+                    <span class="member-initials">AH</span>
+                    <span class="member-status-online"></span>
+                  </div>
+                  <div class="member-info">
+                    <h4 class="member-name">Lamar</h4>
+                    <span class="member-role network-role">
+                      <i class="ph ph-cloud-arrow-up"></i> Network &amp; Cloud Infrastructure
+                    </span>
+                    <p class="member-desc">Institutional SIS/OAuth2, Cloud APIs &amp; Security</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="about-action-buttons">
+                <a href="https://github.com" target="_blank" class="about-btn-primary" style="background: #0F172A;">
+                  <i class="ph ph-github-logo"></i>
+                  <span>View Project Repository on GitHub</span>
+                </a>
+                <button class="about-btn-secondary" onclick="alert('Contacting Graduation Committee')">
+                  <i class="ph ph-chat-circle-dots"></i>
+                  <span>Contact Graduation Committee</span>
+                </button>
+              </div>
+
+              <div class="scroll-spacer"></div>
+            </div>
+
+            <nav class="m3-bottom-nav">
+              <button class="nav-item" onclick="goToScreen('home')">
+                <i class="ph ph-house"></i>
+                <span>Analytics</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('recommendations')">
+                <i class="ph ph-lightbulb-filament"></i>
+                <span>Hub</span>
+              </button>
+              <button class="nav-item active" onclick="goToScreen('about')">
+                <i class="ph-fill ph-info"></i>
+                <span>About</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('signout')">
+                <i class="ph ph-user"></i>
+                <span>Profile</span>
+              </button>
+            </nav>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+
+        <!-- ----------------------------------------- -->
+        <!-- SCREEN 5: SIGN OUT SCREEN (PROFILE & MODAL) -->
+        <!-- ----------------------------------------- -->
+        <div class="screen-wrapper" data-screen-id="signout">
+          <div class="screen-header-meta">
+            <span class="screen-number">05</span>
+            <div class="screen-meta-text">
+              <h3>Sign Out Screen</h3>
+              <p>Profile & Glassmorphic Session Modal</p>
+            </div>
+            <span class="screen-dim">393 × 852</span>
+          </div>
+
+          <div class="device-frame" id="frame-signout">
+            <div class="status-bar">
+              <span class="status-time">9:41</span>
+              <div class="dynamic-island"></div>
+              <div class="status-icons">
+                <i class="ph ph-chart-bar-horizontal"></i>
+                <i class="ph ph-wifi-high"></i>
+                <i class="ph ph-battery-charging"></i>
+              </div>
+            </div>
+
+            <!-- Background Profile Screen Content -->
+            <div class="screen-scrollable">
+              
+              <!-- Profile Header Card -->
+              <div class="profile-summary-header">
+                <div class="profile-avatar-big">
+                  <img src="assets/student_avatar.jpg" alt="Hossam Eldien" class="profile-pic">
+                  <button class="edit-avatar-btn"><i class="ph ph-camera"></i></button>
+                </div>
+                <h3 class="profile-user-name">Hossam</h3>
+                <span class="profile-email">hossam@gmail.com</span>
+                <span class="profile-badge-active"><i class="ph-fill ph-check-circle"></i> Active Matriculated Student</span>
+              </div>
+
+              <!-- Student Academic ID Card -->
+              <div class="student-id-card" style="background: linear-gradient(135deg, #1E3A8A, #0F172A); border: 1px solid #3B82F6;">
+                <div class="id-card-top">
+                  <div class="id-brand">
+                    <i class="ph-fill ph-graduation-cap" style="color: #F59E0B;"></i>
+                    <span style="font-weight: 800; letter-spacing: 0.5px;">Egyptian E-Learning University</span>
+                  </div>
+                  <span class="id-chip-icon"><i class="ph ph-sim-card"></i></span>
+                </div>
+
+                <div class="id-body-info">
+                  <div class="id-row">
+                    <span class="id-field-title">STUDENT NAME</span>
+                    <span class="id-field-value">Hossam Eldien Khaled</span>
+                  </div>
+                  <div class="id-row-split">
+                    <div>
+                      <span class="id-field-title">STUDENT ID #</span>
+                      <span class="id-field-value mono">2202599</span>
+                    </div>
+                    <div>
+                      <span class="id-field-title">ACADEMIC YEAR</span>
+                      <span class="id-field-value">Senior (Year 4)</span>
+                    </div>
+                  </div>
+                  <div class="id-row">
+                    <span class="id-field-title">FACULTY &amp; MAJOR</span>
+                    <span class="id-field-value">Faculty of Business Administration • BIS</span>
+                  </div>
+                </div>
+
+                <div class="id-card-footer">
+                  <div class="barcode-mockup">
+                    <div class="barcode-lines"></div>
+                    <span class="barcode-num">8842 9912</span>
+                  </div>
+                  <div class="qr-mockup">
+                    <i class="ph ph-qr-code"></i>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Account Settings List -->
+              <div class="settings-group">
+                <span class="settings-header-label">Notification Preferences</span>
+
+                <div class="setting-item">
+                  <div class="setting-icon blue-tint"><i class="ph ph-bell"></i></div>
+                  <div class="setting-info">
+                    <span class="setting-title">Notification Alerts</span>
+                    <span class="setting-desc">Grade releases, advisor remarks &amp; deadlines</span>
+                  </div>
+                  <i class="ph ph-caret-right"></i>
+                </div>
+
+                <div class="setting-item">
+                  <div class="setting-icon teal-tint"><i class="ph ph-fingerprint"></i></div>
+                  <div class="setting-info">
+                    <span class="setting-title">Biometric Authentication</span>
+                    <span class="setting-desc">FaceID / TouchID session unlocking</span>
+                  </div>
+                  <div class="toggle-switch active"></div>
+                </div>
+              </div>
+
+              <!-- Sign out trigger button on profile -->
+              <div class="signout-trigger-box">
+                <button class="trigger-signout-btn" onclick="openSignOutModal()">
+                  <i class="ph ph-sign-out"></i>
+                  <span>Sign Out of University Portal</span>
+                </button>
+              </div>
+
+              <div class="scroll-spacer"></div>
+            </div>
+
+            <!-- ACTIVE GLASSMORPHIC CONFIRMATION MODAL OVERLAY -->
+            <!-- Prominently displayed as requested in Prompt -->
+            <div class="modal-backdrop-overlay active" id="signOutModalBackdrop">
+              <div class="glass-bottom-sheet" id="signOutBottomSheet">
+                
+                <div class="bottom-sheet-handle"></div>
+
+                <div class="modal-warning-header">
+                  <div class="warning-icon-halo" style="background: rgba(245, 158, 11, 0.15); color: #F59E0B;">
+                    <i class="ph-fill ph-warning"></i>
+                  </div>
+                  <h3 class="modal-title">Are you sure you want to sign out?</h3>
+                  <p class="modal-body-text">
+                    Signing out will end your authenticated session on this device. Offline plans and AI insights are safely saved.
+                  </p>
+                </div>
+
+                <div class="session-summary-box">
+                  <div class="session-detail-row">
+                    <span class="s-label"><i class="ph ph-user"></i> Active User:</span>
+                    <span class="s-val">Hossam (hossam@gmail.com)</span>
+                  </div>
+                  <div class="session-detail-row">
+                    <span class="s-label"><i class="ph ph-cloud-check"></i> Cloud Sync:</span>
+                    <span class="s-val teal-text">Synced 2 minutes ago</span>
+                  </div>
+                </div>
+
+                <div class="modal-action-buttons">
+                  <button type="button" class="modal-btn secondary-cancel-btn" onclick="closeSignOutModal()">
+                    <span>Cancel</span>
+                  </button>
+                  <button type="button" class="modal-btn destructive-signout-btn" onclick="executeSignOut()">
+                    <i class="ph ph-sign-out"></i>
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+            <nav class="m3-bottom-nav">
+              <button class="nav-item" onclick="goToScreen('home')">
+                <i class="ph ph-house"></i>
+                <span>Analytics</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('recommendations')">
+                <i class="ph ph-lightbulb-filament"></i>
+                <span>Hub</span>
+              </button>
+              <button class="nav-item" onclick="goToScreen('about')">
+                <i class="ph ph-info"></i>
+                <span>About</span>
+              </button>
+              <button class="nav-item active" onclick="goToScreen('signout')">
+                <i class="ph-fill ph-user"></i>
+                <span>Profile</span>
+              </button>
+            </nav>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+
+      </div> <!-- End screens-row -->
+    </div> <!-- End canvasView -->
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: INTERACTIVE PHONE SIMULATOR -->
+    <!-- ========================================== -->
+    <div class="single-simulator-view" id="simulatorView" style="display: none;">
+      <div class="sim-sidebar">
+        <div class="sim-card">
+          <h3>📱 Active Screen Selector</h3>
+          <p>Switch screens seamlessly in the live simulator or use the bottom navigation.</p>
+          <div class="sim-screen-buttons">
+            <button class="sim-nav-btn" onclick="loadSimScreen('signin')">
+              <span class="num">1</span>
+              <span>Sign In Screen</span>
+            </button>
+            <button class="sim-nav-btn active" onclick="loadSimScreen('home')">
+              <span class="num">2</span>
+              <span>Home (Dashboard)</span>
+            </button>
+            <button class="sim-nav-btn" onclick="loadSimScreen('recommendations')">
+              <span class="num">3</span>
+              <span>Hub (Recommendations)</span>
+            </button>
+            <button class="sim-nav-btn" onclick="loadSimScreen('about')">
+              <span class="num">4</span>
+              <span>About Us (Project Team)</span>
+            </button>
+            <button class="sim-nav-btn" onclick="loadSimScreen('signout')">
+              <span class="num">5</span>
+              <span>Sign Out & Profile Modal</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sim-card feature-highlights">
+          <h4>💡 Interactive Gestures</h4>
+          <ul>
+            <li><strong>Role Selector:</strong> Tap Student / Advisor / Admin.</li>
+            <li><strong>Password Toggle:</strong> Tap the eye icon to unmask credentials.</li>
+            <li><strong>AI Courses:</strong> Tap "Add to Plan" to stage next-semester electives.</li>
+            <li><strong>Sign Out Modal:</strong> Tap "Sign Out" to view or cancel the glassmorphic sheet.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sim-center-phone">
+        <div class="phone-stand-bezel">
+          <div class="device-frame" id="simLivePhoneFrame">
+            <!-- Dynamically cloned live screen will sit here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 3: DESIGN SYSTEM TOKENS & SPECS -->
+    <!-- ========================================== -->
+    <div class="tokens-view-container" id="tokensView" style="display: none;">
+      <div class="tokens-content-wrap">
+        <div class="tokens-header">
+          <h2>Figma & Material 3 Design System Tokens</h2>
+          <p>Standard design tokens configured for the University Graduation Project.</p>
+        </div>
+
+        <!-- Color Palette Grid -->
+        <div class="token-section">
+          <h3>🎨 Color Palette Tokens</h3>
+          <div class="color-tokens-grid">
+            <div class="color-chip-card">
+              <div class="swatch" style="background: #1E3A8A;"></div>
+              <div class="swatch-details">
+                <span class="token-name">Primary Academic Blue</span>
+                <span class="token-hex">#1E3A8A</span>
+                <span class="token-role">Key brand, AppBars, Primary buttons</span>
+              </div>
+            </div>
+
+            <div class="color-chip-card">
+              <div class="swatch" style="background: #0D9488;"></div>
+              <div class="swatch-details">
+                <span class="token-name">Positive Teal Accent</span>
+                <span class="token-hex">#0D9488</span>
+                <span class="token-role">Positive GPA, High Match chips, Success</span>
+              </div>
+            </div>
+
+            <div class="color-chip-card">
+              <div class="swatch" style="background: #F59E0B;"></div>
+              <div class="swatch-details">
+                <span class="token-name">Academic Warning Amber</span>
+                <span class="token-hex">#F59E0B</span>
+                <span class="token-role">Course warnings, Modal icons, Alerts</span>
+              </div>
+            </div>
+
+            <div class="color-chip-card">
+              <div class="swatch" style="background: #EF4444;"></div>
+              <div class="swatch-details">
+                <span class="token-name">Destructive Red</span>
+                <span class="token-hex">#EF4444</span>
+                <span class="token-role">Sign Out action, critical warnings</span>
+              </div>
+            </div>
+
+            <div class="color-chip-card">
+              <div class="swatch" style="background: #F8FAFC; border: 1px solid #E2E8F0;"></div>
+              <div class="swatch-details">
+                <span class="token-name">Slate Light Background</span>
+                <span class="token-hex">#F8FAFC</span>
+                <span class="token-role">Scaffold background, clean surface</span>
+              </div>
+            </div>
+
+            <div class="color-chip-card">
+              <div class="swatch" style="background: #FFFFFF; border: 1px solid #E2E8F0;"></div>
+              <div class="swatch-details">
+                <span class="token-name">Card Surface White</span>
+                <span class="token-hex">#FFFFFF</span>
+                <span class="token-role">M3 Rounded cards, modals, sheets</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Typography Hierarchy -->
+        <div class="token-section">
+          <h3>✍️ Typography Hierarchy (Plus Jakarta Sans & Inter)</h3>
+          <div class="specs-table-box">
+            <table class="specs-table">
+              <thead>
+                <tr>
+                  <th>Style Token</th>
+                  <th>Font Family</th>
+                  <th>Weight</th>
+                  <th>Size / Line Height</th>
+                  <th>Usage</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Display Large</td>
+                  <td>Plus Jakarta Sans</td>
+                  <td>800 Bold</td>
+                  <td>28px / 34px</td>
+                  <td>Screen headings & KPIs</td>
+                </tr>
+                <tr>
+                  <td>Headline Medium</td>
+                  <td>Plus Jakarta Sans</td>
+                  <td>700 Bold</td>
+                  <td>20px / 26px</td>
+                  <td>Card titles, user name</td>
+                </tr>
+                <tr>
+                  <td>Title Medium</td>
+                  <td>Inter</td>
+                  <td>600 SemiBold</td>
+                  <td>16px / 22px</td>
+                  <td>Course names, modal titles</td>
+                </tr>
+                <tr>
+                  <td>Body Medium</td>
+                  <td>Inter</td>
+                  <td>400 Regular</td>
+                  <td>14px / 20px</td>
+                  <td>Standard text, descriptions</td>
+                </tr>
+                <tr>
+                  <td>Label Small</td>
+                  <td>Inter</td>
+                  <td>600 SemiBold</td>
+                  <td>12px / 16px</td>
+                  <td>Chips, badges, button text</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Layout & Radii -->
+        <div class="token-section">
+          <h3>📐 Dimensions, Radii & Shadows</h3>
+          <div class="metrics-summary-grid">
+            <div class="metric-box">
+              <span class="metric-title">Frame Size</span>
+              <span class="metric-val">393 × 852 px</span>
+              <span class="metric-desc">Standard iPhone 14/15/16 Pro / Android Flagship</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-title">Card Corner Radius</span>
+              <span class="metric-val">16 px</span>
+              <span class="metric-desc">Material Design 3 Shape.CornerLarge</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-title">Elevation Shadows</span>
+              <span class="metric-val">0 4px 16px rgba(15,23,42,0.06)</span>
+              <span class="metric-desc">Subtle multi-layered ambient occlusion</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 4: FLUTTER CODE EXPORTER -->
+    <!-- ========================================== -->
+    <div class="flutter-code-view" id="flutterView" style="display: none;">
+      <div class="flutter-view-header">
+        <div>
+          <h2>Flutter Material 3 Architecture & Widgets</h2>
+          <p>Production-ready Dart code structure mapping each designed screen to Flutter components.</p>
+        </div>
+        <button class="primary-btn" onclick="copyFlutterCode()">
+          <i class="ph ph-copy"></i>
+          <span id="copyBtnText">Copy Flutter Dart Code</span>
+        </button>
+      </div>
+
+      <div class="code-editor-mock">
+        <div class="code-tabs">
+          <span class="tab active">theme.dart</span>
+          <span class="tab">home_dashboard_screen.dart</span>
+          <span class="tab">recommendations_hub_screen.dart</span>
+          <span class="tab">signout_modal_bottom_sheet.dart</span>
+        </div>
+        <pre><code id="flutterCodeBlock">// Flutter Material 3 Theme & Screens for Academic Performance Analysis and Recommendation System
+import 'package:flutter/material.dart';
+
+// Brand Color Palette
+const Color kPrimaryRoyalBlue = Color(0xFF1E3A8A);
+const Color kAccentTeal = Color(0xFF0D9488);
+const Color kWarningAmber = Color(0xFFF59E0B);
+const Color kDestructiveRed = Color(0xFFEF4444);
+const Color kSlateBackground = Color(0xFFF8FAFC);
+const Color kSurfaceWhite = Color(0xFFFFFFFF);
+
+ThemeData buildAcademicAppTheme() {
+  return ThemeData(
+    useMaterial3: true,
+    fontFamily: 'Plus Jakarta Sans',
+    scaffoldBackgroundColor: kSlateBackground,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: kPrimaryRoyalBlue,
+      primary: kPrimaryRoyalBlue,
+      secondary: kAccentTeal,
+      error: kDestructiveRed,
+      surface: kSurfaceWhite,
+    ),
+    cardTheme: CardTheme(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16.0),
+        side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
+      ),
+      color: kSurfaceWhite,
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      centerTitle: false,
+    ),
+  );
+}
+
+// 1. Academic KPI Summary Card Widget
+class AcademicKpiCard extends StatelessWidget {
+  final String title;
+  final String primaryValue;
+  final String scaleValue;
+  final String trendLabel;
+  final double progressPercent;
+  final Color progressColor;
+
+  const AcademicKpiCard({
+    Key? key,
+    required this.title,
+    required this.primaryValue,
+    required this.scaleValue,
+    required this.trendLabel,
+    required this.progressPercent,
+    required this.progressColor,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: kSurfaceWhite,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A0F172A),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: const Color(0xFFCCFBF1), borderRadius: BorderRadius.circular(12)),
+                child: Text(trendLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: kAccentTeal)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(primaryValue, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+              const SizedBox(width: 4),
+              Text(scaleValue, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF94A3B8))),
+            ],
+          ),
+          const SizedBox(height: 10),
+          LinearProgressIndicator(
+            value: progressPercent,
+            backgroundColor: const Color(0xFFF1F5F9),
+            valueColor: AlwaysStoppedAnimation&lt;Color&gt;(progressColor),
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// 2. Glassmorphic Sign Out Modal Bottom Sheet
+void showSignOutModal(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) =&gt; Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28.0)),
+        boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, -6))],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(color: Color(0xFFFEF3C7), shape: BoxShape.circle),
+            child: const Icon(Icons.warning_amber_rounded, color: kWarningAmber, size: 36),
+          ),
+          const SizedBox(height: 16),
+          const Text("Are you sure you want to sign out?", style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)), textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          const Text("Your authenticated session will end. Your offline study plans and AI recommendations are safely saved.", style: TextStyle(fontSize: 13, color: Color(0xFF64748B)), textAlign: TextAlign.center),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () =&gt; Navigator.pop(ctx),
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  child: const Text("Cancel"),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () { /* Sign out logic */ },
+                  icon: const Icon(Icons.logout, size: 18),
+                  label: const Text("Sign Out"),
+                  style: ElevatedButton.styleFrom(backgroundColor: kDestructiveRed, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    ),
+  );
+}
+</code></pre>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

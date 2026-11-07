@@ -1,0 +1,388 @@
+import 'dart:convert';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../data/eelu_courses_catalog.dart';
+import '../../data/models/academic_course.dart';
+
+class AcademicProfileState extends Equatable {
+  final String studentName;
+  final String studentId;
+  final String academicYear;
+  final int currentSemesterNumber; // 1 (Fall / الترم الأول) or 2 (Spring / الترم الثاني)
+  final String academicAdvisor;
+  final String degreeProgram;
+  final String majorDepartment; // 'Management', 'E-Commerce', 'Finance', 'MIS', 'Marketing', 'Accounting'
+  final String minorDepartment; // 'Management', 'E-Commerce', 'Finance', 'MIS', 'Marketing', 'Accounting'
+  final Map<String, String> passedCoursesWithGrades; // courseCode -> grade
+  final Set<String> currentTermCourseCodes;
+  final bool isGraduating;
+  final bool hasCompletedSetup;
+
+  const AcademicProfileState({
+    this.studentName = '',
+    this.studentId = '',
+    this.academicYear = 'Freshman (Year 1)',
+    this.currentSemesterNumber = 1,
+    this.academicAdvisor = '',
+    this.degreeProgram = 'B.Sc. BIS (Business Information Systems)',
+    this.majorDepartment = 'MIS',
+    this.minorDepartment = 'Management',
+    this.passedCoursesWithGrades = const {},
+    this.currentTermCourseCodes = const {},
+    this.isGraduating = false,
+    this.hasCompletedSetup = false,
+  });
+
+  // Calculate Cumulative GPA based on passed & attempted courses
+  double get cumulativeGpa {
+    if (passedCoursesWithGrades.isEmpty) return 0.0;
+    double totalPoints = 0.0;
+    int attemptedCredits = 0;
+
+    for (final entry in passedCoursesWithGrades.entries) {
+      final course = EeluCoursesCatalog.allCourses.firstWhere(
+        (c) => c.code == entry.key,
+        orElse: () => AcademicCourse(
+          code: entry.key,
+          nameEn: entry.key,
+          nameAr: entry.key,
+          credits: 3,
+          category: 'Major',
+        ),
+      );
+
+      final record = PassedCourseRecord(course: course, grade: entry.value);
+      totalPoints += record.gradePoints * course.credits;
+      attemptedCredits += course.credits;
+    }
+
+    if (attemptedCredits == 0) return 0.0;
+    final gpa = totalPoints / attemptedCredits;
+    return double.parse(gpa.toStringAsFixed(2));
+  }
+
+  // Calculate total completed credits (only passing grades, grade != 'F')
+  int get completedCredits {
+    int sum = 0;
+    for (final entry in passedCoursesWithGrades.entries) {
+      if (entry.value == 'F') continue;
+      final course = EeluCoursesCatalog.allCourses.firstWhere(
+        (c) => c.code == entry.key,
+        orElse: () => AcademicCourse(
+          code: entry.key,
+          nameEn: entry.key,
+          nameAr: entry.key,
+          credits: 3,
+          category: 'Major',
+        ),
+      );
+      sum += course.credits;
+    }
+    return sum;
+  }
+
+  // Total credits in current semester
+  int get currentTermCredits {
+    int sum = 0;
+    for (final code in currentTermCourseCodes) {
+      final course = EeluCoursesCatalog.allCourses.firstWhere(
+        (c) => c.code == code,
+        orElse: () => AcademicCourse(
+          code: code,
+          nameEn: code,
+          nameAr: code,
+          credits: 3,
+          category: 'Major',
+        ),
+      );
+      sum += course.credits;
+    }
+    return sum;
+  }
+
+  // Check EELU bylaws registration limits (12 to 19 hours)
+  bool get isCreditLoadNormal => currentTermCredits >= 12 && currentTermCredits <= 19;
+  bool get isUnderloaded => currentTermCredits > 0 && currentTermCredits < 12;
+  bool get isOverloaded => currentTermCredits > 19;
+
+  /// Returns numeric level (1, 2, 3, 4) from the academic year text
+  int get numericYearLevel {
+    if (academicYear.contains('1') || academicYear.toLowerCase().contains('freshman')) return 1;
+    if (academicYear.contains('2') || academicYear.toLowerCase().contains('sophomore')) return 2;
+    if (academicYear.contains('3') || academicYear.toLowerCase().contains('junior')) return 3;
+    if (academicYear.contains('4') || academicYear.toLowerCase().contains('senior')) return 4;
+    return 4;
+  }
+
+  /// List of previous courses from earlier semesters that the student did NOT pass (either missing or grade F)
+  List<AcademicCourse> getFailedOrUnpassedCourses() {
+    final expected = EeluCoursesCatalog.getPreviousExpectedCourses(
+      currentYear: numericYearLevel,
+      currentSemester: currentSemesterNumber,
+      major: majorDepartment,
+    );
+
+    return expected.where((c) {
+      final grade = passedCoursesWithGrades[c.code];
+      return grade == null || grade == 'F';
+    }).toList();
+  }
+
+  AcademicProfileState copyWith({
+    String? studentName,
+    String? studentId,
+    String? academicYear,
+    int? currentSemesterNumber,
+    String? academicAdvisor,
+    String? degreeProgram,
+    String? majorDepartment,
+    String? minorDepartment,
+    Map<String, String>? passedCoursesWithGrades,
+    Set<String>? currentTermCourseCodes,
+    bool? isGraduating,
+    bool? hasCompletedSetup,
+  }) {
+    return AcademicProfileState(
+      studentName: studentName ?? this.studentName,
+      studentId: studentId ?? this.studentId,
+      academicYear: academicYear ?? this.academicYear,
+      currentSemesterNumber: currentSemesterNumber ?? this.currentSemesterNumber,
+      academicAdvisor: academicAdvisor ?? this.academicAdvisor,
+      degreeProgram: degreeProgram ?? this.degreeProgram,
+      majorDepartment: majorDepartment ?? this.majorDepartment,
+      minorDepartment: minorDepartment ?? this.minorDepartment,
+      passedCoursesWithGrades: passedCoursesWithGrades ?? this.passedCoursesWithGrades,
+      currentTermCourseCodes: currentTermCourseCodes ?? this.currentTermCourseCodes,
+      isGraduating: isGraduating ?? this.isGraduating,
+      hasCompletedSetup: hasCompletedSetup ?? this.hasCompletedSetup,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'studentName': studentName,
+      'studentId': studentId,
+      'academicYear': academicYear,
+      'currentSemesterNumber': currentSemesterNumber,
+      'academicAdvisor': academicAdvisor,
+      'degreeProgram': degreeProgram,
+      'majorDepartment': majorDepartment,
+      'minorDepartment': minorDepartment,
+      'passedCoursesWithGrades': passedCoursesWithGrades,
+      'currentTermCourseCodes': currentTermCourseCodes.toList(),
+      'isGraduating': isGraduating,
+      'hasCompletedSetup': hasCompletedSetup,
+    };
+  }
+
+  factory AcademicProfileState.fromJson(Map<String, dynamic> json) {
+    return AcademicProfileState(
+      studentName: json['studentName'] as String? ?? '',
+      studentId: json['studentId'] as String? ?? '',
+      academicYear: json['academicYear'] as String? ?? 'Freshman (Year 1)',
+      currentSemesterNumber: json['currentSemesterNumber'] as int? ?? 1,
+      academicAdvisor: json['academicAdvisor'] as String? ?? '',
+      degreeProgram: json['degreeProgram'] as String? ?? 'B.Sc. BIS (Business Information Systems)',
+      majorDepartment: json['majorDepartment'] as String? ?? 'MIS',
+      minorDepartment: json['minorDepartment'] as String? ?? 'Management',
+      passedCoursesWithGrades: (json['passedCoursesWithGrades'] as Map<String, dynamic>?)?.map(
+            (k, v) => MapEntry(k, v.toString()),
+          ) ??
+          const {},
+      currentTermCourseCodes: (json['currentTermCourseCodes'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toSet() ??
+          const {},
+      isGraduating: json['isGraduating'] as bool? ?? false,
+      hasCompletedSetup: json['hasCompletedSetup'] as bool? ?? false,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        studentName,
+        studentId,
+        academicYear,
+        currentSemesterNumber,
+        academicAdvisor,
+        degreeProgram,
+        majorDepartment,
+        minorDepartment,
+        passedCoursesWithGrades,
+        currentTermCourseCodes,
+        isGraduating,
+        hasCompletedSetup,
+      ];
+}
+
+class AcademicProfileCubit extends Cubit<AcademicProfileState> {
+  AcademicProfileCubit() : super(const AcademicProfileState()) {
+    loadSavedProfile();
+  }
+
+  Future<void> loadSavedProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final dataStr = prefs.getString('saved_academic_profile');
+      if (dataStr != null && dataStr.isNotEmpty) {
+        final Map<String, dynamic> json = jsonDecode(dataStr);
+        emit(AcademicProfileState.fromJson(json));
+      }
+    } catch (_) {}
+  }
+
+  void _persistState(AcademicProfileState newState) {
+    try {
+      SharedPreferences.getInstance().then((prefs) {
+        prefs.setString('saved_academic_profile', jsonEncode(newState.toJson()));
+      });
+    } catch (_) {}
+  }
+
+  @override
+  void onChange(Change<AcademicProfileState> change) {
+    super.onChange(change);
+    _persistState(change.nextState);
+  }
+
+  void resetProfile() {
+    emit(const AcademicProfileState());
+    try {
+      SharedPreferences.getInstance().then((p) => p.remove('saved_academic_profile'));
+    } catch (_) {}
+  }
+
+  void completeSetup() {
+    emit(state.copyWith(hasCompletedSetup: true));
+  }
+
+  void updateStudentName(String name) {
+    emit(state.copyWith(studentName: name));
+  }
+
+  void updateStudentId(String id) {
+    emit(state.copyWith(studentId: id));
+  }
+
+  void updateRegistrationBasics({required String name, required String id}) {
+    emit(state.copyWith(studentName: name, studentId: id));
+  }
+
+  void updatePersonalInfo({
+    required String name,
+    required String id,
+    required String year,
+    required String advisor,
+    String? major,
+    String? minor,
+    int? semesterNumber,
+  }) {
+    emit(state.copyWith(
+      studentName: name,
+      studentId: id,
+      academicYear: year,
+      currentSemesterNumber: semesterNumber,
+      academicAdvisor: advisor,
+      majorDepartment: major,
+      minorDepartment: minor,
+    ));
+  }
+
+  void updateCurrentSemester(int semesterNumber) {
+    emit(state.copyWith(currentSemesterNumber: semesterNumber));
+  }
+
+  void togglePassedCourse(String courseCode, String grade) {
+    final updated = Map<String, String>.from(state.passedCoursesWithGrades);
+    if (updated.containsKey(courseCode)) {
+      updated.remove(courseCode);
+    } else {
+      updated[courseCode] = grade;
+    }
+    emit(state.copyWith(passedCoursesWithGrades: updated));
+  }
+
+  void updateCourseGrade(String courseCode, String newGrade) {
+    final updated = Map<String, String>.from(state.passedCoursesWithGrades);
+    updated[courseCode] = newGrade;
+    emit(state.copyWith(passedCoursesWithGrades: updated));
+  }
+
+  void toggleCurrentTermCourse(String courseCode) {
+    final updated = Set<String>.from(state.currentTermCourseCodes);
+    if (updated.contains(courseCode)) {
+      updated.remove(courseCode);
+    } else {
+      updated.add(courseCode);
+    }
+    emit(state.copyWith(currentTermCourseCodes: updated));
+  }
+
+  void setAllCurrentTermCourses(Iterable<String> courseCodes) {
+    emit(state.copyWith(currentTermCourseCodes: courseCodes.toSet()));
+  }
+
+  void clearCurrentTermCourses() {
+    emit(state.copyWith(currentTermCourseCodes: const {}));
+  }
+
+  void setGraduatingStatus(bool isGraduating) {
+    emit(state.copyWith(isGraduating: isGraduating));
+  }
+
+  void markAllPreviousAsPassed(List<AcademicCourse> courses, {String defaultGrade = 'B+'}) {
+    final updated = Map<String, String>.from(state.passedCoursesWithGrades);
+    for (final c in courses) {
+      if (updated[c.code] == 'F' || !updated.containsKey(c.code)) {
+        updated[c.code] = defaultGrade;
+      }
+    }
+    emit(state.copyWith(passedCoursesWithGrades: updated));
+  }
+
+  void markCourseAsFailed(String courseCode) {
+    final updated = Map<String, String>.from(state.passedCoursesWithGrades);
+    updated[courseCode] = 'F';
+    emit(state.copyWith(passedCoursesWithGrades: updated));
+  }
+
+  void applyYearSemesterDefaults({
+    required String year,
+    required int semester,
+    required String major,
+  }) {
+    final yearNum = year.contains('1')
+        ? 1
+        : year.contains('2')
+            ? 2
+            : year.contains('3')
+                ? 3
+                : 4;
+
+    final prevCourses = EeluCoursesCatalog.getPreviousExpectedCourses(
+      currentYear: yearNum,
+      currentSemester: semester,
+      major: major,
+    );
+
+    final newPassed = <String, String>{};
+    for (final c in prevCourses) {
+      newPassed[c.code] = state.passedCoursesWithGrades[c.code] ?? 'B+';
+    }
+
+    final currentCourses = EeluCoursesCatalog.getCoursesForSemester(
+      year: yearNum,
+      semester: semester,
+      major: major,
+    );
+
+    emit(state.copyWith(
+      academicYear: year,
+      currentSemesterNumber: semester,
+      majorDepartment: major,
+      passedCoursesWithGrades: newPassed,
+      currentTermCourseCodes: currentCourses.map((c) => c.code).toSet(),
+    ));
+  }
+}
