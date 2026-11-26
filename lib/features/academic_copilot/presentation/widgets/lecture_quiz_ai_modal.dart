@@ -39,8 +39,11 @@ class _LectureQuizAiModalState extends State<LectureQuizAiModal> {
   @override
   void initState() {
     super.initState();
-    _questions = AcademicCopilotRepository.courseQuizzes[widget.courseCode] ??
-        AcademicCopilotRepository.courseQuizzes['MIS303']!;
+    final quizzes = AcademicCopilotRepository.courseQuizzes;
+    _questions = quizzes[widget.courseCode] ??
+        quizzes['MIS303'] ??
+        quizzes.values.firstOrNull ??
+        const [];
   }
 
   void _submitAnswer() {

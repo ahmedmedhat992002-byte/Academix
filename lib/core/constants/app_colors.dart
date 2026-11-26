@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens extracted directly from APARS design specification
+/// Design tokens extracted directly from Acadmix design specification
 /// and Figma frames for Acadmix AI.
 class AppColors {
   AppColors._();

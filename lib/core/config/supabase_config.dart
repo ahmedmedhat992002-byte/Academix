@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../services/shared_demo.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Configuration and initialization manager for Supabase Backend.
@@ -9,8 +10,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// 3. Copy the "Project URL" and the "anon public" API Key
 /// 4. Paste them into [supabaseUrl] and [supabaseAnonKey] below.
 class SupabaseConfig {
-  static String supabaseUrl = 'https://bgvqtfbtdjkblqtzwigh.supabase.co';
-  static String supabaseAnonKey = 'sb_publishable_32tWyW8ty7jYKRbQ7m_HYA_MKIedN4x';
+  static String supabaseUrl = const String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://bgvqtfbtdjkblqtzwigh.supabase.co',
+  );
+  static String supabaseAnonKey = const String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+    defaultValue: 'sb_publishable_32tWyW8ty7jYKRbQ7m_HYA_MKIedN4x',
+  );
+
+  static String get role =>
+      client?.auth.currentUser?.appMetadata['role']?.toString() ?? 'Student';
+
+  static bool? _forceDemo;
+  static bool get demo =>
+      _forceDemo ??
+      (const bool.fromEnvironment('ACADMIX_DEMO') || SharedDemo.enabled);
+  static set demo(bool value) => _forceDemo = value;
 
   static bool get isConfigured =>
       supabaseUrl != 'https://your-project.supabase.co' &&
@@ -22,9 +38,8 @@ class SupabaseConfig {
   static bool get isInitialized => _initialized;
 
   /// Initializes the Supabase client safely.
-  /// If credentials have not been configured yet, the app gracefully falls
-  /// back to demo/offline mode without crashing.
   static Future<void> init({String? customUrl, String? customKey}) async {
+    if (demo) return;
     if (customUrl != null && customUrl.trim().isNotEmpty) {
       supabaseUrl = customUrl.trim();
     }
@@ -34,7 +49,7 @@ class SupabaseConfig {
 
     if (!isConfigured) {
       debugPrint(
-        '[SupabaseConfig] Running in Demo Mode. To connect real Supabase, update lib/core/config/supabase_config.dart or configure in-app.',
+        '[SupabaseConfig] Authentication service has not been configured.',
       );
       return;
     }
@@ -45,7 +60,9 @@ class SupabaseConfig {
         publishableKey: supabaseAnonKey,
       );
       _initialized = true;
-      debugPrint('[SupabaseConfig] Supabase successfully initialized with URL: $supabaseUrl');
+      debugPrint(
+        '[SupabaseConfig] Supabase successfully initialized with URL: $supabaseUrl',
+      );
     } catch (e) {
       debugPrint('[SupabaseConfig] Error initializing Supabase: $e');
     }

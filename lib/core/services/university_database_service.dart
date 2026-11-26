@@ -1,0 +1,956 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../config/supabase_config.dart';
+import '../models/timetable_slot.dart';
+import '../../features/onboarding/data/eelu_courses_catalog.dart';
+import 'notifications_service.dart';
+import 'shared_demo.dart';
+
+class UniversityDatabaseService {
+  static const String _kStudentsKey = 'real_registered_students_db';
+  static const String _kUserRolePrefix = 'user_role_';
+  static const String _kAdvisorNotesPrefix = 'advisor_note_to_';
+  static const String _kAssessmentsPrefix = 'student_assessments_';
+  static const String _kWarningsPrefix = 'student_warnings_';
+  static const String _kAttendancePrefix = 'student_attendance_';
+  static const String _kOfficialSemesterTimetableKey = 'official_semester_timetable_db';
+  static const String _kTimetablePublishMetaKey = 'timetable_publish_meta_db';
+  static const String _kAcademicCalendarDatesKey = 'academic_calendar_dates_db';
+  static const String _kCourseSectionsKey = 'course_sections_status_db';
+
+  static final ValueNotifier<DateTime> timetableUpdateNotifier =
+      ValueNotifier<DateTime>(DateTime.now());
+  static final ValueNotifier<DateTime> calendarUpdateNotifier =
+      ValueNotifier<DateTime>(DateTime.now());
+
+  UniversityDatabaseService._();
+  static final UniversityDatabaseService instance =
+      UniversityDatabaseService._();
+
+  /// Save or update user role (Student, Advisor, Admin)
+  Future<void> saveUserRole(String email, String role) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        '$_kUserRolePrefix${email.trim().toLowerCase()}',
+        role,
+      );
+    } catch (_) {}
+  }
+
+  /// Get role assigned to an email (defaults to 'Student')
+  Future<String> getUserRole(String email) async {
+    try {
+      if (!SupabaseConfig.demo &&
+          SupabaseConfig.client?.auth.currentUser != null) {
+        return SupabaseConfig.role;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(
+            '$_kUserRolePrefix${email.trim().toLowerCase()}',
+          ) ??
+          'Student';
+    } catch (_) {
+      return 'Student';
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _scopedPages(
+    Set<String>? owners,
+    Future<List<Map<String, dynamic>>> Function(
+      List<String>? group,
+      int start,
+      int end,
+    )
+    fetch,
+  ) async {
+    const pageSize = 200;
+    final ids = owners?.toList();
+    final results = <Map<String, dynamic>>[];
+    for (var offset = 0; offset < (ids?.length ?? 1); offset += 50) {
+      final group = ids?.skip(offset).take(50).toList();
+      for (var start = 0; ; start += pageSize) {
+        final page = await fetch(group, start, start + pageSize - 1);
+        results.addAll(page);
+        if (page.length < pageSize) break;
+      }
+    }
+    return results;
+  }
+
+  /// Get all real enrolled students (Live Supabase + local storage fallback)
+  Future<List<Map<String, dynamic>>> getAllStudents({
+    Set<String>? owners,
+  }) async {
+    if (SharedDemo.enabled) {
+      return List<Map<String, dynamic>>.from(
+        await SharedDemo.request('students'),
+      );
+    }
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final client = SupabaseConfig.client!;
+        if (client.auth.currentUser != null) {
+          final rows = await _scopedPages(owners, (group, start, end) {
+            var query = client
+                .from('student_records')
+                .select(
+                  '*,student_reviews(status,note,revision_reason,revision_course,replacement_course)',
+                );
+            if (group != null) query = query.inFilter('owner', group);
+            return query.order('owner').range(start, end);
+          });
+          final attendance = await _scopedPages(owners, (group, start, end) {
+            var query = client.from('course_attendance').select();
+            if (group != null) query = query.inFilter('owner', group);
+            return query.order('owner').order('course').range(start, end);
+          });
+          final byOwner = <String, List<Map<String, dynamic>>>{};
+          for (final item in attendance) {
+            (byOwner[item['owner'] as String] ??= []).add(item);
+          }
+          final latest = <String, Map<String, dynamic>>{};
+          try {
+            final events = await _scopedPages(owners, (group, start, end) {
+              var query = client
+                  .from('registration_events')
+                  .select('owner,kind,occurred_at')
+                  .inFilter('kind', ['Submitted', 'Resubmitted']);
+              if (group != null) query = query.inFilter('owner', group);
+              return query.order('id', ascending: false).range(start, end);
+            });
+            for (final event in events) {
+              latest.putIfAbsent(event['owner'], () => event);
+            }
+          } catch (_) {}
+
+          final list = rows.map((row) {
+            final review = row.remove('student_reviews') as Map?;
+            final sessions = byOwner[row['owner']] ?? <Map<String, dynamic>>[];
+            final held = sessions.fold<int>(0, (n, r) => n + ((r['held'] as num?)?.toInt() ?? 0));
+            final attended = sessions.fold<int>(
+              0,
+              (n, r) => n + ((r['attended'] as num?)?.toInt() ?? 0),
+            );
+            return {
+              ...row,
+              'submission': latest[row['owner']],
+              'status': review?['status'] ?? 'Pending Approval',
+              'revision_reason': review?['revision_reason'],
+              'revision_course': review?['revision_course'],
+              'replacement_course': review?['replacement_course'],
+              'note': review?['note'],
+              'attendance': held == 0 ? '—' : '${(100 * attended / held).round()}%',
+              'courseAttendance': sessions,
+            };
+          }).toList();
+          return list;
+        }
+      } catch (_) {}
+    }
+
+    // Local storage fallback (no fake demo seeds)
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return _getLocalStudents(prefs);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  List<Map<String, dynamic>> _getLocalStudents(SharedPreferences prefs) {
+    try {
+      final raw = prefs.getString(_kStudentsKey);
+      if (raw == null || raw.isEmpty) return [];
+      final List<dynamic> list = jsonDecode(raw);
+      // Clean and remove any legacy demo students
+      final clean = list
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .where((s) {
+            final id = (s['id'] ?? '').toString();
+            final owner = (s['owner'] ?? '').toString();
+            final name = (s['name'] ?? '').toString();
+            final isFake = owner.startsWith('demo-student') ||
+                id == '20230145' ||
+                id == '20230289' ||
+                id == '20240112' ||
+                id == '20240455' ||
+                name.contains('حسام أحمد عبد الرحمن') ||
+                name.contains('سارة محمد رحماني');
+            return !isFake;
+          })
+          .toList();
+      if (clean.length != list.length) {
+        prefs.setString(_kStudentsKey, jsonEncode(clean));
+      }
+      return clean;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Delete a student record by ID or owner
+  Future<void> deleteStudent(String idOrOwner) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final students = _getLocalStudents(prefs);
+      students.removeWhere((s) => s['id'] == idOrOwner || s['owner'] == idOrOwner);
+      await prefs.setString(_kStudentsKey, jsonEncode(students));
+    } catch (_) {}
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        await SupabaseConfig.client!
+            .from('student_records')
+            .delete()
+            .or('id.eq.$idOrOwner,owner.eq.$idOrOwner');
+      } catch (_) {}
+    }
+  }
+
+  /// Save or update a real student record
+  Future<void> saveOrUpdateStudent({
+    required String studentId,
+    required String name,
+    required String email,
+    required String major,
+    required double gpa,
+    required List<String> currentCourses,
+    required String level,
+    String? approvalStatus,
+    String? attendance,
+    Map<String, String>? passedCoursesWithGrades,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final students = _getLocalStudents(prefs);
+
+      final existingIndex = students.indexWhere(
+        (s) => s['id'] == studentId || s['email'] == email,
+      );
+
+      final Map<String, dynamic> record = {
+        'id': studentId,
+        'owner': studentId,
+        'name': name,
+        'email': email,
+        'major': major.isNotEmpty ? major : 'MIS',
+        'level': level.isNotEmpty ? level : 'Freshman (Year 1)',
+        'gpa': gpa,
+        'courses': currentCourses,
+        'status':
+            approvalStatus ??
+            (existingIndex >= 0
+                ? (students[existingIndex]['status'] ?? 'Pending Approval')
+                : 'Pending Approval'),
+        'attendance':
+            attendance ??
+            (existingIndex >= 0
+                ? (students[existingIndex]['attendance'] ?? '95%')
+                : '95%'),
+        'warning': gpa > 0.0 && gpa < 2.0,
+        'passedCoursesWithGrades': passedCoursesWithGrades ??
+            (existingIndex >= 0
+                ? students[existingIndex]['passedCoursesWithGrades']
+                : null),
+        'updatedAt': DateTime.now().toIso8601String(),
+      };
+
+      if (existingIndex >= 0) {
+        students[existingIndex] = record;
+      } else {
+        students.add(record);
+      }
+
+      await prefs.setString(_kStudentsKey, jsonEncode(students));
+    } catch (_) {}
+
+    if (!SupabaseConfig.demo &&
+        SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        final client = SupabaseConfig.client!;
+        final user = client.auth.currentUser!;
+        await client.from('student_records').upsert({
+          'owner': user.id,
+          'id': studentId,
+          'name': name,
+          'email': email,
+          'major': major,
+          'level': level,
+          'courses': currentCourses,
+          'gpa': gpa,
+        });
+      } catch (_) {}
+    }
+  }
+
+  /// Request revision on student course selection
+  Future<void> requestRevision(
+    Map<String, dynamic> student,
+    String course,
+    String? replacement,
+    String reason,
+  ) async {
+    if (SharedDemo.enabled) {
+      await SharedDemo.request('revise', {
+        'course': course,
+        'replacement': replacement,
+        'reason': reason,
+      });
+      return;
+    }
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        await SupabaseConfig.client!.rpc(
+          'request_course_revision',
+          params: {
+            'student': student['owner'],
+            'course': course,
+            'replacement': replacement,
+            'reason': reason,
+          },
+        );
+        return;
+      } catch (_) {}
+    }
+
+    final studentId = student['id']?.toString() ?? '';
+    await updateStudentApprovalStatus(studentId, 'Revision Requested ⚠️');
+    if (reason.isNotEmpty) {
+      final guidance =
+          'Revision requested for $course${replacement != null ? ' (suggested: $replacement)' : ''}: $reason';
+      await saveAdvisorGuidance(studentId, guidance);
+    }
+  }
+
+  /// Update approval status of a student's term courses (e.g. 'Approved ✅', 'Revision Requested ⚠️')
+  Future<void> updateStudentApprovalStatus(String id, String status) async {
+    if (SharedDemo.enabled) {
+      await SharedDemo.request('approve', {});
+      return;
+    }
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final client = SupabaseConfig.client!;
+        final row = await client
+            .from('student_records')
+            .select('owner')
+            .eq('id', id)
+            .maybeSingle();
+        if (row != null && row['owner'] != null) {
+          await client.from('student_reviews').upsert({
+            'owner': row['owner'],
+            'status': status,
+          }, defaultToNull: false);
+          return;
+        }
+      } catch (_) {}
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final students = _getLocalStudents(prefs);
+      final index = students.indexWhere((s) => s['id'] == id);
+      if (index >= 0) {
+        students[index]['status'] = status;
+        await prefs.setString(_kStudentsKey, jsonEncode(students));
+      }
+    } catch (_) {}
+  }
+
+  /// Save advisor advisory guidance note to a student
+  Future<void> saveAdvisorGuidance(String id, String note) async {
+    if (SharedDemo.enabled) {
+      await SharedDemo.request('note', {'note': note});
+      return;
+    }
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final client = SupabaseConfig.client!;
+        final row = await client
+            .from('student_records')
+            .select('owner')
+            .eq('id', id)
+            .maybeSingle();
+        if (row != null && row['owner'] != null) {
+          await client.from('student_reviews').upsert({
+            'owner': row['owner'],
+            'note': note,
+          }, defaultToNull: false);
+          return;
+        }
+      } catch (_) {}
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('$_kAdvisorNotesPrefix$id', note);
+    } catch (_) {}
+  }
+
+  /// Get advisor note for a student
+  Future<String?> getAdvisorGuidance(String id) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString('$_kAdvisorNotesPrefix$id');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ==========================================
+  // ASSESSMENTS & MIDTERMS / QUIZZES
+  // ==========================================
+
+  /// Get recorded coursework, midterm, and quiz marks for a student
+  Future<List<Map<String, dynamic>>> getCourseAssessments(String studentIdOrOwner) async {
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final rows = await SupabaseConfig.client!
+            .from('course_assessments')
+            .select()
+            .eq('owner', studentIdOrOwner)
+            .order('recorded_at', ascending: false);
+        if (rows.isNotEmpty) return rows;
+      } catch (_) {}
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('$_kAssessmentsPrefix$studentIdOrOwner');
+      if (raw != null && raw.isNotEmpty) {
+        final List<dynamic> list = jsonDecode(raw);
+        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (_) {}
+
+    return [];
+  }
+
+  /// Save or record an assessment score (Midterm, Quiz, Project, etc.)
+  Future<void> saveCourseAssessment({
+    required String studentIdOrOwner,
+    required String course,
+    required String title,
+    required num score,
+    required num maxScore,
+  }) async {
+    final newMark = {
+      'id': 'as_${DateTime.now().millisecondsSinceEpoch}',
+      'owner': studentIdOrOwner,
+      'course': course,
+      'title': title,
+      'score': score,
+      'max_score': maxScore,
+      'is_current': true,
+      'recorded_at': DateTime.now().toIso8601String(),
+    };
+
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        await SupabaseConfig.client!.rpc(
+          'save_course_assessment',
+          params: {
+            'p_owner': studentIdOrOwner,
+            'p_course': course,
+            'p_title': title,
+            'p_score': score,
+            'p_max_score': maxScore,
+          },
+        );
+      } catch (_) {}
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final current = await getCourseAssessments(studentIdOrOwner);
+      current.insert(0, newMark);
+      await prefs.setString('$_kAssessmentsPrefix$studentIdOrOwner', jsonEncode(current));
+    } catch (_) {}
+  }
+
+  // ==========================================
+  // ACADEMIC WARNINGS & DROP-RISK ALERTS
+  // ==========================================
+
+  /// Get warnings issued to a student
+  Future<List<Map<String, dynamic>>> getCourseWarnings(String studentIdOrOwner) async {
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final rows = await SupabaseConfig.client!
+            .from('course_warnings')
+            .select()
+            .eq('owner', studentIdOrOwner)
+            .order('created_at', ascending: false);
+        if (rows.isNotEmpty) return rows;
+      } catch (_) {}
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('$_kWarningsPrefix$studentIdOrOwner');
+      if (raw != null && raw.isNotEmpty) {
+        final List<dynamic> list = jsonDecode(raw);
+        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (_) {}
+
+    return [];
+  }
+
+  /// Send an academic warning to a student regarding low marks or risk of failing
+  Future<void> sendStudentWarning({
+    required String studentIdOrOwner,
+    required String course,
+    required String message,
+    required List<dynamic> evidence,
+    List<String>? assessmentIds,
+  }) async {
+    final warning = {
+      'id': 'warn_${DateTime.now().millisecondsSinceEpoch}',
+      'owner': studentIdOrOwner,
+      'course': course,
+      'message': message,
+      'evidence': evidence,
+      'created_at': DateTime.now().toIso8601String(),
+    };
+
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        await SupabaseConfig.client!.rpc(
+          'send_course_warning',
+          params: {
+            'p_owner': studentIdOrOwner,
+            'p_course': course,
+            'p_message': message,
+            'p_assessment_ids': assessmentIds ?? [],
+          },
+        );
+      } catch (_) {}
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final current = await getCourseWarnings(studentIdOrOwner);
+      current.insert(0, warning);
+      await prefs.setString('$_kWarningsPrefix$studentIdOrOwner', jsonEncode(current));
+
+      // Also flag student record with warning
+      final students = _getLocalStudents(prefs);
+      final idx = students.indexWhere((s) => s['id'] == studentIdOrOwner || s['owner'] == studentIdOrOwner);
+      if (idx >= 0) {
+        students[idx]['warning'] = true;
+        students[idx]['latestWarning'] = message;
+        await prefs.setString(_kStudentsKey, jsonEncode(students));
+      }
+    } catch (_) {}
+  }
+
+  // ==========================================
+  // STUDENT PROFILE & ATTENDANCE
+  // ==========================================
+
+  /// Get student profile details
+  Future<Map<String, dynamic>?> getStudentProfile(String studentIdOrOwner) async {
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final row = await SupabaseConfig.client!
+            .from('academic_profiles')
+            .select('profile')
+            .eq('owner', studentIdOrOwner)
+            .maybeSingle();
+        if (row != null && row['profile'] != null) return row;
+      } catch (_) {}
+    }
+
+    try {
+      final all = await getAllStudents();
+      final s = all.firstWhere(
+        (st) => st['id'] == studentIdOrOwner || st['owner'] == studentIdOrOwner,
+        orElse: () => {},
+      );
+      if (s.isNotEmpty) {
+        return {
+          'profile': {
+            'studentName': s['name'] ?? '',
+            'studentId': s['id'] ?? studentIdOrOwner,
+            'degreeProgram': s['major'] != null ? 'برنامج ${s['major']}' : 'البرنامج الأكاديمي',
+            'majorDepartment': s['major'] ?? 'عام',
+            'minorDepartment': '—',
+            'academicYear': s['level'] ?? 'الفرقة الأولى',
+            'currentSemesterNumber': 1,
+            'academicAdvisor': s['advisor'] ?? 'المرشد الأكاديمي للقسم',
+            'cumulativeGpa': (s['gpa'] as num?)?.toDouble() ?? 0.0,
+            'passedCoursesWithGrades': s['passedCoursesWithGrades'] ?? <String, String>{},
+            'currentTermCourseCodes': s['courses'] ?? <String>[],
+          }
+        };
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  /// Get attendance breakdown per course
+  Future<List<Map<String, dynamic>>> getStudentAttendance(String studentIdOrOwner, dynamic courses) async {
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final rows = await SupabaseConfig.client!
+            .from('course_attendance')
+            .select()
+            .eq('owner', studentIdOrOwner)
+            .order('course');
+        if (rows.isNotEmpty) return rows;
+      } catch (_) {}
+    }
+
+    final courseList = courses is List && courses.isNotEmpty
+        ? List<String>.from(courses)
+        : <String>[];
+    return courseList.map((c) {
+      return {
+        'owner': studentIdOrOwner,
+        'course': c,
+        'held': 0,
+        'attended': 0,
+      };
+    }).toList();
+  }
+
+  /// Clear all mock and stored data to start 100% fresh
+  Future<void> resetAllData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kStudentsKey);
+      await prefs.remove('saved_academic_profile');
+      await prefs.remove('registered_students_emails');
+      final keys = prefs
+          .getKeys()
+          .where(
+            (k) =>
+                k.startsWith(_kUserRolePrefix) ||
+                k.startsWith('is_registered_') ||
+                k.startsWith(_kAdvisorNotesPrefix) ||
+                k.startsWith(_kAssessmentsPrefix) ||
+                k.startsWith(_kWarningsPrefix) ||
+                k.startsWith(_kAttendancePrefix),
+          )
+          .toList();
+      for (final k in keys) {
+        await prefs.remove(k);
+      }
+    } catch (_) {}
+  }
+
+  // ==========================================
+  // SEMESTER TIMETABLE MANAGEMENT & REALTIME SYNC
+  // ==========================================
+
+  /// Get official published semester timetable
+  Future<List<TimetableSlot>> getSemesterTimetable({String? semester}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kOfficialSemesterTimetableKey);
+      if (raw != null && raw.isNotEmpty) {
+        final List<dynamic> list = jsonDecode(raw);
+        final slots = list
+            .map((e) => TimetableSlot.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList();
+        if (semester != null && semester.isNotEmpty && semester != 'All') {
+          final filtered = slots.where((s) => s.semester == semester).toList();
+          if (filtered.isNotEmpty) return filtered;
+        }
+        return slots;
+      }
+    } catch (_) {}
+
+    // Fallback: initial seed for first run
+    final defaults = generateDefaultFullSemesterSchedule(
+      semester: semester ?? 'خريف 2026 (Fall 2026)',
+    );
+    await saveSemesterTimetable(
+      defaults,
+      publishedBy: 'إدارة الكلية (College Administration)',
+      semester: semester ?? 'خريف 2026 (Fall 2026)',
+      notifyStudents: false,
+    );
+    return defaults;
+  }
+
+  /// Save or publish official semester timetable
+  Future<void> saveSemesterTimetable(
+    List<TimetableSlot> slots, {
+    String? publishedBy,
+    String? semester,
+    bool notifyStudents = true,
+  }) async {
+    final sem = semester ?? (slots.isNotEmpty ? slots.first.semester : 'خريف 2026 (Fall 2026)');
+    final publisher = publishedBy ?? 'إدارة الكلية والمرشد الأكاديمي';
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = jsonEncode(slots.map((s) => s.toJson()).toList());
+      await prefs.setString(_kOfficialSemesterTimetableKey, raw);
+
+      final meta = {
+        'publishedBy': publisher,
+        'publishedAt': DateTime.now().toIso8601String(),
+        'semester': sem,
+        'count': slots.length,
+      };
+      await prefs.setString(_kTimetablePublishMetaKey, jsonEncode(meta));
+    } catch (_) {}
+
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        await SupabaseConfig.client!.from('semester_timetables').upsert(
+          slots.map((s) => s.toJson()).toList(),
+        );
+      } catch (_) {}
+    }
+
+    if (notifyStudents) {
+      try {
+        await NotificationsService.instance.addNotification(
+          AcademicNotification(
+            id: 'timetable_${DateTime.now().millisecondsSinceEpoch}',
+            titleAr: 'تحديث ونشر الجدول الدراسي 📅',
+            titleEn: 'Semester Timetable Published 📅',
+            messageAr: 'قام $publisher بنشر وتحديث جدول المحاضرات والسكاشن لفصل ($sem). تم تحديث جدولك تلقائياً.',
+            messageEn: '$publisher published the updated timetable for ($sem). Your schedule has been updated automatically.',
+            timestamp: DateTime.now(),
+            type: NotificationType.general,
+          ),
+        );
+      } catch (_) {}
+    }
+
+    // Trigger reactive notification for all listening widgets
+    timetableUpdateNotifier.value = DateTime.now();
+  }
+
+  /// Get metadata about last timetable publish
+  Future<Map<String, dynamic>?> getLastTimetablePublishInfo() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kTimetablePublishMetaKey);
+      if (raw != null && raw.isNotEmpty) {
+        return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Add or update a single timetable slot
+  Future<void> addOrUpdateTimetableSlot(TimetableSlot slot, {String? publisher}) async {
+    final current = await getSemesterTimetable();
+    final idx = current.indexWhere((s) => s.id == slot.id);
+    if (idx >= 0) {
+      current[idx] = slot;
+    } else {
+      current.add(slot);
+    }
+    await saveSemesterTimetable(
+      current,
+      publishedBy: publisher,
+      semester: slot.semester,
+      notifyStudents: true,
+    );
+  }
+
+  /// Delete a single timetable slot
+  Future<void> deleteTimetableSlot(String slotId, {String? publisher}) async {
+    final current = await getSemesterTimetable();
+    current.removeWhere((s) => s.id == slotId);
+    await saveSemesterTimetable(
+      current,
+      publishedBy: publisher,
+      notifyStudents: true,
+    );
+  }
+
+  /// Generate a complete, balanced official timetable for the entire semester
+  List<TimetableSlot> generateDefaultFullSemesterSchedule({
+    String semester = 'خريف 2026 (Fall 2026)',
+  }) {
+    final daysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+    final daysEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+
+    final campusHalls = [
+      'مدرج 101 - مبنى الفراعنة',
+      'مدرج 102 - مبنى الفراعنة',
+      'مدرج 201 - المبنى الرئيسي',
+      'قاعة 302 - مبنى نظم المعلومات',
+      'مدرج 305 - الدور الثالث',
+    ];
+
+    final labHalls = [
+      'معمل حاسب 1 (Lab 1) - الدور الأرضي',
+      'معمل حاسب 2 (Lab 2) - الدور الأول',
+      'معمل نظم المعلومات (MIS Lab) - الدور الثاني',
+      'معمل الذكاء الاصطناعي والشبكات (AI Lab)',
+    ];
+
+    final doctors = [
+      'أ.د. محمد الشناوي',
+      'د. إيمان عبد الحميد',
+      'د. خالد الزغبي',
+      'د. لمياء رضوان',
+      'د. عمرو السعيد',
+      'د. هاني فهمي',
+      'د. ريهام شلبي',
+    ];
+
+    final tas = [
+      'م. سارة محمود',
+      'م. أحمد حسام',
+      'م. ياسمين فوزي',
+      'م. عمر طارق',
+      'م. ندى إبراهيم',
+      'م. مصطفى رجب',
+    ];
+
+    final slots = <TimetableSlot>[];
+    final allCourses = EeluCoursesCatalog.allCourses;
+
+    for (int i = 0; i < allCourses.length; i++) {
+      final course = allCourses[i];
+      final day = i % 5;
+      final isOnline = i % 3 == 1; // 1 out of 3 lectures is online zoom
+      final doc = doctors[i % doctors.length];
+      final ta = tas[i % tas.length];
+      final hall = isOnline
+          ? 'https://zoom.us/j/eelu_acadmix_lecture_${course.code.toLowerCase()}'
+          : campusHalls[i % campusHalls.length];
+
+      final startTime = '${(9 + (i % 3) * 2).toString().padLeft(2, '0')}:00';
+      final endTime = '${(11 + (i % 3) * 2).toString().padLeft(2, '0')}:00';
+
+      // 1. Lecture Slot
+      slots.add(
+        TimetableSlot(
+          id: 'lec_${course.code}_$day',
+          courseCode: course.code,
+          dayNameAr: daysAr[day],
+          dayNameEn: daysEn[day],
+          dayIndex: day,
+          startTime: startTime,
+          endTime: endTime,
+          isOnline: isOnline,
+          hallOrLink: hall,
+          instructor: doc,
+          isLab: false,
+          semester: semester,
+          academicYear: course.credits >= 3 ? 'General / Core' : 'Elective',
+          section: 'الشعبة 1 و 2',
+        ),
+      );
+
+      // 2. Practical Lab / Section Slot (on another day)
+      final labDay = (day + 2) % 5;
+      slots.add(
+        TimetableSlot(
+          id: 'lab_${course.code}_$labDay',
+          courseCode: course.code,
+          dayNameAr: daysAr[labDay],
+          dayNameEn: daysEn[labDay],
+          dayIndex: labDay,
+          startTime: '13:00',
+          endTime: '15:00',
+          isOnline: false,
+          hallOrLink: labHalls[i % labHalls.length],
+          instructor: ta,
+          isLab: true,
+          semester: semester,
+          academicYear: course.credits >= 3 ? 'General / Core' : 'Elective',
+          section: 'سكشن 1',
+        ),
+      );
+    }
+
+    return slots;
+  }
+
+  static Map<String, DateTime> defaultCalendarDates() => {
+        'dropAdd': DateTime(2026, 12, 10),
+        'midterms': DateTime(2026, 12, 24),
+        'withdrawal': DateTime(2027, 1, 15),
+        'finals': DateTime(2027, 2, 5),
+      };
+
+  /// Get official academic calendar milestone dates
+  Future<Map<String, DateTime>> getAcademicCalendarDates() async {
+    final defaults = defaultCalendarDates();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kAcademicCalendarDatesKey);
+      if (raw != null && raw.isNotEmpty) {
+        final map = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        return {
+          for (final entry in defaults.entries)
+            entry.key: DateTime.tryParse(map[entry.key]?.toString() ?? '') ??
+                entry.value,
+        };
+      }
+    } catch (_) {}
+    return defaults;
+  }
+
+  /// Save & publish updated academic calendar milestone dates
+  Future<void> saveAcademicCalendarDates(
+    Map<String, DateTime> dates, {
+    String? publishedBy,
+    bool notifyStudents = true,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = {
+        for (final entry in dates.entries)
+          entry.key: entry.value.toIso8601String(),
+      };
+      await prefs.setString(_kAcademicCalendarDatesKey, jsonEncode(payload));
+    } catch (_) {}
+
+    if (notifyStudents) {
+      final publisher = publishedBy ?? 'إدارة الكلية';
+      await NotificationsService.instance.addNotification(
+        AcademicNotification(
+          id: 'cal_${DateTime.now().millisecondsSinceEpoch}',
+          titleAr: 'تحديث التقويم الأكاديمي الرسمي ⏳',
+          titleEn: 'Official Academic Calendar Updated ⏳',
+          messageAr:
+              'قام ($publisher) بتحديث مواعيد الحذف والإضافة والامتحانات في التقويم الأكاديمي.',
+          messageEn:
+              '$publisher updated the official registration and examination deadlines.',
+          timestamp: DateTime.now(),
+          type: NotificationType.deadline,
+        ),
+      );
+    }
+
+    calendarUpdateNotifier.value = DateTime.now();
+  }
+
+  /// Get persisted course section open/closed status map
+  Future<Map<String, bool>> getCourseSectionStatuses() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kCourseSectionsKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        return decoded.map((k, v) => MapEntry(k, v == true));
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  /// Persist section open/closed toggle from Admin panel
+  Future<void> setCourseSectionStatus(String courseCode, bool isOpen) async {
+    final current = await getCourseSectionStatuses();
+    current[courseCode] = isOpen;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kCourseSectionsKey, jsonEncode(current));
+    } catch (_) {}
+  }
+}

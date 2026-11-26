@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ACADEMIC PERFORMANCE ANALYSIS & RECOMMENDATION SYSTEM (APARS)
+   ACADEMIC PERFORMANCE ANALYSIS & RECOMMENDATION SYSTEM
    Interactive Prototype Controller & Figma Presentation Logic
    ========================================================================== */
 
@@ -280,14 +280,14 @@ function selectRole(buttonEl, roleName) {
   const emailInput = form?.querySelector('#univ-email');
   if (emailInput) {
     if (roleName === 'Student') {
-      emailInput.value = 's.rahmani@univ.edu';
-      emailInput.placeholder = 'student.id@univ.edu';
+      emailInput.value = 'student@eelu.edu.eg';
+      emailInput.placeholder = 'student@eelu.edu.eg';
     } else if (roleName === 'Advisor') {
-      emailInput.value = 'prof.vance@univ.edu';
-      emailInput.placeholder = 'faculty.name@univ.edu';
+      emailInput.value = 'advisor@eelu.edu.eg';
+      emailInput.placeholder = 'advisor@eelu.edu.eg';
     } else {
-      emailInput.value = 'admin.portal@univ.edu';
-      emailInput.placeholder = 'admin@univ.edu';
+      emailInput.value = 'admin@eelu.edu.eg';
+      emailInput.placeholder = 'admin@eelu.edu.eg';
     }
   }
 }
@@ -449,7 +449,7 @@ async function exportScreenToFigma(screenId, screenName) {
     
     // Create download link
     const link = document.createElement('a');
-    link.download = `APARS_${screenName}_393x852.png`;
+    link.download = `Acadmix_${screenName}_393x852.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   } catch (err) {

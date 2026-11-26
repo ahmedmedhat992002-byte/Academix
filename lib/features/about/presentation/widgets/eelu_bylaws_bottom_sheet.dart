@@ -125,7 +125,7 @@ class EeluBylawsBottomSheet extends StatelessWidget {
   Widget _buildDistributionCard(bool isArabic) {
     final items = [
       {'title': isArabic ? 'المتطلبات العامة' : 'General Requirements', 'cr': '25 Cr', 'detail': isArabic ? '١٥ إجبارية + ١٠ اختيارية' : '15 Mandatory + 10 Elective'},
-      {'title': isArabic ? 'متطلبات الكلية' : 'College Requirements', 'cr': '63 Cr', 'detail': isArabic ? '٥٧ إجبارية + ٦ اختيارية' : '57 Mandatory + 6 Elective'},
+      {'title': isArabic ? 'متطلبات الكلية' : 'College Requirements', 'cr': '62 Cr', 'detail': isArabic ? '٥٦ إجبارية + ٦ اختيارية' : '56 Mandatory + 6 Elective'},
       {'title': isArabic ? 'متطلبات التخصص الرئيسي (BIS)' : 'Major Requirements (BIS)', 'cr': '36 Cr', 'detail': isArabic ? '٢٤ إجبارية + ١٢ اختيارية' : '24 Mandatory + 12 Elective'},
       {'title': isArabic ? 'متطلبات التخصص الفرعي' : 'Minor Requirements', 'cr': '15 Cr', 'detail': isArabic ? '٩ إجبارية + ٦ اختيارية' : '9 Mandatory + 6 Elective'},
       {'title': isArabic ? 'مقررات حرة واختيارية' : 'Free Electives', 'cr': '6 Cr', 'detail': isArabic ? '٦ ساعات يختارها الطالب' : '6 Free Elective Credits'},
@@ -193,8 +193,8 @@ class EeluBylawsBottomSheet extends StatelessWidget {
             icon: Icons.timelapse,
             title: isArabic ? 'العبء الدراسي الاعتيادي' : 'Standard Semester Load',
             text: isArabic
-                ? 'يتراوح بين (١٢ - ١٩) ساعة معتمدة في الفصل الدراسي الواحد (١٥ أسبوعاً).'
-                : 'Ranges between 12 to 19 credit hours per regular semester (15 weeks minimum).',
+                ? 'يتراوح بين (٦ - ١٩) ساعة معتمدة في الفصل الدراسي الواحد (١٥ أسبوعاً).'
+                : 'Ranges between 6 to 19 credit hours per regular semester (15 weeks minimum).',
           ),
           const SizedBox(height: 10),
           _buildRuleRow(

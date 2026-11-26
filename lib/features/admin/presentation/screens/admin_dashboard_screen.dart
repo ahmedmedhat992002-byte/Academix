@@ -1,0 +1,1011 @@
+import '../../../staff/presentation/staff_student_directory.dart';
+import '../../../staff/presentation/student_record_screen.dart';
+import '../widgets/college_analytics_dss_view.dart';
+import '../../../timetable/presentation/widgets/semester_timetable_manager_view.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/university_database_service.dart';
+import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
+import '../../../auth/data/auth_service.dart';
+
+class AdminDashboardScreen extends StatefulWidget {
+  const AdminDashboardScreen({super.key});
+
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  final Map<String, bool> _openSections = {};
+  String _courseSearch = '';
+  List<Map<String, dynamic>> _realStudents = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 6,
+      vsync: this,
+    );
+    for (int i = 0; i < EeluCoursesCatalog.allCourses.length; i++) {
+      _openSections[EeluCoursesCatalog.allCourses[i].code] = true;
+    }
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() => _isLoading = true);
+    try {
+      final students = await UniversityDatabaseService.instance
+          .getAllStudents();
+      final savedSections = await UniversityDatabaseService.instance
+          .getCourseSectionStatuses();
+      if (mounted) {
+        setState(() {
+          _realStudents = students;
+          for (final entry in savedSections.entries) {
+            _openSections[entry.key] = entry.value;
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        final ar = AppStrings.of(context).isArabic;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ar
+                  ? 'تعذر تحميل الطلاب. تحقق من الاتصال ثم أعد المحاولة.'
+                  : 'Unable to load students. Check your connection and retry.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _confirmResetData(bool isArabic) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: AppColors.destructiveRed,
+            ),
+            const SizedBox(width: 8),
+            Text(isArabic ? 'تأكيد تصفير البيانات' : 'Confirm Data Reset'),
+          ],
+        ),
+        content: Text(
+          isArabic
+              ? 'هل أنت متأكد من تصفير كافة بيانات الطلاب المسجلين والبدء بسجل فارغ تماماً؟'
+              : 'Are you sure you want to zero and clear all enrolled student data?',
+          style: const TextStyle(fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.destructiveRed,
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await UniversityDatabaseService.instance.resetAllData();
+              await _loadData();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isArabic
+                        ? 'تم تصفير كافة البيانات والبدء بسجل فارغ 🟢'
+                        : 'All data cleared and reset to zero 🟢',
+                  ),
+                  backgroundColor: AppColors.accentTeal,
+                ),
+              );
+            },
+            child: Text(
+              isArabic ? 'تصفير الآن' : 'Zero All Data',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final isArabic = s.isArabic;
+
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.admin_panel_settings_rounded,
+                color: AppColors.destructiveRed,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              isArabic ? 'لوحة تحكم الكلية (Admin)' : 'Admin College Control',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textMain,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.white,
+        elevation: 0.5,
+        actions: [
+          // Refresh Button
+          IconButton(
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: AppColors.primaryRoyalBlue,
+            ),
+            tooltip: isArabic ? 'تحديث' : 'Refresh',
+            onPressed: _loadData,
+          ),
+          IconButton(
+            icon: const Icon(
+              Icons.calendar_month_rounded,
+              color: AppColors.primaryRoyalBlue,
+            ),
+            tooltip: isArabic ? 'الجدول الدراسي الفصلي' : 'Semester Timetable',
+            onPressed: () => _tabController.animateTo(4),
+          ),
+          IconButton(
+            icon: const Icon(
+              Icons.delete_sweep_rounded,
+              color: AppColors.destructiveRed,
+            ),
+            tooltip: isArabic ? 'تصفير كافة البيانات' : 'Zero Data',
+            onPressed: () => _confirmResetData(isArabic),
+          ),
+          // Switch to Student View Button
+          TextButton.icon(
+            onPressed: () => context.go('/analytics'),
+            icon: const Icon(
+              Icons.person_search_rounded,
+              size: 16,
+              color: AppColors.primaryRoyalBlue,
+            ),
+            label: Text(
+              isArabic ? 'واجهة الطالب' : 'Student View',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primaryRoyalBlue,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(
+              Icons.logout_rounded,
+              color: AppColors.destructiveRed,
+              size: 20,
+            ),
+            tooltip: isArabic ? 'تسجيل الخروج' : 'Sign Out',
+            onPressed: () async {
+              await AuthService().signOut();
+              if (!context.mounted) return;
+              context.read<AcademicProfileCubit>().resetProfile();
+              if (context.mounted) context.go('/login');
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
+        bottom: TabBar(
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          controller: _tabController,
+          labelColor: AppColors.primaryRoyalBlue,
+          unselectedLabelColor: AppColors.textMuted,
+          indicatorColor: AppColors.primaryRoyalBlue,
+          indicatorWeight: 3,
+          labelStyle: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.bold,
+          ),
+          tabs: [
+            Tab(
+              icon: const Icon(Icons.analytics_outlined, size: 18),
+              text: isArabic ? 'إحصائيات الكلية' : 'College Analytics',
+            ),
+            Tab(
+              icon: const Icon(Icons.troubleshoot_rounded, size: 18),
+              text: isArabic ? 'دعم القرار والتعثر (DSS)' : 'DSS & Risk Analytics',
+            ),
+            Tab(
+              icon: const Icon(Icons.people_alt_outlined, size: 18),
+              text: isArabic ? 'دليل وسجلات الطلاب' : 'All Students & Dossiers',
+            ),
+            Tab(
+              icon: const Icon(Icons.menu_book_rounded, size: 18),
+              text: isArabic ? 'الشعب والمواد' : 'Course Sections',
+            ),
+            Tab(
+              icon: const Icon(Icons.calendar_month_rounded, size: 18),
+              text: isArabic ? 'الجدول الدراسي الفصلي' : 'Semester Timetable',
+            ),
+            Tab(
+              icon: const Icon(Icons.badge_outlined, size: 18),
+              text: isArabic ? 'الكادر والأكواد' : 'Faculty Passcodes',
+            ),
+          ],
+        ),
+      ),
+      body: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(
+                color: AppColors.primaryRoyalBlue,
+              ),
+            )
+          : TabBarView(
+              controller: _tabController,
+              children: [
+                _buildAnalyticsTab(isArabic),
+                CollegeAnalyticsDssView(students: _realStudents),
+                const StaffStudentDirectory(),
+                _buildCourseSectionsTab(isArabic),
+                const SemesterTimetableManagerView(isAdvisor: false),
+                _buildFacultyManagementTab(isArabic),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildAnalyticsTab(bool isArabic) {
+    final totalStudents = _realStudents.length;
+    final passingStudents = _realStudents
+        .where((s) => ((s['gpa'] as num?)?.toDouble() ?? 0.0) >= 2.0)
+        .length;
+    final passRate = totalStudents > 0
+        ? ((passingStudents / totalStudents) * 100).toStringAsFixed(1)
+        : '0.0';
+    int countByDept(String key) {
+      return _realStudents.where((s) {
+        final major = (s['major'] ?? '').toString().toLowerCase();
+        return major.contains(key.toLowerCase());
+      }).length;
+    }
+    
+    final misCount = countByDept('mis');
+    final ecomCount = countByDept('e-commerce');
+    final mgtCount = countByDept('management');
+    final accCount = countByDept('accounting');
+    final mktCount = countByDept('marketing');
+    final finCount = countByDept('finance');
+
+    return ListView(
+      padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
+      children: [
+        // Top Banner
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    isArabic
+                        ? 'كلية الإدارة ونظم المعلومات (EELU)'
+                        : 'Faculty of Management & BIS',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A).withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      isArabic ? 'بيانات حية مباشرة' : 'Live Telemetry',
+                      style: const TextStyle(
+                        color: Color(0xFF86EFAC),
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isArabic
+                    ? 'إحصائيات الكلية متصلة مباشرة بالطلاب المسجلين فعلياً في التطبيق، وتُحسب تلقائياً من قاعدة البيانات.'
+                    : 'College metrics are directly aggregated from real enrolled students in the database.',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 11.5,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Live Key Metrics
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatTile(
+                title: isArabic ? 'الطلاب الفعليين' : 'Enrolled Students',
+                value: '$totalStudents',
+                icon: Icons.school_rounded,
+                color: AppColors.primaryRoyalBlue,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildStatTile(
+                title: isArabic
+                    ? 'طلاب بمعدل ٢ أو أعلى'
+                    : 'Students with GPA ≥ 2',
+                value: '$passingStudents',
+                icon: Icons.people_alt_rounded,
+                color: AppColors.emeraldGreen,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatTile(
+                title: isArabic ? 'مواد اللائحة' : 'Catalog courses',
+                value: '${EeluCoursesCatalog.allCourses.length}',
+                icon: Icons.meeting_room_outlined,
+                color: const Color(0xFF0284C7),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildStatTile(
+                title: isArabic
+                    ? 'نسبة الطلاب بمعدل ٢ أو أعلى'
+                    : 'Students with GPA ≥ 2 (%)',
+                value: totalStudents > 0 ? '$passRate%' : '—',
+                icon: Icons.verified_rounded,
+                color: const Color(0xFF7C3AED),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+
+        // Live Department Distribution
+        Text(
+          isArabic
+              ? 'توزيع الطلاب المسجلين على الأقسام العلمية:'
+              : 'Live Student Distribution by Department:',
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13.5,
+            color: AppColors.textMain,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.borderSubtle),
+          ),
+          child: totalStudents == 0
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text(
+                      isArabic
+                          ? 'لا يوجد طلاب مسجلين حالياً (0 طالب) - سيبدأ الرسم البياني في التزايد فور تسجيل أول طالب.'
+                          : 'Zero students enrolled. Charts will populate dynamically as students sign up.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    _buildDeptBar(
+                      'MIS / BIS (نظم معلومات إدارية)',
+                      misCount,
+                      totalStudents,
+                      const Color(0xFF2563EB),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDeptBar(
+                      'E-Commerce (تجارة إلكترونية)',
+                      ecomCount,
+                      totalStudents,
+                      const Color(0xFF0D9488),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDeptBar(
+                      'Business Management (إدارة أعمال)',
+                      mgtCount,
+                      totalStudents,
+                      const Color(0xFFD97706),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDeptBar(
+                      'Accounting (المحاسبة)',
+                      accCount,
+                      totalStudents,
+                      const Color(0xFF4F46E5),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDeptBar(
+                      'Marketing (التسويق)',
+                      mktCount,
+                      totalStudents,
+                      const Color(0xFFDB2777),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDeptBar(
+                      'Finance & Investment (التمويل والاستثمار)',
+                      finCount,
+                      totalStudents,
+                      const Color(0xFF059669),
+                    ),
+                  ],
+                ),
+        ),
+        const SizedBox(height: 20),
+
+        // Students Roster with Academic Warnings and Record Access
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              isArabic
+                  ? 'سجلات الطلاب والإنذارات الأكاديمية:'
+                  : 'Student Roster & Academic Warnings:',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13.5,
+                color: AppColors.textMain,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => _tabController.animateTo(1),
+              icon: const Icon(Icons.search, size: 16),
+              label: Text(
+                isArabic ? 'فتح الدليل الشامل' : 'Full Directory',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        if (_realStudents.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
+            child: Center(
+              child: Text(
+                isArabic ? 'لا يوجد طلاب مسجلين حالياً' : 'No registered students found',
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ),
+          )
+        else
+          Column(
+            children: _realStudents.take(5).map((student) {
+              final gpa = (student['gpa'] as num?)?.toDouble() ?? 0.0;
+              final isUnderWarning = gpa < 2.0 || student['warning'] == true;
+              final courses = student['courses'] is List ? List<String>.from(student['courses']) : <String>[];
+
+              return Card(
+                elevation: 0.5,
+                margin: const EdgeInsets.only(bottom: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: isUnderWarning ? const Color(0xFFFCA5A5) : AppColors.borderSubtle,
+                    width: isUnderWarning ? 1.5 : 1,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 16,
+                                  backgroundColor: isUnderWarning ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF),
+                                  child: Icon(
+                                    isUnderWarning ? Icons.warning_rounded : Icons.person_outline,
+                                    size: 18,
+                                    color: isUnderWarning ? AppColors.destructiveRed : AppColors.primaryRoyalBlue,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    student['name'] ?? '',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13.5,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: isUnderWarning ? const Color(0xFFFEF2F2) : const Color(0xFFF0FDF4),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              isUnderWarning
+                                  ? (isArabic ? 'خطر رسوب / إنذار ⚠️' : 'At Risk ⚠️')
+                                  : (isArabic ? 'منتظم 🟢' : 'Good Standing 🟢'),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: isUnderWarning ? AppColors.destructiveRed : const Color(0xFF166534),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'كود: ${student['id']} • ${student['major']} • ${student['level']} • GPA: ${gpa.toStringAsFixed(2)} • الحضور: ${student['attendance'] ?? "95%"}',
+                        style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                      ),
+                      if (courses.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: courses.map((c) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(c, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                          )).toList(),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: isUnderWarning ? AppColors.destructiveRed : AppColors.primaryNavyDeep,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => StudentRecordScreen(student: student),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.folder_shared_outlined, size: 16),
+                            label: Text(
+                              isArabic ? 'فتح السجل الأكاديمي والإنذارات' : 'Open Record & Warnings',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildDeptBar(String name, int count, int total, Color color) {
+    final double pct = total > 0 ? (count / total) : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              name,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              '$count طالب (${(pct * 100).toStringAsFixed(1)}%)',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: pct,
+            backgroundColor: const Color(0xFFF1F5F9),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+            minHeight: 8,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCourseSectionsTab(bool isArabic) {
+    final allCourses = EeluCoursesCatalog.allCourses;
+    final filteredCourses = allCourses.where((c) {
+      final q = _courseSearch.toLowerCase().trim();
+      if (q.isEmpty) return true;
+      return c.code.toLowerCase().contains(q) ||
+          c.nameAr.toLowerCase().contains(q) ||
+          c.nameEn.toLowerCase().contains(q) ||
+          c.category.toLowerCase().contains(q);
+    }).toList();
+
+    return Column(
+      children: [
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    isArabic ? 'إدارة شعب مقررات الكلية' : 'Course Sections Management',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${filteredCourses.length} مادة معروضة',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primaryRoyalBlue,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                onChanged: (val) => setState(() => _courseSearch = val),
+                decoration: InputDecoration(
+                  hintText: isArabic
+                      ? 'بحث بكود المادة أو اسمها (مثال: CS101 أو قواعد البيانات)...'
+                      : 'Search course code or title (e.g. CS101, Database)...',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
+            itemCount: filteredCourses.length,
+            itemBuilder: (ctx, i) {
+              final c = filteredCourses[i];
+              final isOpen = _openSections[c.code] ?? true;
+
+              return Card(
+                elevation: 0.5,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: const BorderSide(color: AppColors.borderSubtle),
+                ),
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  dense: true,
+                  title: Text(
+                    '${c.code} - ${isArabic ? c.nameAr : c.nameEn}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${c.credits} ساعات معتمدة • ${c.category} ${c.prerequisites.isNotEmpty ? "• متطلب: ${c.prerequisites.join(', ')}" : ""}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                            Text(
+                              isOpen
+                                  ? (isArabic ? 'مفتوحة 🟢' : 'Open 🟢')
+                                  : (isArabic ? 'مغلقة 🔴' : 'Closed 🔴'),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                                color: isOpen
+                                    ? const Color(0xFF166534)
+                                    : AppColors.destructiveRed,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Switch(
+                              value: isOpen,
+                              activeThumbColor: AppColors.emeraldGreen,
+                              onChanged: (val) async {
+                                setState(() {
+                                  _openSections[c.code] = val;
+                                });
+                                await UniversityDatabaseService.instance
+                                    .setCourseSectionStatus(c.code, val);
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      isArabic
+                                          ? 'تم ${val ? "فتح" : "إغلاق"} شعبة مادة ${c.code} بنجاح'
+                                          : 'Section for ${c.code} has been ${val ? "opened" : "closed"}',
+                                    ),
+                                    duration: const Duration(seconds: 1),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFacultyManagementTab(bool isArabic) {
+    return ListView(
+      padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFBEB),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFFDE68A)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.key_rounded,
+                    color: AppColors.warningAmber,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    isArabic
+                        ? 'رموز التحقق الأكاديمي الحالية (Faculty Passcodes)'
+                        : 'Active Faculty Passcodes',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                      color: Color(0xFF92400E),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isArabic
+                    ? 'هذه الرموز مخصصة للتوزيع على دكاترة ومعيدي الكلية لتسجيل حساباتهم كمرشدين أو إداريين:'
+                    : 'Passcodes for onboarding faculty members as advisors or administrators:',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFF78350F),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _buildPasscodePill(
+                    'Advisor (المرشد):',
+                    'EELU-ADV-2026',
+                    const Color(0xFF2563EB),
+                  ),
+                  const SizedBox(width: 10),
+                  _buildPasscodePill(
+                    'Admin (الأدمن):',
+                    'EELU-ADM-2026',
+                    AppColors.destructiveRed,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Widget _buildPasscodePill(String role, String code, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            role,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            code,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'monospace',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatTile({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Icon(icon, color: color, size: 18),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

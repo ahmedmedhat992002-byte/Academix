@@ -1,7 +1,13 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../data/academic_copilot_data.dart';
 
 class CrowdsourcedNotesView extends StatefulWidget {
@@ -13,169 +19,223 @@ class CrowdsourcedNotesView extends StatefulWidget {
 
 class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
   final List<CrowdsourcedNoteItem> _notes = AcademicCopilotRepository.crowdsourcedNotes;
+  String _selectedFilter = 'RECOMMENDED';
 
   void _toggleUpvote(int index) {
     setState(() {
       final note = _notes[index];
-      if (note.isUpvoted) {
-        // can recreate or mutate since repository list is local mutable
-        _notes[index] = CrowdsourcedNoteItem(
-          id: note.id,
-          courseCode: note.courseCode,
-          courseName: note.courseName,
-          authorName: note.authorName,
-          title: note.title,
-          pages: note.pages,
-          upvotes: note.upvotes - 1,
-          badge: note.badge,
-          isUpvoted: false,
-        );
-      } else {
-        _notes[index] = CrowdsourcedNoteItem(
-          id: note.id,
-          courseCode: note.courseCode,
-          courseName: note.courseName,
-          authorName: note.authorName,
-          title: note.title,
-          pages: note.pages,
-          upvotes: note.upvotes + 1,
-          badge: note.badge,
-          isUpvoted: true,
-        );
-      }
+      _notes[index] = CrowdsourcedNoteItem(
+        id: note.id,
+        department: note.department,
+        courseCode: note.courseCode,
+        courseName: note.courseName,
+        authorName: note.authorName,
+        title: note.title,
+        pages: note.pages,
+        upvotes: note.isUpvoted ? note.upvotes - 1 : note.upvotes + 1,
+        badge: note.badge,
+        summaryPreview: note.summaryPreview,
+        resourceUrl: note.resourceUrl,
+        isUpvoted: !note.isUpvoted,
+      );
     });
   }
 
   void _showUploadModal(BuildContext context, AppStrings s) {
     final titleController = TextEditingController();
+    String? pickedFileName;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusModal)),
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  const Icon(Icons.cloud_upload_rounded, color: AppColors.primaryRoyalBlue),
-                  const SizedBox(width: 8),
-                  Text(
-                    s.isArabic ? 'مشاركة ملخص مع الدفعة' : 'Share Course Summary',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textMain),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                s.isArabic
-                    ? 'ارفع ملخصك أو خرائطك الذهنية لتفيد زملاءك، وكل تصويت إيجابي يمنحك شارات تفوق وBadges في ملفك الأكاديمي.'
-                    : 'Share your summaries or mind-maps with peers. Earn distinction badges as peers upvote your notes.',
-                style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted, height: 1.4),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: titleController,
-                decoration: InputDecoration(
-                  labelText: s.isArabic ? 'عنوان الملخص' : 'Summary Title',
-                  hintText: s.isArabic ? 'مثال: أسئلة مراجعة الميدترم مادة ACC201' : 'e.g. Midterm revision review MIS303',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.borderSubtle, style: BorderStyle.solid),
-                  borderRadius: BorderRadius.circular(8),
-                  color: const Color(0xFFF8FAFC),
-                ),
-                child: Column(
-                  children: [
-                    const Icon(Icons.picture_as_pdf_outlined, size: 36, color: AppColors.destructiveRed),
-                    const SizedBox(height: 6),
-                    Text(
-                      s.isArabic ? 'اضغط لاختيار ملف PDF من جهازك' : 'Tap to select PDF file',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMain),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusModal)),
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    const SizedBox(height: 2),
-                    const Text('PDF, DOCX (Max 25 MB)', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Icon(Icons.cloud_upload_rounded, color: AppColors.primaryRoyalBlue),
+                    const SizedBox(width: 8),
+                    Text(
+                      s.isArabic ? 'مشاركة ملخص مع الدفعة' : 'Share Course Summary',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  if (titleController.text.trim().isNotEmpty) {
-                    setState(() {
-                      _notes.insert(
-                        0,
-                        CrowdsourcedNoteItem(
-                          id: 'n_${DateTime.now().millisecondsSinceEpoch}',
-                          courseCode: 'MIS303',
-                          courseName: 'Database Systems (1)',
-                          authorName: s.isArabic ? 'أنت (طالب متميز)' : 'You (Student)',
-                          title: titleController.text.trim(),
-                          pages: 12,
-                          upvotes: 1,
-                          badge: 'New 🌟',
-                          isUpvoted: true,
-                        ),
+                const SizedBox(height: 8),
+                Text(
+                  s.isArabic
+                      ? 'ارفع ملخصك أو خرائطك الذهنية لتفيد زملاءك، وكل تصويت إيجابي يمنحك شارات تفوق وBadges في ملفك الأكاديمي.'
+                      : 'Share your summaries or mind-maps with peers. Earn distinction badges as peers upvote your notes.',
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted, height: 1.4),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: titleController,
+                  decoration: InputDecoration(
+                    labelText: s.isArabic ? 'عنوان الملخص' : 'Summary Title',
+                    hintText: s.isArabic ? 'مثال: ملخص مراجعة شاملة ومسائل محلولة' : 'e.g. Comprehensive review and solved exercises',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () async {
+                    try {
+                      final files = await FilePicker.pickFiles(
+                        type: FileType.custom,
+                        allowedExtensions: ['pdf', 'docx', 'doc'],
                       );
-                    });
-                  }
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(s.isArabic ? 'تم نشر ملخصك بنجاح في بنك مصادر الدفعة!' : 'Summary uploaded successfully!'),
-                      backgroundColor: AppColors.accentTeal,
+                      if (files.isNotEmpty) {
+                        setModalState(() {
+                          pickedFileName = files.first.name;
+                        });
+                      }
+                    } catch (_) {}
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.borderSubtle, style: BorderStyle.solid),
+                      borderRadius: BorderRadius.circular(8),
+                      color: const Color(0xFFF8FAFC),
                     ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryRoyalBlue,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.picture_as_pdf_outlined, size: 36, color: AppColors.destructiveRed),
+                        const SizedBox(height: 6),
+                        Text(
+                          pickedFileName ?? (s.isArabic ? 'اضغط لاختيار ملف PDF من جهازك' : 'Tap to select PDF file'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: pickedFileName != null ? AppColors.accentTeal : AppColors.textMain,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 2),
+                        const Text('PDF, DOCX (Max 25 MB)', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                      ],
+                    ),
+                  ),
                 ),
-                child: Text(
-                  s.isArabic ? 'نشر الملخص الآن' : 'Publish Summary',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    final enteredTitle = titleController.text.trim();
+                    if (enteredTitle.isNotEmpty) {
+                      final profile = context.read<AcademicProfileCubit>().state;
+                      final activeCourse = profile.currentTermCourseCodes.isNotEmpty
+                          ? profile.currentTermCourseCodes.first
+                          : 'BIS201';
+                      final author = profile.studentName.isNotEmpty
+                          ? profile.studentName
+                          : (s.isArabic ? 'أنت (طالب جامعي)' : 'You (Student)');
+                      setState(() {
+                        _notes.insert(
+                          0,
+                          CrowdsourcedNoteItem(
+                            id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+                            courseCode: activeCourse,
+                            courseName: pickedFileName ?? (s.isArabic ? 'ملخص دراسي معتمد' : 'Verified Study Summary'),
+                            authorName: author,
+                            title: enteredTitle,
+                            pages: 12,
+                            upvotes: 1,
+                            badge: 'New 🌟',
+                            isUpvoted: true,
+                          ),
+                        );
+                      });
+                    }
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(s.isArabic ? 'تم نشر ملخصك بنجاح في بنك مصادر الدفعة!' : 'Summary uploaded successfully!'),
+                        backgroundColor: AppColors.accentTeal,
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryRoyalBlue,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: Text(
+                    s.isArabic ? 'نشر الملخص الآن' : 'Publish Summary',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  Widget _buildFilterChip(String key, String label) {
+    final isSelected = _selectedFilter == key;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          color: isSelected ? Colors.white : AppColors.textMain,
+        ),
+      ),
+      selected: isSelected,
+      selectedColor: AppColors.primaryRoyalBlue,
+      backgroundColor: const Color(0xFFF1F5F9),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      side: BorderSide.none,
+      onSelected: (_) => setState(() => _selectedFilter = key),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
+    final userMajor = context.watch<AcademicProfileCubit>().state.majorDepartment;
 
-    // Sort by upvotes descending
-    final sortedNotes = List<CrowdsourcedNoteItem>.from(_notes)
-      ..sort((a, b) => b.upvotes.compareTo(a.upvotes));
+    final displayedNotes = List<CrowdsourcedNoteItem>.from(_notes);
+    if (_selectedFilter == 'RECOMMENDED') {
+      displayedNotes.sort((a, b) {
+        final aMatch = a.department.toUpperCase() == userMajor.toUpperCase() ? 1 : 0;
+        final bMatch = b.department.toUpperCase() == userMajor.toUpperCase() ? 1 : 0;
+        if (aMatch != bMatch) {
+          return bMatch.compareTo(aMatch);
+        }
+        return b.upvotes.compareTo(a.upvotes);
+      });
+    } else if (_selectedFilter != 'ALL') {
+      displayedNotes.retainWhere((n) => n.department.toUpperCase() == _selectedFilter.toUpperCase());
+      displayedNotes.sort((a, b) => b.upvotes.compareTo(a.upvotes));
+    } else {
+      displayedNotes.sort((a, b) => b.upvotes.compareTo(a.upvotes));
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -211,9 +271,57 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
         ),
         const SizedBox(height: 8),
 
-        ...sortedNotes.asMap().entries.map((entry) {
-          final index = _notes.indexOf(entry.value);
-          final note = entry.value;
+        // Active Major Badge
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFBFDBFE)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.school_rounded, size: 18, color: AppColors.primaryRoyalBlue),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  s.isArabic
+                      ? 'تخصصك الأكاديمي: $userMajor (إبراز ملخصات ومراجع التخصص)'
+                      : 'Your Major: $userMajor (Prioritizing major courses)',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryNavyDeep),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Filter Chips Row
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _buildFilterChip('RECOMMENDED', s.isArabic ? 'الأقرب لتخصصي 🎯' : 'For My Major 🎯'),
+              const SizedBox(width: 6),
+              _buildFilterChip('ALL', s.isArabic ? 'كافة التخصصات' : 'All Majors'),
+              const SizedBox(width: 6),
+              _buildFilterChip('MIS', 'MIS / BIS'),
+              const SizedBox(width: 6),
+              _buildFilterChip('Accounting', s.isArabic ? 'المحاسبة' : 'Accounting'),
+              const SizedBox(width: 6),
+              _buildFilterChip('Management', s.isArabic ? 'إدارة الأعمال' : 'Management'),
+              const SizedBox(width: 6),
+              _buildFilterChip('Finance', s.isArabic ? 'التمويل' : 'Finance'),
+              const SizedBox(width: 6),
+              _buildFilterChip('Marketing', s.isArabic ? 'التسويق' : 'Marketing'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        ...displayedNotes.map((note) {
+          final originalIndex = _notes.indexOf(note);
+          final isUserMajorNote = note.department.toUpperCase() == userMajor.toUpperCase();
 
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -221,51 +329,66 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-              border: Border.all(color: AppColors.borderSubtle),
+              border: Border.all(
+                color: isUserMajorNote ? AppColors.primaryRoyalBlue.withValues(alpha: 0.3) : AppColors.borderSubtle,
+                width: isUserMajorNote ? 1.5 : 1.0,
+              ),
               boxShadow: AppDimensions.cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Badge & Course Code
+                // Department & Badge Row
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isUserMajorNote ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        note.department,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: isUserMajorNote ? AppColors.primaryRoyalBlue : AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(4),
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
                         ),
                         child: Text(
-                          '${note.courseCode} • ${note.courseName}',
+                          note.badge,
                           style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryRoyalBlue,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF92400E),
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-                      ),
-                      child: Text(
-                        note.badge,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF92400E),
-                        ),
-                      ),
-                    ),
                   ],
+                ),
+                const SizedBox(height: 6),
+
+                // Course Code & Name
+                Text(
+                  '${note.courseCode} • ${note.courseName}',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryRoyalBlue,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 8),
 
@@ -310,7 +433,11 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
                     // Upvote button
                     InkWell(
                       borderRadius: BorderRadius.circular(8),
-                      onTap: () => _toggleUpvote(index),
+                      onTap: () {
+                        if (originalIndex != -1) {
+                          _toggleUpvote(originalIndex);
+                        }
+                      },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -450,12 +577,37 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  s.isArabic
-                      ? '• شرح شامل للمفاهيم والمصطلحات الأساسية المقررة.\n• أسئلة امتحانات سابقة ونماذج تطبيقية محلولة.\n• خرائط ذهنية لتلخيص محتوى الميدترم والفاينال.'
-                      : '• Comprehensive explanation of core lectures and concepts.\n• Past midterm questions with complete model answers.\n• Concept mind-maps for quick exam revision.',
+                  note.summaryPreview.isNotEmpty
+                      ? note.summaryPreview
+                      : (s.isArabic
+                          ? '• شرح شامل للمفاهيم والمصطلحات الأساسية المقررة.\n• أسئلة امتحانات سابقة ونماذج تطبيقية محلولة.\n• خرائط ذهنية لتلخيص محتوى الميدترم والفاينال.'
+                          : '• Comprehensive explanation of core lectures and concepts.\n• Past midterm questions with complete model answers.\n• Concept mind-maps for quick exam revision.'),
                   style: const TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.5),
                 ),
                 const SizedBox(height: 20),
+                if (note.resourceUrl.isNotEmpty) ...[
+                  SizedBox(
+                    height: 44,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.open_in_new_rounded, color: Colors.white, size: 18),
+                      label: Text(
+                        s.isArabic ? 'فتح المرجع والملخص الأكاديمي 🌐' : 'Open Academic Guide & Reference',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryRoyalBlue,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: () async {
+                        final uri = Uri.parse(note.resourceUrl);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 if (isDownloading)
                   const Column(
                     children: [
@@ -467,26 +619,40 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
                 else
                   SizedBox(
                     height: 44,
-                    child: ElevatedButton.icon(
+                    child: OutlinedButton.icon(
                       icon: Icon(
                         isDownloaded ? Icons.check_circle_outline : Icons.file_download_rounded,
-                        color: Colors.white,
+                        color: isDownloaded ? const Color(0xFF16A34A) : AppColors.primaryRoyalBlue,
                       ),
                       label: Text(
                         isDownloaded
-                            ? (s.isArabic ? 'تم التحميل بنجاح في جهازك' : 'Downloaded to Device')
-                            : (s.isArabic ? 'تحميل الملف كاملاً (PDF)' : 'Download Full PDF'),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            ? (s.isArabic ? 'تم تجهيز الملخص' : 'Summary prepared')
+                            : (s.isArabic ? 'تصدير الملخص (PDF)' : 'Export summary PDF'),
+                        style: TextStyle(
+                          color: isDownloaded ? const Color(0xFF16A34A) : AppColors.primaryRoyalBlue,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isDownloaded ? const Color(0xFF16A34A) : AppColors.primaryRoyalBlue,
+                      style: OutlinedButton.styleFrom(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       onPressed: isDownloaded
                           ? null
                           : () async {
                               setSheetState(() => isDownloading = true);
-                              await Future.delayed(const Duration(milliseconds: 600));
+                              try {
+                                final doc = pw.Document();
+                                final font = await PdfGoogleFonts.cairoRegular();
+                                doc.addPage(pw.MultiPage(textDirection: s.isArabic ? pw.TextDirection.rtl : pw.TextDirection.ltr,
+                                  theme: pw.ThemeData.withFont(base: font), build: (_) => [pw.Text(note.title), pw.Text(note.summaryPreview), pw.Text(note.resourceUrl)]));
+                                await Printing.sharePdf(bytes: await doc.save(), filename: 'study-note.pdf');
+                              } catch (error) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+                                setSheetState(() => isDownloading = false);
+                                return;
+                              }
+                              if (!context.mounted) return;
                               setSheetState(() {
                                 isDownloading = false;
                                 isDownloaded = true;

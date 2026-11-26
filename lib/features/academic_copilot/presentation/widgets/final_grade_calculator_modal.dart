@@ -30,7 +30,7 @@ class _FinalGradeCalculatorModalState extends State<FinalGradeCalculatorModal> {
   double _midtermScore = 15; // out of 20
   double _quizzesScore = 16; // out of 20
   double _attendanceScore = 10; // out of 10
-  String _targetGrade = 'A'; // A, B+, B, C+, Pass
+  String _targetGrade = 'A (85%+)';
 
   final Map<String, double> _targets = {
     'A+ (90%+)': 90,

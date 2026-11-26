@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -153,7 +156,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
                                   Text(
                                     profileState.studentName.isNotEmpty
                                         ? profileState.studentName
-                                        : (isArabic ? 'طالب متميز' : 'Ahmed / EELU Scholar'),
+                                        : (isArabic ? 'طالب جامعي' : 'University Scholar'),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 16,
@@ -193,7 +196,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
                             Expanded(
                               child: _buildCvMetric(
                                 label: isArabic ? 'الساعات المجتازة' : 'Passed Credits',
-                                value: '$completedCredits / 132',
+                                value: '$completedCredits / 144',
                               ),
                             ),
                             Container(width: 1, height: 32, color: Colors.white24),
@@ -441,7 +444,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
     );
   }
 
-  static void _showExportDialog(BuildContext context, bool isArabic) {
+  void _showExportDialog(BuildContext context, bool isArabic) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -502,22 +505,77 @@ class AutoPortfolioCvModal extends StatelessWidget {
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryRoyalBlue),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    isArabic
-                        ? 'تم تنزيل السيرة الذاتية (CV.pdf) بنجاح!'
-                        : 'CV.pdf downloaded successfully!',
-                  ),
-                  backgroundColor: AppColors.accentTeal,
-                ),
-              );
+              await _generateAndShareCvPdf(context, isArabic);
             },
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _generateAndShareCvPdf(BuildContext context, bool isArabic) async {
+    try {
+      final pdf = pw.Document();
+      final font = await PdfGoogleFonts.cairoRegular();
+      final fontBold = await PdfGoogleFonts.cairoBold();
+      final name = profileState.studentName.isNotEmpty
+          ? profileState.studentName
+          : (isArabic ? 'طالب جامعي' : 'University Scholar');
+      final id = profileState.studentId.isNotEmpty ? profileState.studentId : '—';
+      final gpa = profileState.cumulativeGpa > 0 ? profileState.cumulativeGpa.toStringAsFixed(2) : '—';
+      final major = profileState.majorDepartment.isNotEmpty ? profileState.majorDepartment : 'BIS';
+
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          theme: pw.ThemeData.withFont(base: font, bold: fontBold),
+          build: (pw.Context ctx) {
+            return pw.Directionality(
+              textDirection: isArabic ? pw.TextDirection.rtl : pw.TextDirection.ltr,
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Header(
+                    level: 0,
+                    child: pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text(name, style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
+                            pw.Text('$major • ID: $id • GPA: $gpa', style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
+                          ],
+                        ),
+                        pw.Text('Acadmix Verified', style: pw.TextStyle(fontSize: 10, color: PdfColors.blue800, fontWeight: pw.FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                  pw.SizedBox(height: 16),
+                  pw.Text(isArabic ? 'المقررات المجتازة والمهارات الأكاديمية:' : 'Completed Academic Courses & Skills:', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                  pw.SizedBox(height: 8),
+                  for (final entry in profileState.passedCoursesWithGrades.entries.take(15))
+                    pw.Bullet(text: '${entry.key} — Grade: ${entry.value}'),
+                  pw.SizedBox(height: 16),
+                  pw.Text(isArabic ? 'التصنيف الأكاديمي والمسار المهني:' : 'Career Readiness & Specialization:', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                  pw.Bullet(text: isArabic ? 'نظم معلومات الأعمال وإدارة قواعد البيانات' : 'Business Information Systems & Database Management'),
+                  pw.Bullet(text: isArabic ? 'تحليل البيانات ونمذجة العمليات' : 'Data Analytics & Business Process Modeling'),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+      final bytes = await pdf.save();
+      await Printing.sharePdf(bytes: bytes, filename: 'Acadmix_Student_CV.pdf');
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(isArabic ? 'تعذر إنشاء ملف PDF' : 'Could not generate PDF')),
+        );
+      }
+    }
   }
 }

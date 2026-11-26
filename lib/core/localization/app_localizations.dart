@@ -38,10 +38,8 @@ class AppStrings {
   String get advisor => isArabic ? 'مرشد أكاديمي' : 'Advisor';
   String get admin => isArabic ? 'مسؤول النظام' : 'Admin';
   String get universityEmail => isArabic ? 'البريد الجامعي' : 'University Email';
-  String get emailHint => isArabic ? 'hossam@gmail.com' : 'hossam@gmail.com';
-  String get emailInstruction => isArabic
-      ? 'استخدم بريدك الجامعي الرسمي @univ.edu'
-      : 'Use your institutional @univ.edu address';
+  String get emailHint => 'name@example.com';
+  String get emailInstruction => '';
   String get password => isArabic ? 'كلمة المرور' : 'Password';
   String get forgotPassword => isArabic ? 'نسيت كلمة المرور؟' : 'Forgot Password?';
   String get keepMeSignedIn => isArabic ? 'تذكر تسجيل دخولي' : 'Keep me signed in';
@@ -103,9 +101,9 @@ class AppStrings {
 
   // Screen 4: About
   String get gradProjectYear => isArabic ? 'مشروع تخرج 2026' : 'GRADUATION PROJECT 2026';
-  String get aparsFullName => isArabic
-      ? 'نظام تحليل الأداء الأكاديمي والتوصيات الأكاديمية الذكية (APARS)'
-      : 'Academic Performance Analysis & Recommendation System (APARS)';
+  String get projectFullName => isArabic
+      ? 'نظام تحليل الأداء الأكاديمي والتوصيات الأكاديمية الذكية'
+      : 'Academic Performance Analysis & Recommendation System';
   String get bisDeptName => isArabic ? 'قسم نظم معلومات الأعمال' : 'Dept. of Business Information System';
   String get academicSupervision => isArabic ? 'الإشراف الأكاديمي' : 'Academic Supervision';
   String get projectAdvisorMentor => isArabic ? 'المشرف والمستشار الأكاديمي' : 'PROJECT ADVISOR & MENTOR';
@@ -166,8 +164,8 @@ class AppStrings {
   String get filterAllCoursesLabel => isArabic ? 'عرض كل مقررات اللائحة' : 'Show All Courses in Catalog';
   String get academicAdvisorLabel => isArabic ? 'المرشد الأكاديمي المخصص' : 'Assigned Academic Advisor';
   String get creditLoadRuleSummary => isArabic
-      ? 'العبء الدراسي الاعتيادي: (12 - 19) ساعة معتمدة للفصل الدراسي الواحد. (الصيفي: حد أقصى 9 ساعات أو 11 للتخرج).'
-      : 'Standard credit load: 12 - 19 credit hours per semester (Summer: max 9 or 11 for graduation).';
+      ? 'العبء الدراسي الاعتيادي: (6 - 19) ساعة معتمدة للفصل الدراسي الواحد. (الصيفي: حد أقصى 9 ساعات أو 11 للتخرج).'
+      : 'Standard credit load: 6 - 19 credit hours per semester (Summer: max 9 or 11 for graduation).';
   String get selectCoursesPassed => isArabic
       ? 'اختر المقررات التي اجتزتها وحدد تقديرك لحساب المعدل التراكمي تلقائياً:'
       : 'Select completed courses and set your grade to automatically calculate your Cumulative GPA:';
@@ -176,8 +174,8 @@ class AppStrings {
       : 'Select your current term courses while complying with normal credit load limits:';
   String get totalCreditsSelected => isArabic ? 'إجمالي الساعات المختارة' : 'Total Credits Selected';
   String get creditHours => isArabic ? 'ساعة معتمدة' : 'Credit Hours';
-  String get normalLoadStatus => isArabic ? 'ضمن العبء الاعتيادي (12-19 ساعة)' : 'Within normal load (12-19 cr)';
-  String get underLoadWarning => isArabic ? '⚠️ أقل من العبء الاعتيادي (أقل من 12 ساعة)' : '⚠️ Below normal load (< 12 cr)';
+  String get normalLoadStatus => isArabic ? 'ضمن العبء الاعتيادي (6-19 ساعة)' : 'Within normal load (6-19 cr)';
+  String get underLoadWarning => isArabic ? '⚠️ أقل من العبء الاعتيادي (أقل من 6 ساعات)' : '⚠️ Below normal load (< 6 cr)';
   String get overloadWarning => isArabic ? '⚠️ يتجاوز العبء الاعتيادي (يتطلب استثناء تخرج)' : '⚠️ Exceeds normal load (Requires graduation exception)';
   String get setupSuccessMessage => isArabic
       ? 'تم حفظ السجل الأكاديمي بنجاح وتحديث لوحة المؤشرات الأكاديمية!'

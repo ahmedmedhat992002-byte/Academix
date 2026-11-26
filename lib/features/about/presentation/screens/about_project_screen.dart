@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -35,8 +37,41 @@ class AboutUsProjectScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. Hero Card (Navy Blue APARS Banner)
+            // 1. Hero Card (Navy Blue Banner)
             _buildHeroCard(s),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf),
+              title: Text(
+                s.isArabic
+                    ? 'الهيكل التنظيمي للجامعة والكلية'
+                    : 'University and faculty structure',
+              ),
+              onTap: () async {
+                try {
+                  final file = await rootBundle.load(
+                    'assets/university_structure.pdf',
+                  );
+                  await Printing.sharePdf(
+                    bytes: file.buffer.asUint8List(
+                      file.offsetInBytes,
+                      file.lengthInBytes,
+                    ),
+                    filename: 'university_structure.pdf',
+                  );
+                } catch (_) {
+                  if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          s.isArabic
+                              ? 'تعذّر فتح الملف'
+                              : 'Could not open the PDF',
+                        ),
+                      ),
+                    );
+                }
+              },
+            ),
             const SizedBox(height: 18),
 
             // 2. Academic Supervision
@@ -70,7 +105,11 @@ class AboutUsProjectScreen extends StatelessWidget {
               height: 46,
               child: ElevatedButton.icon(
                 onPressed: () => EeluBylawsBottomSheet.show(context),
-                icon: const Icon(Icons.menu_book_outlined, size: 18, color: Colors.white),
+                icon: const Icon(
+                  Icons.menu_book_outlined,
+                  size: 18,
+                  color: Colors.white,
+                ),
                 label: Text(
                   s.viewBylawsGuide,
                   style: const TextStyle(
@@ -81,66 +120,6 @@ class AboutUsProjectScreen extends StatelessWidget {
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryRoyalBlue,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 46,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(s.viewRepoGithub),
-                      behavior: SnackBarBehavior.floating,
-                      backgroundColor: AppColors.primaryNavyDeep,
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.code, size: 18, color: Colors.white),
-                label: Text(
-                  s.viewRepoGithub,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 46,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(s.contactGradCommittee),
-                      behavior: SnackBarBehavior.floating,
-                      backgroundColor: AppColors.primaryRoyalBlue,
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.mail_outline, size: 18, color: AppColors.primaryRoyalBlue),
-                label: Text(
-                  s.contactGradCommittee,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryRoyalBlue,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.borderSubtle),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -179,10 +158,15 @@ class AboutUsProjectScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0x2260A5FA),
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+                    borderRadius: BorderRadius.circular(
+                      AppDimensions.radiusPill,
+                    ),
                   ),
                   child: Text(
                     s.gradProjectYear,
@@ -196,7 +180,7 @@ class AboutUsProjectScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  s.aparsFullName,
+                  s.projectFullName,
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
@@ -221,159 +205,73 @@ class AboutUsProjectScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSupervisorCard(AppStrings s) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: AppDimensions.cardShadow,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primaryRoyalBlue, width: 2),
-              image: const DecorationImage(
-                image: AssetImage('assets/supervisor_avatar.jpg'),
-                fit: BoxFit.cover,
+  Widget _buildSupervisorCard(AppStrings s) => Card(
+    child: ListTile(
+      leading: const CircleAvatar(child: Icon(Icons.school_outlined)),
+      title: const Text('Dr. Ganna'),
+      subtitle: Text(s.isArabic ? 'المشرفة على المشروع' : 'Project supervisor'),
+    ),
+  );
+
+  static const team = [
+    ('Hossam eldin khaled', 'Flutter development', 'تطوير تطبيق Flutter'),
+    ('Mostafa Sayed', 'Academic analytics', 'تحليل البيانات الأكاديمية'),
+    (
+      'Salma Ebrahim',
+      'User experience and interface design',
+      'تصميم الواجهات وتجربة المستخدم',
+    ),
+    (
+      'Ahmed Mahmoud',
+      'Database and access control',
+      'قواعد البيانات وصلاحيات الوصول',
+    ),
+    (
+      'Esraa Ramadan',
+      'Registration and degree requirements',
+      'التسجيل ومتطلبات التخرج',
+    ),
+    ('Ganna ahmed', 'Academic advising workflows', 'مسارات الإرشاد الأكاديمي'),
+    (
+      'Olga Gerges',
+      'Quality assurance and testing',
+      'ضمان الجودة واختبار التطبيق',
+    ),
+    (
+      'Abdelrhman omar',
+      'Integration and release builds',
+      'تكامل النظام وإعداد الإصدارات',
+    ),
+    (
+      'Lamar Hesham',
+      'Cloud and infrastructure',
+      'البنية التحتية والخدمات السحابية',
+    ),
+  ];
+
+  Widget _buildTeamList(AppStrings s) => Card(
+    child: Column(
+      children: [
+        for (final member in team) ...[
+          if (member != team.first) const Divider(height: 1, indent: 72),
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: AppColors.primaryRoyalBlue.withValues(
+                alpha: 0.09,
+              ),
+              child: Text(
+                (member.$1[0] + member.$1.split(' ').last[0]).toUpperCase(),
+                style: const TextStyle(
+                  color: AppColors.primaryRoyalBlue,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.projectAdvisorMentor,
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryBlueLight,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  s.supervisorName,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textMain,
-                  ),
-                ),
-                Text(
-                  s.supervisorTitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
+            title: Text(member.$1),
+            subtitle: Text(s.isArabic ? member.$3 : member.$2),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildTeamList(AppStrings s) {
-    final team = [
-      {
-        'initials': 'OT',
-        'color': const Color(0xFF2563EB),
-        'name': s.member1Name,
-        'role': s.member1Role,
-        'desc': s.member1Desc,
-      },
-      {
-        'initials': 'LM',
-        'color': const Color(0xFF0D9488),
-        'name': s.member2Name,
-        'role': s.member2Role,
-        'desc': s.member2Desc,
-      },
-      {
-        'initials': 'AH',
-        'color': const Color(0xFF7C3AED),
-        'name': s.member3Name,
-        'role': s.member3Role,
-        'desc': s.member3Desc,
-      },
-    ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: AppDimensions.cardShadow,
-      ),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: team.length,
-        separatorBuilder: (_, _) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final m = team[index];
-          return Padding(
-            padding: const EdgeInsets.all(14.0),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: m['color'] as Color,
-                  child: Text(
-                    m['initials'] as String,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        m['name'] as String,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textMain,
-                        ),
-                      ),
-                      Text(
-                        m['role'] as String,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryBlueLight,
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        m['desc'] as String,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }

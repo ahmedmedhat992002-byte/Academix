@@ -203,7 +203,7 @@ class _StudyTechniqueModalState extends State<StudyTechniqueModal> {
             ]
           : [
               'Read once, close the book, and write 3 summary bullets from memory.',
-              'Generate 10 MCQ quiz questions using APARS AI after each module.',
+              'Generate 10 MCQ quiz questions using Acadmix after each module.',
               'Create fast comparative tables for legal terms and rights.',
             ];
     } else if (_question1 == 1) {

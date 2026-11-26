@@ -61,7 +61,7 @@ class DropRiskRescueModal extends StatelessWidget {
         'day': isArabic ? 'اليوم 5' : 'Day 5',
         'title': isArabic ? 'جلسة تبادل أقران (P2P Study)' : 'Peer-to-Peer Study Session',
         'desc': isArabic
-            ? 'جلسة مدتها 45 دقيقة مع الطالب المتفوق المرشح لك (Mostafa Ibrahim) لشرح الجزئيات الصعبة.'
+            ? 'جلسة مدتها 45 دقيقة مع زميل متفوق مرشح لك من شبكة الأقران لشرح الجزئيات الصعبة.'
             : '45-minute synchronized review session with your matched peer mentor.',
         'icon': Icons.people_outline,
       },
@@ -70,7 +70,7 @@ class DropRiskRescueModal extends StatelessWidget {
         'title': isArabic ? 'محاكاة الفاينال وساعات الأستاذ المكتبية' : 'Mock Assessment & Office Hours',
         'desc': isArabic
             ? 'حضور الساعات المكتبية لدكتور المادة مع الأسئلة المحددة، وعمل Quiz تجريبي 10 أسئلة على الأبلكيشن.'
-            : 'Generate 10-question MCQ quiz on APARS and attend professor virtual office hours.',
+            : 'Generate 10-question MCQ quiz on Acadmix and attend professor virtual office hours.',
         'icon': Icons.auto_awesome,
       },
     ];
