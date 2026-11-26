@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" fill="none">
+  <defs>
+    <!-- التدرج الكحلي الملكي المطابق لأزرار وكروت التطبيق -->
+    <linearGradient id="navyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#172554" />
+      <stop offset="55%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    
+    <!-- التدرج الزمردي/التيل المطابق لمؤشر 92% والشارات -->
+    <linearGradient id="tealGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+
+    <!-- التدرج الذهبي المطابق لنقطة الكارت وشعار التميز -->
+    <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+  </defs>
+
+  <!-- خلفية الأيقونة المربعة البيضاء المطابقة لشاشة Sign In -->
+  <rect x="16" y="16" width="208" height="208" rx="52" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="4" />
+
+  <!-- هالة خلفية خفيفة جداً -->
+  <circle cx="120" cy="120" r="76" fill="#EFF6FF" />
+
+  <!-- الدرع الأكاديمي الخارجي -->
+  <path d="M120 44 L60 70 V122 C60 162 120 194 120 194 C120 194 180 162 180 122 V70 L120 44 Z" fill="url(#navyGrad)" />
+  
+  <!-- إطار داخلي للدرع -->
+  <path d="M120 54 L70 76 V120 C70 153 120 181 120 181 C120 181 170 153 170 120 V76 L120 54 Z" stroke="#3B82F6" stroke-width="2" stroke-opacity="0.45" fill="none" />
+
+  <!-- قبعة التخرج المدمجة في قمة الدرع -->
+  <path d="M120 62 L76 82 L120 102 L164 82 L120 62 Z" fill="#FFFFFF" />
+  <!-- خيط القبعة الذهبي (Amber Accent) -->
+  <path d="M154 86 V108" stroke="url(#amberGrad)" stroke-width="4" stroke-linecap="round" />
+  <circle cx="154" cy="112" r="4.5" fill="url(#amberGrad)" />
+
+  <!-- حرف A الهندسي المدمج في قلب الدرع (يرمز لـ Acadmix) -->
+  <path d="M120 96 L94 156 H109 L120 128 L131 156 H146 L120 96 Z" fill="#FFFFFF" fill-opacity="0.92" />
+
+  <!-- منحنى التحليل الصاعد (GPA & AI Analytics Trendline) باللون الزمردي -->
+  <path d="M84 148 L108 130 L124 140 L152 110" stroke="url(#tealGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- رأس السهم الصاعد -->
+  <path d="M138 110 H152 V124" stroke="url(#tealGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- نقاط الذكاء الاصطناعي والشبكة (AI Nodes) -->
+  <circle cx="84" cy="148" r="5.5" fill="#10B981" stroke="#172554" stroke-width="2.5" />
+  <circle cx="108" cy="130" r="5.5" fill="#10B981" stroke="#172554" stroke-width="2.5" />
+  <circle cx="124" cy="140" r="5.5" fill="#10B981" stroke="#172554" stroke-width="2.5" />
+
+  <!-- نجمة الذكاء الاصطناعي الذهبية في الأعلى -->
+  <path d="M120 75 L122 80 L127 82 L122 84 L120 89 L118 84 L113 82 L118 80 Z" fill="url(#amberGrad)" />
+</svg>

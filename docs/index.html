@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acadmix | Academic Advising and Decision Support for EELU</title>
+  <meta name="description" content="Acadmix connects EELU Faculty of Business Administration students, academic advisors, and administrators with encoded credit bylaws, 8 AI study tools, live timetable sync, and official PDF reporting.">
+  <meta property="og:title" content="Acadmix | Academic Advising and Decision Support for EELU">
+  <meta property="og:description" content="Automated credit hour bylaws, proactive student risk detection, and live timetable synchronization across three university portals.">
+  <meta property="og:image" content="assets/app_icon.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/app_icon.png">
+
+  <!-- Approved Fonts: Geist and Geist Mono (B1) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Approved Icon Family: Phosphor Icons (B6) -->
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- AEO FAQ Schema (A7) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Who is Acadmix built for?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Acadmix is built for students, academic advisors, and college administrators at the EELU Faculty of Business Administration operating under the credit hour system."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does Acadmix prevent registration errors?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Acadmix encodes the official 120 course catalog, prerequisite chains, and GPA based credit caps of 12, 18, and 21 hours directly in application logic."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What happens when the internet connection drops on campus?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Acadmix uses an offline first local storage engine so students can inspect timetables, run GPA simulations, and check graduation progress without connectivity."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do timetable updates reach students?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When an advisor or administrator publishes a semester timetable or calendar deadline, all connected student views refresh automatically and receive a live notification."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can advisors and students export official PDF documents?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Students can export their weekly timetable and unofficial academic transcript as PDFs, and advisors can export cohort risk reports for department chairs."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is student data protected across roles?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Access is enforced through role specific staff passcodes and PostgreSQL Row Level Security policies in Supabase."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link button-sm">Skip to content</a>
+
+  <!-- B7. Floating Centered Navigation -->
+  <header class="nav-wrapper">
+    <nav class="floating-nav" aria-label="Primary navigation">
+      <a href="#hero" class="brand-link">
+        <img src="assets/logo.svg" alt="Acadmix emblem" class="brand-logo" width="24" height="24">
+        <span class="title-4">Acadmix</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#benefits" class="nav-link title-4">Benefits</a></li>
+        <li><a href="#workflow" class="nav-link title-4">Workflow</a></li>
+        <li><a href="#team" class="nav-link title-4">Team</a></li>
+        <li><a href="#faq" class="nav-link title-4">FAQ</a></li>
+      </ul>
+
+      <a href="#download" class="btn btn-primary button-sm nav-cta nav-cta-desktop">
+        <i class="ph ph-download-simple" aria-hidden="true"></i>
+        <span>Download Android APK</span>
+      </a>
+
+      <button type="button" id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation menu">
+        <span class="hamburger-box" aria-hidden="true">
+          <span class="hamburger-line top"></span>
+          <span class="hamburger-line mid"></span>
+          <span class="hamburger-line bot"></span>
+        </span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- B7. Full Height Mobile Menu -->
+  <div id="mobile-menu" class="mobile-menu" aria-hidden="true">
+    <ul class="mobile-menu-list">
+      <li class="mobile-menu-item"><a href="#benefits" class="mobile-menu-link heading-4">Benefits</a></li>
+      <li class="mobile-menu-item"><a href="#workflow" class="mobile-menu-link heading-4">Workflow</a></li>
+      <li class="mobile-menu-item"><a href="#team" class="mobile-menu-link heading-4">Team and proof</a></li>
+      <li class="mobile-menu-item"><a href="#faq" class="mobile-menu-link heading-4">FAQ</a></li>
+      <li class="mobile-menu-item">
+        <a href="#download" class="btn btn-primary button-md" style="margin-top: var(--space-200);">
+          <i class="ph ph-download-simple" aria-hidden="true"></i>
+          <span>Download Android APK</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  <main id="main-content">
+    <!-- =======================================================
+         1. HERO SECTION (Centered Editorial + Live Interactive Product Shell)
+         ======================================================= -->
+    <section id="hero" class="hero">
+      <div class="container">
+        <div class="hero-header">
+          <div class="pill caption-3">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>EELU Faculty of Business Administration</span>
+          </div>
+
+          <h1 class="heading-1 hero-heading">
+            Proactive advising<br>
+            without registration errors
+          </h1>
+
+          <p class="body-3 hero-subheading">
+            Acadmix connects EELU students, academic advisors, and college administrators in one platform with encoded credit hour bylaws, eight AI study tools, and instant schedule synchronization.
+          </p>
+
+          <div class="hero-actions">
+            <a href="https://github.com/ahmedmedhat992002-byte/Academix/releases" target="_blank" rel="noopener noreferrer" class="btn btn-primary button-md">
+              <i class="ph ph-download-simple" aria-hidden="true"></i>
+              <span>Download Android APK</span>
+            </a>
+
+            <div class="hero-proof caption-1">
+              <i class="ph ph-check-circle" style="color: var(--accent-emerald);" aria-hidden="true"></i>
+              <span class="font-mono">120</span>
+              <span>EELU courses,</span>
+              <span class="font-mono">3</span>
+              <span>synchronized portals,</span>
+              <span class="font-mono">26/26</span>
+              <span>automated tests passing</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Product Workspace Showcase -->
+        <div class="workspace-shell" aria-label="Interactive preview of Acadmix portals">
+          <div class="workspace-topbar">
+            <div style="display: flex; align-items: center; gap: var(--space-200);">
+              <div class="window-dots" aria-hidden="true">
+                <span class="window-dot dot-red"></span>
+                <span class="window-dot dot-amber"></span>
+                <span class="window-dot dot-teal"></span>
+              </div>
+              <div class="portal-tabs" role="tablist" aria-label="Acadmix portal views">
+                <button type="button" role="tab" aria-selected="true" class="portal-tab button-sm is-active" data-portal="student">
+                  <i class="ph ph-student" aria-hidden="true"></i>
+                  <span>Student</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="portal-tab button-sm" data-portal="advisor">
+                  <i class="ph ph-chalkboard-teacher" aria-hidden="true"></i>
+                  <span>Advisor</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="portal-tab button-sm" data-portal="admin">
+                  <i class="ph ph-buildings" aria-hidden="true"></i>
+                  <span>College DSS</span>
+                </button>
+              </div>
+            </div>
+
+            <div style="display: inline-flex; align-items: center; gap: var(--space-75);">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span class="caption-4 font-mono" style="color: var(--text-secondary);">University Academic Cloud: Online</span>
+            </div>
+          </div>
+
+          <div class="workspace-grid">
+            <div id="phone-mockup-pane" class="workspace-pane" role="tabpanel"></div>
+            <div id="engine-inspector-pane" class="workspace-pane"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         2. PROBLEM TO SOLUTION & ASYMMETRIC BENTO GRID
+         ======================================================= -->
+    <section id="benefits" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="caption-3 kicker">Problem to solution</span>
+          <h2 class="heading-2">Replace manual advising bottlenecks with live academic intelligence</h2>
+          <p class="body-3 section-desc">
+            In credit hour programs, a single missed prerequisite or late midterm warning costs a student an entire semester. Acadmix enforces college rules upfront and flags academic risk weeks before final exams.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Bento 1 (Wide 7 cols): Bylaws Graph Visual -->
+          <article class="card bento-wide reveal">
+            <div>
+              <div class="card-icon" style="margin-bottom: var(--space-100);">
+                <i class="ph ph-shield-check" aria-hidden="true"></i>
+              </div>
+              <h3 class="title-1">Zero invalid course registrations</h3>
+              <p class="body-5 card-body" style="margin-top: var(--space-75);">
+                <strong>Bylaws enforced in code</strong> across all 120 catalog courses, validating prerequisite chains and GPA credit limits of 12, 18, or 21 hours before submission.
+              </p>
+            </div>
+
+            <div class="bento-visual" aria-label="Prerequisite graph diagram">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="caption-4 font-mono" style="color: var(--text-secondary);">Prerequisite DAG Validation</span>
+                <span class="status-tag tag-teal caption-4 font-mono">Eligible</span>
+              </div>
+              <div class="dag-chain">
+                <div class="dag-node">
+                  <i class="ph ph-check-circle" style="color: var(--accent-teal);" aria-hidden="true"></i>
+                  <span class="caption-3 font-mono">MGT101 (B+)</span>
+                </div>
+                <i class="ph ph-arrow-right" style="color: var(--text-secondary);" aria-hidden="true"></i>
+                <div class="dag-node">
+                  <i class="ph ph-check-circle" style="color: var(--accent-teal);" aria-hidden="true"></i>
+                  <span class="caption-3 font-mono">MIS202 (A)</span>
+                </div>
+                <i class="ph ph-arrow-right" style="color: var(--text-secondary);" aria-hidden="true"></i>
+                <div class="dag-node" style="border-color: var(--accent-blue-border); background-color: var(--accent-blue-soft);">
+                  <i class="ph ph-lock-open" style="color: #60A5FA;" aria-hidden="true"></i>
+                  <span class="caption-3 font-mono" style="color: #BFDBFE;">MIS303 Unlocked</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bento 2 (Narrow 5 cols): AI Academic Copilot -->
+          <article class="card bento-narrow reveal">
+            <div>
+              <div class="card-icon icon-violet" style="margin-bottom: var(--space-100);">
+                <i class="ph ph-brain" aria-hidden="true"></i>
+              </div>
+              <h3 class="title-1">Early intervention before finals</h3>
+              <p class="body-5 card-body" style="margin-top: var(--space-75);">
+                <strong>Eight integrated AI tools</strong> combine midterm scores, attendance thresholds, and prior grades to compute course success odds and 7 day rescue plans.
+              </p>
+            </div>
+
+            <div class="bento-visual">
+              <div style="display: flex; justify-content: space-between;">
+                <span class="caption-4 font-mono" style="color: var(--text-secondary);">ML Success Predictor</span>
+                <span class="caption-3 font-mono" style="color: var(--accent-violet);">84% Mastery</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width: 84%; background-color: var(--accent-violet);"></div>
+              </div>
+              <span class="caption-5" style="color: var(--text-secondary);">Calculated from prerequisite grade, attendance, and midterm trajectory.</span>
+            </div>
+          </article>
+
+          <!-- Bento 3 (Narrow 5 cols): Weekly Timetable Matrix -->
+          <article class="card bento-narrow reveal">
+            <div>
+              <div class="card-icon icon-teal" style="margin-bottom: var(--space-100);">
+                <i class="ph ph-calendar-check" aria-hidden="true"></i>
+              </div>
+              <h3 class="title-1">Instant schedule and deadline sync</h3>
+              <p class="body-5 card-body" style="margin-top: var(--space-75);">
+                <strong>Live college publishing</strong> pushes semester timetables, Zoom links, hall rooms, and exam countdowns directly to student screens with unread alert badges.
+              </p>
+            </div>
+
+            <div class="bento-visual">
+              <span class="caption-4 font-mono" style="color: var(--text-secondary);">Sunday to Thursday Grid</span>
+              <div class="schedule-strip">
+                <div class="day-cell">
+                  <span class="caption-4 font-mono">Sun</span>
+                  <span class="caption-5" style="color: var(--accent-teal);">Hall 101</span>
+                </div>
+                <div class="day-cell">
+                  <span class="caption-4 font-mono">Mon</span>
+                  <span class="caption-5" style="color: #60A5FA;">Zoom</span>
+                </div>
+                <div class="day-cell">
+                  <span class="caption-4 font-mono">Tue</span>
+                  <span class="caption-5" style="color: var(--accent-teal);">Lab 2</span>
+                </div>
+                <div class="day-cell">
+                  <span class="caption-4 font-mono">Wed</span>
+                  <span class="caption-5" style="color: var(--accent-teal);">Hall 201</span>
+                </div>
+                <div class="day-cell">
+                  <span class="caption-4 font-mono">Thu</span>
+                  <span class="caption-5" style="color: #60A5FA;">Zoom</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bento 4 (Wide 7 cols): Official PDF Reporting -->
+          <article class="card bento-wide reveal">
+            <div>
+              <div class="card-icon icon-amber" style="margin-bottom: var(--space-100);">
+                <i class="ph ph-file-pdf" aria-hidden="true"></i>
+              </div>
+              <h3 class="title-1">Print ready official reporting</h3>
+              <p class="body-5 card-body" style="margin-top: var(--space-75);">
+                <strong>Structured PDF generation</strong> produces bilingual student transcripts, weekly schedules, and advisor at risk cohort reports formatted for department chairs.
+              </p>
+            </div>
+
+            <div class="bento-visual">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="caption-4 font-mono" style="color: var(--text-primary);">EELU Official Transcript Export</span>
+                <span class="status-tag tag-amber caption-5 font-mono">Bilingual PDF</span>
+              </div>
+              <div class="course-row">
+                <span class="caption-4 font-mono">Student Timetable</span>
+                <span class="caption-5" style="color: var(--text-secondary);">Sun to Thu halls and Zoom</span>
+              </div>
+              <div class="course-row">
+                <span class="caption-4 font-mono">Advisor Risk Report</span>
+                <span class="caption-5" style="color: var(--text-secondary);">Probation list and attendance summary</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         3. MANDATORY TAGLINE REVEAL SECTION (B11)
+         ======================================================= -->
+    <section class="tagline-section" aria-label="Core value statement">
+      <div class="container">
+        <div class="tagline-box">
+          <p id="tagline-reveal-text" class="heading-2">
+            Prevent academic probation early.<br>
+            Guide every credit hour with clarity.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         4. HOW IT WORKS (3 Steps)
+         ======================================================= -->
+    <section id="workflow" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="caption-3" style="color: var(--accent-emerald);">How it works</span>
+          <h2 class="heading-2">From onboarding to graduation planning in three steps</h2>
+          <p class="body-3 section-desc">
+            Each portal operates on the same unified database with role based access control and offline local caching.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card reveal">
+            <div>
+              <span class="status-tag tag-blue caption-3 font-mono">Step 01</span>
+              <h3 class="title-1" style="margin-top: var(--space-200);">Record your academic baseline</h3>
+              <p class="body-5 card-body" style="margin-top: var(--space-75);">
+                Sign in with your university role, select completed courses and grades, and let Acadmix compute your live cumulative GPA and earned credits.
+              </p>
+            </div>
+          </article>
+
+          <article class="card reveal">
+            <div>
+              <span class="status-tag tag-teal caption-3 font-mono">Step 02</span>
+              <h3 class="title-1" style="margin-top: var(--space-200);">Plan and validate with AI</h3>
+              <p class="body-5 card-body" style="margin-top: var(--space-75);">
+                Compare Plan A and Plan B degree scenarios, detect prerequisite gaps, and consult the advising chatbot grounded in official EELU bylaws.
+              </p>
+            </div>
+          </article>
+
+          <article class="card reveal">
+            <div>
+              <span class="status-tag tag-amber caption-3 font-mono">Step 03</span>
+              <h3 class="title-1" style="margin-top: var(--space-200);">Approve, sync, and track live</h3>
+              <p class="body-5 card-body" style="margin-top: var(--space-75);">
+                Advisors approve semester plans, resolve student petitions, and publish updated timetables that refresh student dashboards immediately.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         5. VERIFIED PROOF, TEAM & WALKTHROUGH REQUEST
+         ======================================================= -->
+    <section id="team" class="section section-surface">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="caption-3" style="color: var(--accent-emerald);">Verified project telemetry</span>
+          <h2 class="heading-2">Built and tested for EELU under academic supervision</h2>
+          <p class="body-3 section-desc">
+            Supervised by Dr. Ganna and engineered by a nine member graduation team using Flutter, BLoC, and Supabase.
+          </p>
+        </div>
+
+        <!-- 4-Column Engineering Metrics Strip -->
+        <div class="grid-4" style="margin-bottom: var(--space-400);">
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <span class="caption-1" style="color: var(--text-secondary);">Automated tests</span>
+            <p class="heading-3 font-mono">26 / 26</p>
+            <p class="body-6 card-body">All unit and widget suites verified passing.</p>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <span class="caption-1" style="color: var(--text-secondary);">Dart analyzer</span>
+            <p class="heading-3 font-mono">0 issues</p>
+            <p class="body-6 card-body">Zero errors or lint warnings across lib.</p>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <span class="caption-1" style="color: var(--text-secondary);">Curriculum catalog</span>
+            <p class="heading-3 font-mono">120</p>
+            <p class="body-6 card-body">Official courses with prerequisite links.</p>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <span class="caption-1" style="color: var(--text-secondary);">Release package</span>
+            <p class="heading-3 font-mono">68.7 MB</p>
+            <p class="body-6 card-body">Signed Android production APK ready.</p>
+          </article>
+        </div>
+
+        <!-- Supervisor Spotlight Card -->
+        <article class="card reveal" style="background-color: var(--bg-canvas); margin-bottom: var(--space-200);">
+          <div class="team-row">
+            <div class="avatar-badge" style="border-color: var(--accent-emerald);">
+              <i class="ph ph-graduation-cap" style="color: var(--accent-emerald);" aria-hidden="true"></i>
+            </div>
+            <div>
+              <span class="caption-3" style="color: var(--accent-emerald);">Project supervisor</span>
+              <h3 class="title-1">Dr. Ganna</h3>
+              <p class="body-6 card-body">Academic supervision, bylaws validation, and evaluation oversight.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3x3 Team Directory -->
+        <div class="grid-3" style="margin-bottom: var(--space-600);">
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">HK</div>
+              <div>
+                <h3 class="title-3">Hossam eldin khaled</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">Flutter development</p>
+              </div>
+            </div>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">MS</div>
+              <div>
+                <h3 class="title-3">Mostafa Sayed</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">Academic analytics</p>
+              </div>
+            </div>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">SE</div>
+              <div>
+                <h3 class="title-3">Salma Ebrahim</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">UX and UI design</p>
+              </div>
+            </div>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">AM</div>
+              <div>
+                <h3 class="title-3">Ahmed Mahmoud</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">Database and access control</p>
+              </div>
+            </div>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">ER</div>
+              <div>
+                <h3 class="title-3">Esraa Ramadan</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">Registration and graduation rules</p>
+              </div>
+            </div>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">GA</div>
+              <div>
+                <h3 class="title-3">Ganna ahmed</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">Academic advising workflows</p>
+              </div>
+            </div>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">OG</div>
+              <div>
+                <h3 class="title-3">Olga Gerges</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">Quality assurance and testing</p>
+              </div>
+            </div>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">AO</div>
+              <div>
+                <h3 class="title-3">Abdelrhman omar</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">Integration and release builds</p>
+              </div>
+            </div>
+          </article>
+          <article class="card reveal" style="background-color: var(--bg-canvas);">
+            <div class="team-row">
+              <div class="avatar-badge title-4 font-mono">LH</div>
+              <div>
+                <h3 class="title-3">Lamar Hesham</h3>
+                <p class="caption-2" style="color: var(--text-secondary);">Cloud and offline infrastructure</p>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Walkthrough Request Form -->
+        <div class="form-card reveal" style="background-color: var(--bg-canvas);">
+          <div>
+            <h3 class="heading-5">Request a faculty walkthrough</h3>
+            <p class="body-5" style="color: var(--text-secondary); margin-top: var(--space-50);">
+              Evaluators, advisors, or students can request role specific portal credentials.
+            </p>
+          </div>
+
+          <form id="access-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="req-name" class="title-4">Full name</label>
+                <input id="req-name" name="name" type="text" class="input body-5" placeholder="Enter your full name" required>
+                <span id="err-name" class="field-error caption-4" aria-live="polite"></span>
+              </div>
+
+              <div class="field">
+                <label for="req-email" class="title-4">Email address</label>
+                <input id="req-email" name="email" type="email" class="input body-5" placeholder="name@eelu.edu.eg" required>
+                <span id="err-email" class="field-error caption-4" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: var(--space-100);">
+              <label for="req-role" class="title-4">Portal role</label>
+              <select id="req-role" name="role" class="input body-5">
+                <option value="Student">Student portal</option>
+                <option value="Advisor">Academic Advisor portal</option>
+                <option value="Admin">College Admin and DSS portal</option>
+              </select>
+            </div>
+
+            <div style="margin-top: var(--space-200); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-200);">
+              <button type="submit" id="form-submit" class="btn btn-secondary button-md">
+                Request walkthrough
+              </button>
+              <div id="form-status" class="status-banner caption-2" hidden role="status" aria-live="polite"></div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         6. FAQ SECTION
+         ======================================================= -->
+    <section id="faq" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="caption-3" style="color: var(--accent-emerald);">Questions</span>
+          <h2 class="heading-2">Frequently asked questions</h2>
+          <p class="body-3 section-desc">
+            Clear answers on bylaws enforcement, offline access, security, and PDF exports.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item reveal">
+            <summary class="faq-summary title-2">
+              <span>How does Acadmix enforce EELU credit hour bylaws?</span>
+              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
+            </summary>
+            <p class="body-5 faq-answer">
+              Every course in the 120 course catalog is mapped to its prerequisite graph and credit weight. Students under a 2.00 GPA are capped at 12 credits, standard standing allows up to 18 credits, and honor standing allows up to 21 credits.
+            </p>
+          </details>
+
+          <details class="faq-item reveal">
+            <summary class="faq-summary title-2">
+              <span>How do advisors identify at risk students early?</span>
+              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
+            </summary>
+            <p class="body-5 faq-answer">
+              The Advisor and Admin DSS views flag students whose GPA drops below 2.00 or whose recorded lecture attendance falls below 75 percent, surfacing interventions before final exams begin.
+            </p>
+          </details>
+
+          <details class="faq-item reveal">
+            <summary class="faq-summary title-2">
+              <span>What happens when an advisor publishes a new timetable?</span>
+              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
+            </summary>
+            <p class="body-5 faq-answer">
+              Publishing updates the shared timetable store immediately, triggers a live reactive refresh on student dashboards without requiring logout, and adds an unread badge alert.
+            </p>
+          </details>
+
+          <details class="faq-item reveal">
+            <summary class="faq-summary title-2">
+              <span>Does the app work without an active internet connection?</span>
+              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
+            </summary>
+            <p class="body-5 faq-answer">
+              Yes. Acadmix caches academic profiles, timetables, and calendar milestones in local device storage so students can inspect schedules and run GPA simulations anywhere.
+            </p>
+          </details>
+
+          <details class="faq-item reveal">
+            <summary class="faq-summary title-2">
+              <span>What PDF reports can be generated from the app?</span>
+              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
+            </summary>
+            <p class="body-5 faq-answer">
+              Students can print or share their weekly timetable and unofficial academic transcript in Arabic or English. Advisors can export an official cohort risk summary for department chairs.
+            </p>
+          </details>
+
+          <details class="faq-item reveal">
+            <summary class="faq-summary title-2">
+              <span>How are student petitions and excuses handled?</span>
+              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
+            </summary>
+            <p class="body-5 faq-answer">
+              Students submit medical excuses, midterm grade appeals, credit overload requests, or course withdrawals in app. Advisors review and approve or reject each petition with written feedback and instant student notifications.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         7. RISK REVERSAL & FINAL CTA
+         ======================================================= -->
+    <section id="download" class="section">
+      <div class="container">
+        <div class="cta-surface-card reveal">
+          <div style="max-width: 680px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-200);">
+            <span class="caption-3" style="color: var(--accent-emerald);">Ready for Android installation</span>
+            <h2 class="heading-2">Install the verified Acadmix release build</h2>
+            <p class="body-3" style="color: var(--text-secondary);">
+              Free for university evaluation, runs offline first with zero external setup required, and packages all three portals in a single signed APK.
+            </p>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-200);">
+              <a href="https://github.com/ahmedmedhat992002-byte/Academix/releases" target="_blank" rel="noopener noreferrer" class="btn btn-primary button-md">
+                <i class="ph ph-download-simple" aria-hidden="true"></i>
+                <span>Download Android APK</span>
+              </a>
+              <span class="caption-2 font-mono" style="color: var(--text-secondary);">Android APK · 68.7 MB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =======================================================
+       8. FOOTER
+       ======================================================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-row">
+        <div style="display: flex; align-items: center; gap: var(--space-100);">
+          <img src="assets/logo.svg" alt="Acadmix logo" class="brand-logo" width="24" height="24">
+          <span class="caption-1" style="color: var(--text-secondary);">Acadmix Graduation Project, EELU Faculty of Business Administration</span>
+        </div>
+
+        <ul class="footer-links">
+          <li><a href="privacy.html" class="footer-link caption-1">Privacy policy</a></li>
+          <li><a href="terms.html" class="footer-link caption-1">Terms of use</a></li>
+          <li><a href="404.html" class="footer-link caption-1">System status</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
