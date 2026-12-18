@@ -47,8 +47,8 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
   String _selectedYear = 'Freshman (Year 1)';
   int _selectedSemesterNumber =
       1; // 1 (Fall / الترم الأول) or 2 (Spring / الترم الثاني)
-  String _selectedMajor = 'MIS';
-  String _selectedMinor = 'Management';
+  String _selectedMajor = 'Management';
+  String _selectedMinor = 'MIS';
   String _activeCategoryFilter = 'All';
   bool _showOnlyPreviousInStep2 = true; // Filter Step 2 by earlier semesters
 
@@ -78,8 +78,11 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
     );
     _selectedYear = cubitState.academicYear;
     _selectedSemesterNumber = cubitState.currentSemesterNumber;
-    _selectedMajor = cubitState.majorDepartment;
-    _selectedMinor = cubitState.minorDepartment;
+    _selectedMajor = 'Management';
+    _selectedMinor = EeluCoursesCatalog.normalizeSubSpecialization(
+      cubitState.majorDepartment,
+      cubitState.minorDepartment,
+    );
   }
 
   @override
@@ -445,7 +448,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
 
           // Major Department Selection
           const Text(
-            'Academic Major (التخصص الرئيسي - 36 ساعة)',
+            'Academic Major (التخصص الرئيسي: Management)',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const SizedBox(height: 6),
@@ -462,32 +465,8 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 isExpanded: true,
                 items: const [
                   DropdownMenuItem(
-                    value: 'MIS',
-                    child: Text('MIS / BIS (قسم إدارة نظم المعلومات)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'E-Commerce',
-                    child: Text(
-                      'E-Commerce & Systems (قسم التجارة الإلكترونية)',
-                    ),
-                  ),
-                  DropdownMenuItem(
                     value: 'Management',
-                    child: Text('Business Management (قسم إدارة الأعمال)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Marketing',
-                    child: Text('Marketing (قسم التسويق)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Accounting',
-                    child: Text('Accounting (قسم المحاسبة)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Finance',
-                    child: Text(
-                      'Finance & Investment (قسم التمويل والاستثمار)',
-                    ),
+                    child: Text('Management (إدارة الأعمال)'),
                   ),
                 ],
                 onChanged: (val) {
@@ -500,7 +479,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
 
           // Minor Department Selection
           const Text(
-            'Academic Minor (التخصص الفرعي - 15 ساعة)',
+            'Sub-specialisation within Management (التخصص الفرعي داخل Management)',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const SizedBox(height: 6),
@@ -516,32 +495,11 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 value: _selectedMinor,
                 isExpanded: true,
                 items: const [
-                  DropdownMenuItem(
-                    value: 'Management',
-                    child: Text('Management Minor (تخصص فرعي إدارة أعمال)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'MIS',
-                    child: Text(
-                      'MIS / BIS Minor (تخصص فرعي نظم معلومات إدارية)',
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'E-Commerce',
-                    child: Text('E-Commerce Minor (تخصص فرعي تجارة إلكترونية)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Marketing',
-                    child: Text('Marketing Minor (تخصص فرعي تسويق)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Accounting',
-                    child: Text('Accounting Minor (تخصص فرعي محاسبة)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Finance',
-                    child: Text('Finance Minor (تخصص فرعي تمويل واستثمار)'),
-                  ),
+                  DropdownMenuItem(value: 'Marketing', child: Text('Marketing (تخصص فرعي تسويق)')),
+                  DropdownMenuItem(value: 'Accounting', child: Text('Accounting (تخصص فرعي محاسبة)')),
+                  DropdownMenuItem(value: 'Finance', child: Text('Finance and Investment (تخصص فرعي تمويل واستثمار)')),
+                  DropdownMenuItem(value: 'Supply Chain Management', child: Text('Supply Chain Management (تخصص فرعي سلاسل إمداد)')),
+                  DropdownMenuItem(value: 'MIS', child: Text('MIS / BIS (تخصص فرعي نظم معلومات إدارية)')),
                 ],
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedMinor = val);
@@ -1485,7 +1443,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   Text(
                     isArabic
                         ? 'تخصص الفرقة الدراسية:'
-                        : 'Specialization Major:',
+                        : 'Sub-specialisation within Management:',
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -1497,37 +1455,15 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
+                        _buildMajorPill('Marketing', isArabic ? 'تسويق' : 'Marketing', isArabic),
+                        const SizedBox(width: 6),
+                        _buildMajorPill('Accounting', isArabic ? 'محاسبة' : 'Accounting', isArabic),
+                        const SizedBox(width: 6),
+                        _buildMajorPill('Finance', isArabic ? 'تمويل واستثمار' : 'Finance and Investment', isArabic),
+                        const SizedBox(width: 6),
+                        _buildMajorPill('Supply Chain Management', isArabic ? 'سلاسل إمداد' : 'Supply Chain', isArabic),
+                        const SizedBox(width: 6),
                         _buildMajorPill('MIS', 'MIS / BIS', isArabic),
-                        const SizedBox(width: 6),
-                        _buildMajorPill(
-                          'E-Commerce',
-                          isArabic ? 'تجارة إلكترونية' : 'E-Commerce',
-                          isArabic,
-                        ),
-                        const SizedBox(width: 6),
-                        _buildMajorPill(
-                          'Management',
-                          isArabic ? 'إدارة أعمال' : 'Management',
-                          isArabic,
-                        ),
-                        const SizedBox(width: 6),
-                        _buildMajorPill(
-                          'Marketing',
-                          isArabic ? 'تسويق' : 'Marketing',
-                          isArabic,
-                        ),
-                        const SizedBox(width: 6),
-                        _buildMajorPill(
-                          'Accounting',
-                          isArabic ? 'محاسبة' : 'Accounting',
-                          isArabic,
-                        ),
-                        const SizedBox(width: 6),
-                        _buildMajorPill(
-                          'Finance',
-                          isArabic ? 'تمويل واستثمار' : 'Finance',
-                          isArabic,
-                        ),
                       ],
                     ),
                   ),
@@ -1971,10 +1907,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
   }
 
   Widget _buildMajorPill(String majorCode, String label, bool isArabic) {
-    final isSelected = _selectedMajor == majorCode;
+    final isSelected = _selectedMinor == majorCode;
     return GestureDetector(
       onTap: () {
-        setState(() => _selectedMajor = majorCode);
+        setState(() => _selectedMinor = majorCode);
         _savePersonalInfo();
       },
       child: AnimatedContainer(

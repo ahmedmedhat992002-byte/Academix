@@ -4,42 +4,44 @@ import '../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 class DegreePlan {
   DegreePlan(this.profile) {
-    if (EeluCoursesCatalog.isNewRegulationMajor(profile.majorDepartment)) {
-      for (final course in EeluCoursesCatalog.planCourses(
-        major: profile.majorDepartment,
-        minor: profile.minorDepartment,
-        includeAllManagementMinors: true,
-      )) {
-        courses[course.code] = course;
-      }
-      return;
+    // Management is the main specialisation; Accounting/Marketing/
+    // Finance/Supply Chain/MIS are sub-specialisations within it.
+    for (final course in EeluCoursesCatalog.planCourses(
+      major: EeluCoursesCatalog.mainSpecialization,
+      minor: subSpecialization,
+      includeAllManagementMinors: true,
+    )) {
+      courses[course.code] = course;
     }
-    for (final course in EeluCoursesCatalog.allCourses) {
-      final old = courses[course.code];
-      if (old == null || priority(course) > priority(old)) {
-        courses[course.code] = course;
+    // Sub-specialisations without a PDF plan (Marketing, Supply Chain)
+    // keep existing catalog courses as the minor pool; none invented.
+    if (!EeluCoursesCatalog.managementMinorSemesterCodes.containsKey(
+          subSpecialization,
+        ) &&
+        subSpecialization != 'Accounting') {
+      for (final course in EeluCoursesCatalog.allCourses) {
+        if (course.department == subSpecialization) {
+          courses[course.code] = course;
+        }
       }
     }
   }
+
+  String get subSpecialization =>
+      EeluCoursesCatalog.normalizeSubSpecialization(
+        profile.majorDepartment,
+        profile.minorDepartment,
+      );
+
   final AcademicProfileState profile;
   final courses = <String, AcademicCourse>{};
 
-  /// Category targets. Accounting/Management use the new-regulation
-  /// Detailed Study Plan and sum to exactly 130 credits:
-  /// general (HU) 14 + shared faculty 53 + major 63 (Accounting), or
-  /// general 14 + shared faculty 53 + major/project 48 + minor 15
-  /// (Management). Ahmed confirmed every major graduates at 130 credits.
-  /// For majors whose new-regulation course plan is not in the supplied
-  /// PDF, no courses are invented: the legacy category targets are
-  /// reduced by 14 credits in elective/free categories only
-  /// (general electives 10→4, faculty electives 6→3, major electives
-  /// 12→9, free electives 6→4), preserving all core targets until the
-  /// official plan for each major is supplied.
-  List<int> get targets => switch (profile.majorDepartment) {
-    'Accounting' => const [14, 0, 53, 0, 63, 0, 0, 0, 0],
-    'Management' => const [14, 0, 53, 0, 48, 0, 15, 0, 0],
-    _ => const [15, 4, 56, 3, 24, 9, 9, 6, 4],
-  };
+  /// Targets sum to 130 for every sub-specialisation within
+  /// Management: Accounting uses its PDF plan (14+53+63); the others
+  /// use the Management structure (14+53+48+15).
+  List<int> get targets => subSpecialization == 'Accounting'
+      ? const [14, 0, 53, 0, 63, 0, 0, 0, 0]
+      : const [14, 0, 53, 0, 48, 0, 15, 0, 0];
   static const minorCore = {
     'BIS': {'BIS303', 'BIS304', 'BIS305', 'BIS401', 'BIS405'},
     'MIS': {'BIS303', 'BIS304', 'BIS305', 'BIS401', 'BIS405'},
@@ -73,46 +75,23 @@ class DegreePlan {
       .toSet();
 
   int? group(AcademicCourse c) {
-    if (EeluCoursesCatalog.isNewRegulationMajor(profile.majorDepartment)) {
-      final sharedCodes = EeluCoursesCatalog.sharedSemesterCodes
-          .expand((term) => term)
-          .toSet();
-      if (sharedCodes.contains(c.code)) {
-        return c.code.startsWith('HU') ? 0 : 2;
-      }
-      if (profile.majorDepartment == 'Management') {
-        final minorCodes = EeluCoursesCatalog
-            .managementMinorSemesterCodes
-            .values
-            .expand((terms) => terms)
-            .expand((term) => term)
-            .toSet();
-        if (minorCodes.contains(c.code)) return 6;
-      }
-      return 4;
+    final sharedCodes = EeluCoursesCatalog.sharedSemesterCodes
+        .expand((term) => term)
+        .toSet();
+    if (sharedCodes.contains(c.code)) {
+      return c.code.startsWith('HU') ? 0 : 2;
     }
-    const shared = {
-      'BIS': {'ECM301', 'MKT402', 'ACC304'},
-      'Finance': {'ECM301', 'MGT405'},
-      'Marketing': {'MKT307', 'MKT301', 'MKT402', 'MGT404'},
-      'Accounting': {'MGT405'},
-    };
-    if (c.code == 'PRJ401' || c.code == 'PRJ402') return null;
-    if (minorCore[profile.minorDepartment]?.contains(c.code) == true &&
-        c.department != profile.majorDepartment) {
+    if (subSpecialization == 'Accounting') return 4;
+    final minorCodes =
+        EeluCoursesCatalog.managementMinorSemesterCodes[subSpecialization]
+            ?.expand((term) => term)
+            .toSet();
+    if (minorCodes?.contains(c.code) ?? false) return 6;
+    if (c.department == subSpecialization &&
+        c.department != EeluCoursesCatalog.mainSpecialization) {
       return 6;
     }
-    if ((shared[profile.majorDepartment]?.contains(c.code) ?? false) &&
-        c.department != profile.majorDepartment) {
-      return 5;
-    }
-    if (c.category == 'General') return c.isMandatory ? 0 : 1;
-    if (c.category == 'College') return c.isMandatory ? 2 : 3;
-    if (c.department == profile.majorDepartment) return c.isMandatory ? 4 : 5;
-    if (c.department == profile.minorDepartment) {
-      return (minorCore[c.department]?.contains(c.code) ?? false) ? 6 : 7;
-    }
-    return 8;
+    return 4;
   }
 
   List<int> earned(Set<String> completed) {

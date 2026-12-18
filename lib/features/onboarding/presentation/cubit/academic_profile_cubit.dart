@@ -18,9 +18,9 @@ class AcademicProfileState extends Equatable {
   final String academicAdvisor;
   final String degreeProgram;
   final String
-  majorDepartment; // 'Management', 'E-Commerce', 'Finance', 'MIS', 'Marketing', 'Accounting'
+  majorDepartment; // Always 'Management' (main specialisation)
   final String
-  minorDepartment; // 'Management', 'E-Commerce', 'Finance', 'MIS', 'Marketing', 'Accounting'
+  minorDepartment; // Sub-specialisation within Management
   final Map<String, String> passedCoursesWithGrades; // courseCode -> grade
   final Set<String> currentTermCourseCodes;
   final bool isGraduating;
@@ -34,8 +34,8 @@ class AcademicProfileState extends Equatable {
     this.currentSemesterNumber = 1,
     this.academicAdvisor = '',
     this.degreeProgram = 'B.Sc. BIS (Business Information Systems)',
-    this.majorDepartment = 'MIS',
-    this.minorDepartment = 'Management',
+    this.majorDepartment = 'Management',
+    this.minorDepartment = 'MIS',
     this.passedCoursesWithGrades = const {},
     this.currentTermCourseCodes = const {},
     this.isGraduating = false,
@@ -261,8 +261,11 @@ class AcademicProfileState extends Equatable {
           currentSemesterNumber ?? this.currentSemesterNumber,
       academicAdvisor: academicAdvisor ?? this.academicAdvisor,
       degreeProgram: degreeProgram ?? this.degreeProgram,
-      majorDepartment: majorDepartment ?? this.majorDepartment,
-      minorDepartment: minorDepartment ?? this.minorDepartment,
+      majorDepartment: EeluCoursesCatalog.mainSpecialization,
+      minorDepartment: EeluCoursesCatalog.normalizeSubSpecialization(
+        majorDepartment ?? this.majorDepartment,
+        minorDepartment ?? this.minorDepartment,
+      ),
       passedCoursesWithGrades:
           passedCoursesWithGrades ?? this.passedCoursesWithGrades,
       currentTermCourseCodes:
@@ -301,8 +304,13 @@ class AcademicProfileState extends Equatable {
       degreeProgram:
           json['degreeProgram'] as String? ??
           'B.Sc. BIS (Business Information Systems)',
-      majorDepartment: json['majorDepartment'] as String? ?? 'MIS',
-      minorDepartment: json['minorDepartment'] as String? ?? 'Management',
+      // Migration: Management is the main specialisation; a legacy
+      // major value becomes the sub-specialisation within it.
+      majorDepartment: EeluCoursesCatalog.mainSpecialization,
+      minorDepartment: EeluCoursesCatalog.normalizeSubSpecialization(
+        json['majorDepartment'] as String?,
+        json['minorDepartment'] as String?,
+      ),
       passedCoursesWithGrades:
           (json['passedCoursesWithGrades'] as Map<String, dynamic>?)?.map(
             (k, v) => MapEntry(k, v.toString()),

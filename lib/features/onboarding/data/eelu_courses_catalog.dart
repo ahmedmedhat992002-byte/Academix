@@ -1,4 +1,3 @@
-import '../../../core/admin/admin_overrides_service.dart';
 import 'models/academic_course.dart';
 
 /// Complete, authentic course catalog for the Faculty of Business Studies
@@ -1890,6 +1889,32 @@ class EeluCoursesCatalog {
     ],
   };
 
+  /// Faculty structure: Management is the main specialisation; the
+  /// following are sub-specialisations chosen within it (EELU faculty
+  /// page), not independent majors. 'MIS' is the legacy profile value
+  /// for MIS/BIS and 'Finance' for Finance and Investment.
+  static const String mainSpecialization = 'Management';
+  static const List<String> subSpecializations = [
+    'Marketing',
+    'Accounting',
+    'Finance',
+    'Supply Chain Management',
+    'MIS',
+  ];
+
+  static String normalizeSubSpecialization(String? major, String? minor) {
+    String? canonical(String? value) => switch (value?.trim()) {
+      'BIS' || 'MIS' => 'MIS',
+      'Finance' || 'Finance and Investment' => 'Finance',
+      'Supply Chain' || 'Supply Chain Management' =>
+        'Supply Chain Management',
+      'Marketing' => 'Marketing',
+      'Accounting' => 'Accounting',
+      _ => null,
+    };
+    return canonical(minor) ?? canonical(major) ?? 'MIS';
+  }
+
   static bool isNewRegulationMajor(String major) =>
       major == 'Accounting' || major == 'Management';
 
@@ -1901,7 +1926,11 @@ class EeluCoursesCatalog {
   }) {
     final index = (year - 1) * 2 + (semester - 1);
     if (index < 0 || index >= 8) return const [];
-    if (major == 'Accounting') return accountingSemesterCodes[index];
+    if (major == 'Accounting' ||
+        (major == 'Management' &&
+            normalizeSubSpecialization(major, minor) == 'Accounting')) {
+      return accountingSemesterCodes[index];
+    }
     if (major != 'Management') return const [];
     final core = managementSemesterCodes[index];
     if (index < 6) return core;
@@ -1911,14 +1940,6 @@ class EeluCoursesCatalog {
     // PDF order: major courses, Minor Courses 1-3 / 4-5, graduation project.
     return [...core.take(core.length - 1), ...minorCodes, core.last];
   }
-
-  /// Bundled catalog with Admin edits applied (edited/added/deleted).
-  static List<AcademicCourse> get effectiveCourses => [
-        for (final course in allCourses)
-          if (AdminOverridesService.applyCourseOverride(course) != null)
-            AdminOverridesService.applyCourseOverride(course)!,
-        ...AdminOverridesService.addedCourses,
-      ];
 
   static AcademicCourse? courseByCode(String code, {String? major}) {
     AcademicCourse? fallback;
@@ -1930,13 +1951,7 @@ class EeluCoursesCatalog {
         fallback = course;
       }
     }
-    if (fallback != null) {
-      return AdminOverridesService.applyCourseOverride(fallback);
-    }
-    for (final added in AdminOverridesService.addedCourses) {
-      if (added.code == code) return added;
-    }
-    return null;
+    return fallback;
   }
 
   /// Ordered, de-duplicated courses in a new-regulation major plan.
@@ -1962,7 +1977,7 @@ class EeluCoursesCatalog {
     }
     if (major == 'Management' &&
         includeAllManagementMinors &&
-        !managementMinorSemesterCodes.containsKey(minor)) {
+        (minor == null || minor == 'Management')) {
       for (final key in ['BIS', 'Finance']) {
         for (final term in managementMinorSemesterCodes[key]!) {
           codes.addAll(term);
@@ -1991,15 +2006,6 @@ class EeluCoursesCatalog {
     required String major,
     String? minor,
   }) {
-    final adminCodes =
-        AdminOverridesService.planOverrideCodes(major, year, semester);
-    if (adminCodes != null) {
-      return [
-        for (final code in adminCodes)
-          if (courseByCode(code, major: major) != null)
-            courseByCode(code, major: major)!,
-      ];
-    }
     if (isNewRegulationMajor(major)) {
       return [
         for (final code in semesterCodes(

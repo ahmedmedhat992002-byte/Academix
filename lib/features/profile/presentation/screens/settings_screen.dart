@@ -12,6 +12,7 @@ import '../../../about/presentation/widgets/eelu_bylaws_bottom_sheet.dart';
 import '../../../academic_copilot/presentation/widgets/auto_portfolio_cv_modal.dart';
 import '../widgets/official_transcript_viewer_modal.dart';
 import '../../../auth/data/auth_service.dart';
+import '../../../onboarding/data/eelu_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -323,14 +324,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showDepartmentAdvisorModal(BuildContext context, AcademicProfileState profileState, bool isArabic) {
-    String selectedMajor = profileState.majorDepartment;
-    String selectedMinor = profileState.minorDepartment;
+    String selectedMajor = 'Management';
+    String selectedMinor = EeluCoursesCatalog.normalizeSubSpecialization(profileState.majorDepartment, profileState.minorDepartment);
     String selectedAdvisor = profileState.academicAdvisor.isNotEmpty
         ? profileState.academicAdvisor
         : (isArabic ? 'د. أحمد الصاوي' : 'Dr. Ahmed Sawy');
 
-    final majors = ['MIS', 'E-Commerce', 'Management', 'Accounting', 'Finance', 'Marketing'];
-    final minors = ['Management', 'Marketing', 'Accounting', 'Finance', 'E-Commerce', 'MIS'];
+    final majors = ['Management'];
+    final minors = ['Marketing', 'Accounting', 'Finance', 'Supply Chain Management', 'MIS'];
     final advisors = [
       isArabic ? 'د. أحمد الصاوي' : 'Dr. Ahmed Sawy',
       isArabic ? 'د. رانيا الشافعي' : 'Dr. Rania El-Shafie',

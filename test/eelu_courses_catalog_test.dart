@@ -54,9 +54,9 @@ void main() {
       ]);
     });
 
-    test('DegreePlan category targets sum to 130 for both majors', () {
+    test('DegreePlan targets sum to 130 within Management', () {
       final accounting = DegreePlan(
-        const AcademicProfileState(majorDepartment: 'Accounting'),
+        const AcademicProfileState(minorDepartment: 'Accounting'),
       );
       final management = DegreePlan(
         const AcademicProfileState(
@@ -82,29 +82,42 @@ void main() {
       );
     });
 
-    test('every major has a 130-credit DegreePlan target', () {
-      for (final major in [
-        'MIS',
-        'E-Commerce',
-        'Management',
+    test('every sub-specialisation within Management targets 130', () {
+      expect(EeluCoursesCatalog.mainSpecialization, 'Management');
+      expect(EeluCoursesCatalog.subSpecializations, [
         'Marketing',
         'Accounting',
         'Finance',
-      ]) {
-        final plan = DegreePlan(
-          AcademicProfileState(
-            majorDepartment: major,
-            minorDepartment: major == 'Management' ? 'Finance' : 'Management',
-          ),
-        );
-        expect(plan.targets.fold<int>(0, (a, b) => a + b), 130, reason: major);
-        expect(plan.remaining(const {}), 130, reason: major);
+        'Supply Chain Management',
+        'MIS',
+      ]);
+      for (final sub in EeluCoursesCatalog.subSpecializations) {
+        final plan = DegreePlan(AcademicProfileState(minorDepartment: sub));
+        expect(plan.subSpecialization, sub);
+        expect(plan.targets.fold<int>(0, (a, b) => a + b), 130, reason: sub);
+        expect(plan.remaining(const {}), 130, reason: sub);
       }
+    });
+
+    test('legacy major values migrate to sub-specialisation', () {
+      final migrated = AcademicProfileState.fromJson({
+        'majorDepartment': 'Marketing',
+        'minorDepartment': 'Management',
+      });
+      expect(migrated.majorDepartment, 'Management');
+      expect(migrated.minorDepartment, 'Marketing');
+      expect(
+        EeluCoursesCatalog.planCreditHours(
+          major: 'Management',
+          minor: 'Accounting',
+        ),
+        130,
+      );
     });
 
     test('graduation project requires 85 earned credits', () {
       final plan = DegreePlan(
-        const AcademicProfileState(majorDepartment: 'Accounting'),
+        const AcademicProfileState(minorDepartment: 'Accounting'),
       );
       final project = plan.courses['PC401']!;
       expect(project.credits, 1);
