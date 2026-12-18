@@ -82,6 +82,26 @@ void main() {
       );
     });
 
+    test('every major has a 130-credit DegreePlan target', () {
+      for (final major in [
+        'MIS',
+        'E-Commerce',
+        'Management',
+        'Marketing',
+        'Accounting',
+        'Finance',
+      ]) {
+        final plan = DegreePlan(
+          AcademicProfileState(
+            majorDepartment: major,
+            minorDepartment: major == 'Management' ? 'Finance' : 'Management',
+          ),
+        );
+        expect(plan.targets.fold<int>(0, (a, b) => a + b), 130, reason: major);
+        expect(plan.remaining(const {}), 130, reason: major);
+      }
+    });
+
     test('graduation project requires 85 earned credits', () {
       final plan = DegreePlan(
         const AcademicProfileState(majorDepartment: 'Accounting'),

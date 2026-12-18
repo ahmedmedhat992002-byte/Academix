@@ -3,7 +3,7 @@ import 'models/academic_course.dart';
 /// Complete, authentic course catalog for the Faculty of Business Studies
 /// and Administration at The Egyptian E-Learning University (EELU).
 /// Accounting and Management follow the new-regulation Detailed Study Plan
-/// (130 credit hours each); other departments retain their legacy tables.
+/// (130 credit hours each); other departments retain their legacy course tables, while their graduation target is also 130 credits.
 /// Legacy tables:
 /// 1. General Requirements (المتطلبات العامة)
 /// 2. Faculty Core Compulsory & Elective Requirements (متطلبات الكلية)

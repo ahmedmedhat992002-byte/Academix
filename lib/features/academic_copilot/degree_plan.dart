@@ -28,12 +28,17 @@ class DegreePlan {
   /// Detailed Study Plan and sum to exactly 130 credits:
   /// general (HU) 14 + shared faculty 53 + major 63 (Accounting), or
   /// general 14 + shared faculty 53 + major/project 48 + minor 15
-  /// (Management). Other majors retain the legacy 144-credit targets
-  /// until their own new-regulation plans are supplied.
+  /// (Management). Ahmed confirmed every major graduates at 130 credits.
+  /// For majors whose new-regulation course plan is not in the supplied
+  /// PDF, no courses are invented: the legacy category targets are
+  /// reduced by 14 credits in elective/free categories only
+  /// (general electives 10→4, faculty electives 6→3, major electives
+  /// 12→9, free electives 6→4), preserving all core targets until the
+  /// official plan for each major is supplied.
   List<int> get targets => switch (profile.majorDepartment) {
     'Accounting' => const [14, 0, 53, 0, 63, 0, 0, 0, 0],
     'Management' => const [14, 0, 53, 0, 48, 0, 15, 0, 0],
-    _ => const [15, 10, 56, 6, 24, 12, 9, 6, 6],
+    _ => const [15, 4, 56, 3, 24, 9, 9, 6, 4],
   };
   static const minorCore = {
     'BIS': {'BIS303', 'BIS304', 'BIS305', 'BIS401', 'BIS405'},
@@ -128,7 +133,11 @@ class DegreePlan {
         totals[i] = (totals[i] + c.credits).clamp(0, targets[i]);
       }
     }
-    totals[1] = (science.clamp(0, 6) + humanities.clamp(0, 6)).clamp(0, 10);
+    final generalElectiveCap = targets[1];
+    totals[1] =
+        (science.clamp(0, (generalElectiveCap / 2).ceil()) +
+                humanities.clamp(0, (generalElectiveCap / 2).ceil()))
+            .clamp(0, generalElectiveCap);
     return totals;
   }
 

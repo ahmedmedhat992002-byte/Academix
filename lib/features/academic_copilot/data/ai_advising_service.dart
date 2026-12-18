@@ -1,3 +1,4 @@
+import '../../../core/registration/registration_policy.dart';
 import '../../onboarding/data/eelu_courses_catalog.dart';
 import '../../onboarding/data/models/academic_course.dart';
 import '../../onboarding/presentation/cubit/academic_profile_cubit.dart';
@@ -131,7 +132,7 @@ class AiAdvisingService {
         q.contains('متطلبات') ||
         q.contains('باقيلي كام') ||
         q.contains('كم ساعة باقي')) {
-      const requiredTotalCredits = 132;
+      const requiredTotalCredits = RegistrationPolicy.graduationCreditHours;
       final remaining = (requiredTotalCredits - totalCredits).clamp(0, requiredTotalCredits);
       final estimatedTerms = (remaining / 15).ceil();
 

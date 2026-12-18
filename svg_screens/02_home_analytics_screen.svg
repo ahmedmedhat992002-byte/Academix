@@ -118,7 +118,7 @@
     <rect x="323" y="150" width="38" height="18" rx="9" fill="#DBEAFE" />
     <text x="342" y="163" text-anchor="middle" class="font-heading" font-size="9.5" font-weight="700" fill="#1E3A8A">72.7%</text>
     <text x="214" y="196" class="font-heading" font-size="28" font-weight="800" fill="#0F172A">96</text>
-    <text x="252" y="196" class="font-body" font-size="13" font-weight="600" fill="#94A3B8">/ 132</text>
+    <text x="252" y="196" class="font-body" font-size="13" font-weight="600" fill="#94A3B8">/ 130</text>
     <rect x="214" y="206" width="143" height="6" rx="3" fill="#F1F5F9" />
     <rect x="214" y="206" width="104" height="6" rx="3" fill="#0D9488" />
     <text x="214" y="233" class="font-body" font-size="10.5" font-weight="500" fill="#64748B">36 credits to graduate</text>

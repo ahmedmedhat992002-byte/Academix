@@ -386,7 +386,7 @@ class AcademicAnalyticsDashboardScreen extends StatelessWidget {
                   child: _buildMetricCard(
                     title: 'Completed Credits',
                     val: '96',
-                    sub: '/ 132 Credits',
+                    sub: '/ 130 Credits',
                     progress: 0.72,
                     color: AparTheme.accentTeal,
                   ),
