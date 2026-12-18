@@ -1734,13 +1734,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 children: [
                   _buildPasscodePill(
                     'Advisor (المرشد):',
-                    'EELU-ADV-2026',
+                    '445566',
                     const Color(0xFF2563EB),
                   ),
                   const SizedBox(width: 10),
                   _buildPasscodePill(
                     'Admin (الأدمن):',
-                    'EELU-ADM-2026',
+                    '112233',
                     AppColors.destructiveRed,
                   ),
                 ],

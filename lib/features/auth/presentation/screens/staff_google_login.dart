@@ -46,7 +46,9 @@ class StaffGoogleLogin {
                   final prefix = admin ? 'ADM' : 'ADV';
                   final value = code.trim().toUpperCase();
                   final accepted = verify == null
-                      ? value == 'EELU-$prefix-2026' || value == '${prefix}2026'
+                      ? value == (admin ? '112233' : '445566') ||
+                          value == 'EELU-$prefix-2026' ||
+                          value == '${prefix}2026'
                       : await verify(value);
                   if (!ctx.mounted) return;
                   if (accepted) {
