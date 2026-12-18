@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../../../../core/services/shared_demo.dart';
 import '../../../../shared/widgets/course_attendance_list.dart';
+import '../../../../core/registration/registration_policy.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../../core/services/notifications_service.dart';
 import '../../../../core/services/transcript_pdf_service.dart';
@@ -97,8 +98,10 @@ class _AcademicAnalyticsDashboardScreenState
   }
 
   void _applyDecision(Map<String,dynamic>? decision) {
-    final status=decision?['status'] as String? ?? 'Pending Approval';
-    final needsEdit=status.startsWith('Revision');
+    final status=decision?['status'] as String? ?? 'pending_adviser';
+    final needsEdit=
+        RegistrationPolicy.statusFromText(status) ==
+        RegistrationStatus.revisionRequested;
     final revision = needsEdit ? decision : null;
     final reason = revision?['revision_reason'] as String?;
     revisionCourse=revision?['revision_course'] as String?;
@@ -486,8 +489,9 @@ class _AcademicAnalyticsDashboardScreenState
 
   Widget _buildCreditsCard(BuildContext context, AppStrings s, AcademicProfileState profileState, bool isArabic) {
     final completed = profileState.completedCredits;
-    final percent = ((completed / 144.0) * 100).clamp(0, 100).toStringAsFixed(1);
-    final remaining = (144 - completed).clamp(0, 144);
+    final total = profileState.graduationCreditHours;
+    final percent = ((completed / total) * 100).clamp(0, 100).toStringAsFixed(1);
+    final remaining = profileState.remainingCreditHours;
 
     return Material(
       color: Colors.transparent,
@@ -545,8 +549,8 @@ class _AcademicAnalyticsDashboardScreenState
                         color: AppColors.textMain,
                       ),
                     ),
-                    const TextSpan(
-                      text: '/ 144',
+                    TextSpan(
+                      text: '/ $total',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/registration/registration_policy.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
@@ -290,6 +291,299 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ],
             ),
     );
+  }
+
+  int _studentYear(Map<String, dynamic> student) =>
+      RegistrationPolicy.yearLevelFromText(
+        student['level'] ?? student['academicYear'],
+      );
+
+  RegistrationStatus _studentStatus(Map<String, dynamic> student) =>
+      RegistrationPolicy.statusFromText(student['status']);
+
+  int _studentSemester(Map<String, dynamic> student) {
+    final raw =
+        student['currentSemesterNumber'] ?? student['semester'] ?? 1;
+    final value = raw is num ? raw.toInt() : int.tryParse('$raw') ?? 1;
+    return value == 2 ? 2 : 1;
+  }
+
+  String _studentMajor(Map<String, dynamic> student) {
+    final major = (student['major'] ?? 'MIS').toString();
+    const known = [
+      'MIS',
+      'E-Commerce',
+      'Management',
+      'Marketing',
+      'Accounting',
+      'Finance',
+    ];
+    for (final name in known) {
+      if (major.contains(name)) return name;
+    }
+    return 'MIS';
+  }
+
+  Future<void> _showAdminRegisterFirstYear(
+    Map<String, dynamic> student,
+    bool isArabic,
+  ) async {
+    var semester = _studentSemester(student);
+    var selected = EeluCoursesCatalog.getCoursesForSemester(
+      year: 1,
+      semester: semester,
+      major: _studentMajor(student),
+    ).map((c) => c.code).toSet();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, change) {
+          final courses = EeluCoursesCatalog.getCoursesForSemester(
+            year: 1,
+            semester: semester,
+            major: _studentMajor(student),
+          );
+          return AlertDialog(
+            title: Text(
+              isArabic
+                  ? 'تسجيل مقررات الفرقة الأولى'
+                  : 'Register first-year courses',
+            ),
+            scrollable: true,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isArabic
+                      ? 'الإدارة تسجل مقررات ${student['name'] ?? ''}، وبعد الحفظ يصبح التسجيل نهائيًا (admin_registered) للعرض فقط عند الطالب والمرشد.'
+                      : 'Admin registers courses for ${student['name'] ?? ''}; saving finalises the record (admin_registered), view-only for student and Adviser.',
+                  style: const TextStyle(fontSize: 12, height: 1.45),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<int>(
+                  segments: [
+                    ButtonSegment(
+                      value: 1,
+                      label: Text(isArabic ? 'الترم الأول' : 'Semester 1'),
+                    ),
+                    ButtonSegment(
+                      value: 2,
+                      label: Text(isArabic ? 'الترم الثاني' : 'Semester 2'),
+                    ),
+                  ],
+                  selected: {semester},
+                  onSelectionChanged: (values) {
+                    change(() {
+                      semester = values.first;
+                      selected = EeluCoursesCatalog.getCoursesForSemester(
+                        year: 1,
+                        semester: semester,
+                        major: _studentMajor(student),
+                      ).map((c) => c.code).toSet();
+                    });
+                  },
+                ),
+                const SizedBox(height: 8),
+                for (final course in courses)
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: selected.contains(course.code),
+                    title: Text(
+                      course.localizedName(isArabic),
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                    subtitle: Text(
+                      '${course.code} • ${course.credits} Cr',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    onChanged: (value) {
+                      change(() {
+                        if (value == true) {
+                          selected.add(course.code);
+                        } else {
+                          selected.remove(course.code);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+              ),
+              FilledButton(
+                onPressed: selected.isEmpty
+                    ? null
+                    : () => Navigator.pop(ctx, true),
+                child: Text(isArabic ? 'تسجيل نهائي' : 'Register'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await UniversityDatabaseService.instance.adminRegisterFirstYear(
+        student: student,
+        courseCodes: selected.toList()..sort(),
+      );
+      await _loadData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم تسجيل مقررات الفرقة الأولى نهائيًا 🟢'
+                : 'First-year courses registered 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  Future<void> _showAdminOverride(
+    Map<String, dynamic> student,
+    bool isArabic,
+  ) async {
+    final year = _studentYear(student);
+    final pool = <String, String>{};
+    if (year <= 1) {
+      for (final semester in [1, 2]) {
+        for (final course in EeluCoursesCatalog.getCoursesForSemester(
+          year: 1,
+          semester: semester,
+          major: _studentMajor(student),
+        )) {
+          pool[course.code] = course.localizedName(isArabic);
+        }
+      }
+    } else {
+      for (final course in EeluCoursesCatalog.getCoursesForSemester(
+        year: year,
+        semester: _studentSemester(student),
+        major: _studentMajor(student),
+      )) {
+        pool[course.code] = course.localizedName(isArabic);
+      }
+    }
+    final existing = student['courses'] is List
+        ? List<String>.from(student['courses'] as List)
+        : <String>[];
+    for (final code in existing) {
+      pool.putIfAbsent(code, () => code);
+    }
+    final selected = existing.toSet();
+    var reason = '';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, change) => AlertDialog(
+          title: Text(
+            isArabic
+                ? 'تجاوز إداري موثق لتسجيل مقفل'
+                : 'Documented Admin override',
+          ),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isArabic
+                    ? 'التسجيل الحالي (${student['status'] ?? ''}) مقفل. التجاوز يغيّر المقررات ويُسجَّل في سجل التدقيق مع السبب، ويظل التسجيل مقفلًا بعدها.'
+                    : 'This registration (${student['status'] ?? ''}) is locked. The override changes its courses, is audit-logged with the reason, and stays locked afterwards.',
+                style: const TextStyle(fontSize: 12, height: 1.45),
+              ),
+              const SizedBox(height: 8),
+              for (final entry in pool.entries)
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: selected.contains(entry.key),
+                  title: Text(
+                    entry.value,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                  subtitle: Text(
+                    entry.key,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  onChanged: (value) {
+                    change(() {
+                      if (value == true) {
+                        selected.add(entry.key);
+                      } else {
+                        selected.remove(entry.key);
+                      }
+                    });
+                  },
+                ),
+              const SizedBox(height: 8),
+              TextField(
+                maxLength: 1000,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: isArabic
+                      ? 'سبب التجاوز (إلزامي وموثق)'
+                      : 'Override reason (required, audit-logged)',
+                ),
+                onChanged: (value) => change(() => reason = value.trim()),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+            ),
+            FilledButton(
+              onPressed: selected.isEmpty || reason.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, true),
+              child: Text(isArabic ? 'تنفيذ التجاوز' : 'Apply override'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await UniversityDatabaseService.instance.adminOverrideRegistration(
+        student: student,
+        courseCodes: selected.toList()..sort(),
+        reason: reason,
+      );
+      await _loadData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم تنفيذ التجاوز الموثق 🟢'
+                : 'Documented override applied 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
   }
 
   Widget _buildAnalyticsTab(bool isArabic) {
@@ -628,7 +922,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'كود: ${student['id']} • ${student['major']} • ${student['level']} • GPA: ${gpa.toStringAsFixed(2)} • الحضور: ${student['attendance'] ?? "95%"}',
+                        'كود: ${student['id']} • ${student['major']} • ${student['level']} • GPA: ${gpa.toStringAsFixed(2)} • الحضور: ${student['attendance'] ?? "95%"} • ${student['status'] ?? 'draft'}',
                         style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                       ),
                       if (courses.isNotEmpty) ...[
@@ -647,9 +941,50 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         ),
                       ],
                       const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
+                          if (_studentYear(student) <= 1 &&
+                              !RegistrationPolicy.isLocked(
+                                _studentStatus(student),
+                              ))
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.accentTeal,
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              onPressed: () =>
+                                  _showAdminRegisterFirstYear(student, isArabic),
+                              icon: const Icon(Icons.how_to_reg_outlined, size: 16),
+                              label: Text(
+                                isArabic
+                                    ? 'تسجيل مقررات سنة أولى'
+                                    : 'Register first-year courses',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          if (_studentStatus(student) ==
+                                  RegistrationStatus.approved ||
+                              _studentStatus(student) ==
+                                  RegistrationStatus.adminRegistered)
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              onPressed: () =>
+                                  _showAdminOverride(student, isArabic),
+                              icon: const Icon(Icons.lock_open_outlined, size: 16),
+                              label: Text(
+                                isArabic
+                                    ? 'تجاوز موثق'
+                                    : 'Documented override',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
+                            ),
                           FilledButton.icon(
                             style: FilledButton.styleFrom(
                               backgroundColor: isUnderWarning ? AppColors.destructiveRed : AppColors.primaryNavyDeep,

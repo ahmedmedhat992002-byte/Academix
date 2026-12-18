@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/supabase_config.dart';
 import '../models/timetable_slot.dart';
+import '../registration/registration_policy.dart';
 import '../../features/onboarding/data/eelu_courses_catalog.dart';
 import 'notifications_service.dart';
 import 'shared_demo.dart';
@@ -18,6 +19,223 @@ class UniversityDatabaseService {
   static const String _kTimetablePublishMetaKey = 'timetable_publish_meta_db';
   static const String _kAcademicCalendarDatesKey = 'academic_calendar_dates_db';
   static const String _kCourseSectionsKey = 'course_sections_status_db';
+  static const String _kRegistrationAuditKey = 'registration_audit_events_db';
+
+  /// Canonical registration status value (draft / pending_adviser /
+  /// revision_requested / approved / admin_registered). Legacy labels such
+  /// as 'Pending Approval' or 'Approved ✅' are normalised on read/write.
+  static String canonicalRegistrationStatus(Object? value) =>
+      RegistrationPolicy.statusValue(
+        RegistrationPolicy.statusFromText(value),
+      );
+
+  static RegistrationStatus _statusOf(Map<String, dynamic> student) =>
+      RegistrationPolicy.statusFromText(
+        student['status'] ?? student['registrationStatus'],
+      );
+
+  static int _yearOf(Map<String, dynamic> student) =>
+      RegistrationPolicy.yearLevelFromText(
+        student['level'] ?? student['academicYear'] ?? student['year'],
+      );
+
+  /// Status for a record that may predate canonical statuses: a year-2+
+  /// student with submitted courses is awaiting the Adviser; a first-year
+  /// (or courseless) record is still a draft until Admin registers it.
+  static String _derivedStatus(Map<String, dynamic> student) {
+    final raw = student['status'] ?? student['registrationStatus'];
+    if (raw != null && raw.toString().trim().isNotEmpty) {
+      return canonicalRegistrationStatus(raw);
+    }
+    final courses = student['courses'];
+    final hasCourses = courses is List && courses.isNotEmpty;
+    return _yearOf(student) >= 2 && hasCourses
+        ? RegistrationPolicy.statusValue(RegistrationStatus.pendingAdviser)
+        : RegistrationPolicy.statusValue(RegistrationStatus.draft);
+  }
+
+  Future<void> _appendRegistrationAudit(Map<String, dynamic> event) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kRegistrationAuditKey);
+      final events = raw == null || raw.isEmpty
+          ? <Map<String, dynamic>>[]
+          : (jsonDecode(raw) as List)
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .toList();
+      events.add({
+        ...event,
+        'occurred_at': DateTime.now().toIso8601String(),
+      });
+      await prefs.setString(_kRegistrationAuditKey, jsonEncode(events));
+    } catch (_) {}
+  }
+
+  /// Local audit trail for Admin registration actions (demo/local mode;
+  /// Supabase mode must mirror this server-side in the RPCs).
+  Future<List<Map<String, dynamic>>> getRegistrationAuditEvents() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kRegistrationAuditKey);
+      if (raw == null || raw.isEmpty) return [];
+      return (jsonDecode(raw) as List)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Apply an Admin registration change to the local student record, keep
+  /// a same-device saved profile in sync, and append an audit event.
+  Future<void> _applyAdminRegistrationLocally({
+    required Map<String, dynamic> student,
+    required List<String> courseCodes,
+    required RegistrationStatus newStatus,
+    required Map<String, dynamic> auditEvent,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final students = _getLocalStudents(prefs);
+    final id = student['id']?.toString();
+    final owner = student['owner']?.toString();
+    final index = students.indexWhere(
+      (s) =>
+          (id != null && s['id']?.toString() == id) ||
+          (owner != null && s['owner']?.toString() == owner),
+    );
+    final record = <String, dynamic>{
+      if (index >= 0) ...students[index] else ...student,
+      'courses': courseCodes,
+      'status': RegistrationPolicy.statusValue(newStatus),
+      'updatedAt': DateTime.now().toIso8601String(),
+    };
+    if (index >= 0) {
+      students[index] = record;
+    } else {
+      students.add(record);
+    }
+    await prefs.setString(_kStudentsKey, jsonEncode(students));
+
+    // Same-device demo: reflect the Admin registration in the saved
+    // student profile so the student sees it as locked/view-only.
+    try {
+      final saved = prefs.getString('saved_academic_profile');
+      if (saved != null) {
+        final profile = Map<String, dynamic>.from(jsonDecode(saved) as Map);
+        if (id != null && profile['studentId']?.toString() == id) {
+          profile['currentTermCourseCodes'] = courseCodes;
+          profile['registrationStatus'] = RegistrationPolicy.statusValue(
+            newStatus,
+          );
+          await prefs.setString(
+            'saved_academic_profile',
+            jsonEncode(profile),
+          );
+        }
+      }
+    } catch (_) {}
+
+    await _appendRegistrationAudit(auditEvent);
+  }
+
+  /// Admin registers a first-year student's term courses. The record
+  /// becomes admin_registered (final/view-only for student and Adviser).
+  Future<void> adminRegisterFirstYear({
+    required Map<String, dynamic> student,
+    required List<String> courseCodes,
+  }) async {
+    if (_yearOf(student) > 1) {
+      throw StateError(
+        'Admin first-year registration is only for first-year students.',
+      );
+    }
+    if (courseCodes.isEmpty) {
+      throw const FormatException('Select at least one course.');
+    }
+    final previous = _statusOf(student);
+    if (RegistrationPolicy.isLocked(previous)) {
+      throw StateError(
+        'Registration is locked; use the documented Admin override.',
+      );
+    }
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        await SupabaseConfig.client!.rpc(
+          'admin_register_first_year',
+          params: {
+            'student': student['owner'] ?? student['id'],
+            'courses': courseCodes,
+          },
+        );
+      } catch (_) {
+        // RPC not deployed yet: fall through to the local record + audit.
+      }
+    }
+    await _applyAdminRegistrationLocally(
+      student: student,
+      courseCodes: courseCodes,
+      newStatus: RegistrationStatus.adminRegistered,
+      auditEvent: {
+        'kind': 'admin_register_first_year',
+        'student_id': student['id'],
+        'owner': student['owner'],
+        'courses': courseCodes,
+        'previous_status': RegistrationPolicy.statusValue(previous),
+        'new_status': RegistrationPolicy.statusValue(
+          RegistrationStatus.adminRegistered,
+        ),
+      },
+    );
+  }
+
+  /// Documented Admin override of a locked (approved/admin-registered)
+  /// registration. A reason is required and recorded in the audit trail;
+  /// the record stays locked afterwards.
+  Future<void> adminOverrideRegistration({
+    required Map<String, dynamic> student,
+    required List<String> courseCodes,
+    required String reason,
+  }) async {
+    final previous = _statusOf(student);
+    RegistrationPolicy.validateAdminOverride(
+      status: previous,
+      reason: reason,
+    );
+    if (courseCodes.isEmpty) {
+      throw const FormatException('Select at least one course.');
+    }
+    final newStatus = _yearOf(student) <= 1
+        ? RegistrationStatus.adminRegistered
+        : RegistrationStatus.approved;
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        await SupabaseConfig.client!.rpc(
+          'admin_override_registration',
+          params: {
+            'student': student['owner'] ?? student['id'],
+            'courses': courseCodes,
+            'reason': reason.trim(),
+          },
+        );
+      } catch (_) {
+        // RPC not deployed yet: fall through to the local record + audit.
+      }
+    }
+    await _applyAdminRegistrationLocally(
+      student: student,
+      courseCodes: courseCodes,
+      newStatus: newStatus,
+      auditEvent: {
+        'kind': 'admin_override_registration',
+        'student_id': student['id'],
+        'owner': student['owner'],
+        'courses': courseCodes,
+        'reason': reason.trim(),
+        'previous_status': RegistrationPolicy.statusValue(previous),
+        'new_status': RegistrationPolicy.statusValue(newStatus),
+      },
+    );
+  }
 
   static final ValueNotifier<DateTime> timetableUpdateNotifier =
       ValueNotifier<DateTime>(DateTime.now());
@@ -136,7 +354,10 @@ class UniversityDatabaseService {
             return {
               ...row,
               'submission': latest[row['owner']],
-              'status': review?['status'] ?? 'Pending Approval',
+              'status': _derivedStatus({
+                ...row,
+                'status': review?['status'],
+              }),
               'revision_reason': review?['revision_reason'],
               'revision_course': review?['revision_course'],
               'replacement_course': review?['replacement_course'],
@@ -181,6 +402,9 @@ class UniversityDatabaseService {
             return !isFake;
           })
           .toList();
+      for (final student in clean) {
+        student['status'] = _derivedStatus(student);
+      }
       if (clean.length != list.length) {
         prefs.setString(_kStudentsKey, jsonEncode(clean));
       }
@@ -238,11 +462,14 @@ class UniversityDatabaseService {
         'level': level.isNotEmpty ? level : 'Freshman (Year 1)',
         'gpa': gpa,
         'courses': currentCourses,
-        'status':
-            approvalStatus ??
-            (existingIndex >= 0
-                ? (students[existingIndex]['status'] ?? 'Pending Approval')
-                : 'Pending Approval'),
+        'status': approvalStatus != null
+            ? canonicalRegistrationStatus(approvalStatus)
+            : existingIndex >= 0
+            ? _derivedStatus(students[existingIndex])
+            : _derivedStatus({
+                'level': level,
+                'courses': currentCourses,
+              }),
         'attendance':
             attendance ??
             (existingIndex >= 0
@@ -291,6 +518,14 @@ class UniversityDatabaseService {
     String? replacement,
     String reason,
   ) async {
+    // Adviser may only request a revision (never edit courses) for a
+    // year-2+ pending registration, and a reason is required.
+    RegistrationPolicy.validateAdviserDecision(
+      studentYear: _yearOf(student),
+      status: _statusOf(student),
+      approve: false,
+      revisionReason: reason,
+    );
     if (SharedDemo.enabled) {
       await SharedDemo.request('revise', {
         'course': course,
@@ -315,7 +550,7 @@ class UniversityDatabaseService {
     }
 
     final studentId = student['id']?.toString() ?? '';
-    await updateStudentApprovalStatus(studentId, 'Revision Requested ⚠️');
+    await _setStudentStatus(studentId, 'revision_requested');
     if (reason.isNotEmpty) {
       final guidance =
           'Revision requested for $course${replacement != null ? ' (suggested: $replacement)' : ''}: $reason';
@@ -323,8 +558,76 @@ class UniversityDatabaseService {
     }
   }
 
-  /// Update approval status of a student's term courses (e.g. 'Approved ✅', 'Revision Requested ⚠️')
+  Future<Map<String, dynamic>?> _lookupStudentForReview(String id) async {
+    if (SharedDemo.enabled) {
+      final students = await getAllStudents();
+      for (final student in students) {
+        if (student['id']?.toString() == id ||
+            student['owner']?.toString() == id) {
+          return student;
+        }
+      }
+      return null;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final student in _getLocalStudents(prefs)) {
+        if (student['id']?.toString() == id ||
+            student['owner']?.toString() == id) {
+          return student;
+        }
+      }
+    } catch (_) {}
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final client = SupabaseConfig.client!;
+        final row = await client
+            .from('student_records')
+            .select()
+            .eq('id', id)
+            .maybeSingle();
+        if (row == null) return null;
+        final review = await client
+            .from('student_reviews')
+            .select('status')
+            .eq('owner', row['owner'])
+            .maybeSingle();
+        return {...row, 'status': _derivedStatus({...row, 'status': review?['status']})};
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Adviser approval entry point. Only a year-2+ pending_adviser
+  /// registration can be approved; first-year records are Admin-finalised
+  /// and view-only for the Adviser. Revision requests must go through
+  /// [requestRevision] so a reason is always recorded.
   Future<void> updateStudentApprovalStatus(String id, String status) async {
+    final canonical = canonicalRegistrationStatus(status);
+    if (canonical ==
+        RegistrationPolicy.statusValue(
+          RegistrationStatus.revisionRequested,
+        )) {
+      throw const FormatException(
+        'Use requestRevision with a reason to request a revision.',
+      );
+    }
+    if (canonical ==
+        RegistrationPolicy.statusValue(RegistrationStatus.approved)) {
+      final student = await _lookupStudentForReview(id);
+      if (student == null) {
+        throw StateError('Student registration not found.');
+      }
+      RegistrationPolicy.validateAdviserDecision(
+        studentYear: _yearOf(student),
+        status: _statusOf(student),
+        approve: true,
+      );
+    }
+    await _setStudentStatus(id, canonical);
+  }
+
+  Future<void> _setStudentStatus(String id, String canonicalStatus) async {
     if (SharedDemo.enabled) {
       await SharedDemo.request('approve', {});
       return;
@@ -340,7 +643,7 @@ class UniversityDatabaseService {
         if (row != null && row['owner'] != null) {
           await client.from('student_reviews').upsert({
             'owner': row['owner'],
-            'status': status,
+            'status': canonicalStatus,
           }, defaultToNull: false);
           return;
         }
@@ -350,9 +653,11 @@ class UniversityDatabaseService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final students = _getLocalStudents(prefs);
-      final index = students.indexWhere((s) => s['id'] == id);
+      final index = students.indexWhere(
+        (s) => s['id']?.toString() == id || s['owner']?.toString() == id,
+      );
       if (index >= 0) {
-        students[index]['status'] = status;
+        students[index]['status'] = canonicalStatus;
         await prefs.setString(_kStudentsKey, jsonEncode(students));
       }
     } catch (_) {}
@@ -583,6 +888,7 @@ class UniversityDatabaseService {
             'cumulativeGpa': (s['gpa'] as num?)?.toDouble() ?? 0.0,
             'passedCoursesWithGrades': s['passedCoursesWithGrades'] ?? <String, String>{},
             'currentTermCourseCodes': s['courses'] ?? <String>[],
+            'registrationStatus': _derivedStatus(s),
           }
         };
       }
@@ -622,6 +928,7 @@ class UniversityDatabaseService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_kStudentsKey);
+      await prefs.remove(_kRegistrationAuditKey);
       await prefs.remove('saved_academic_profile');
       await prefs.remove('registered_students_emails');
       final keys = prefs

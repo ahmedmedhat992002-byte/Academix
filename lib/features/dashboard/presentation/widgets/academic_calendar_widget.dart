@@ -135,7 +135,8 @@ class _AcademicCalendarWidgetState extends State<AcademicCalendarWidget> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
+              Expanded(
+                child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),
@@ -150,7 +151,8 @@ class _AcademicCalendarWidgetState extends State<AcademicCalendarWidget> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
+                  Flexible(
+                    child: Text(
                     isArabic
                         ? 'التقويم الأكاديمي والعد التنازلي'
                         : 'Academic Calendar & Deadlines',
@@ -159,8 +161,10 @@ class _AcademicCalendarWidgetState extends State<AcademicCalendarWidget> {
                       fontWeight: FontWeight.bold,
                       color: AppColors.textMain,
                     ),
+                    ),
                   ),
                 ],
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

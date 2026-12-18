@@ -196,7 +196,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
                             Expanded(
                               child: _buildCvMetric(
                                 label: isArabic ? 'الساعات المجتازة' : 'Passed Credits',
-                                value: '$completedCredits / 144',
+                                value: '$completedCredits / ${profileState.graduationCreditHours}',
                               ),
                             ),
                             Container(width: 1, height: 32, color: Colors.white24),

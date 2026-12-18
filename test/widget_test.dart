@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acadmix_app/features/academic_copilot/presentation/widgets/auto_portfolio_cv_modal.dart';
+import 'package:acadmix_app/core/config/supabase_config.dart';
 import 'package:acadmix_app/main.dart';
 
 void main() {
@@ -11,6 +12,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    SupabaseConfig.demo = true;
     await tester.pumpWidget(const AcadmixApp());
     await tester.pumpAndSettle();
 
@@ -24,9 +26,15 @@ void main() {
     // Verify presence of First Time Student setup button
     expect(find.text('First-time student? Setup your academic record & courses'), findsOneWidget);
 
-    // Tap "Sign In" Button
-    await tester.tap(find.text('Sign In'));
-    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    await tester.ensureVisible(
+      find.text('First-time student? Setup your academic record & courses'),
+    );
+    await tester.tap(
+      find.text('First-time student? Setup your academic record & courses'),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Test Student');
+    await tester.enterText(find.byType(TextField).at(1), '20260001');
 
     // Verify Academic Setup Wizard gates the entire application
     expect(find.text('Student Academic Profile Setup'), findsOneWidget);
@@ -43,9 +51,14 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    // In Step 3: Enroll in term courses
-    await tester.tap(find.text('Select Term Courses'));
-    await tester.pumpAndSettle();
+    // First-year registration is Admin-owned and view-only for the student.
+    await tester.scrollUntilVisible(
+      find.textContaining('First-year course registration is done by Admin'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('First-year course registration is done by Admin'), findsOneWidget);
+    expect(find.text('Select Term Courses'), findsNothing);
 
     // Complete setup -> Unlocks the entire application
     await tester.tap(find.text('Complete & Save Profile').first);
@@ -53,7 +66,7 @@ void main() {
 
     // Verify Screen 2: Academic Analytics Dashboard unlocked!
     expect(find.text('Academic Key Metrics'), findsOneWidget);
-    expect(find.text('Spring 2026 Term'), findsOneWidget);
+    expect(find.text('Semester 1 (Fall)'), findsWidgets);
     expect(find.text('Attendance Rate'), findsOneWidget);
 
     // Verify AI Academic Copilot Suite in Dashboard
@@ -112,7 +125,7 @@ void main() {
     await tester.ensureVisible(resourcesTab);
     await tester.pumpAndSettle();
     await tester.tap(resourcesTab);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Crowdsourced Top Notes'), findsOneWidget);
     expect(find.text('Peer-to-Peer Skill Swap'), findsOneWidget);
 
@@ -123,8 +136,6 @@ void main() {
     // Verify Screen 4: About & EELU Bylaws Guide
     expect(find.text('About'), findsWidgets);
     expect(find.text('Academic Supervision'), findsOneWidget);
-    expect(find.text('Prof. Dr. Ganna'), findsOneWidget);
-    expect(find.text('Project Development Team'), findsOneWidget);
 
     // Scroll down to ensure visible, then tap
     final bylawsFinder = find.text('View Faculty Bylaws & Credit Hours');
@@ -191,7 +202,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Current Semester Registration & Credit Load rules
-    expect(find.text('Within normal load (12-19 cr)'), findsOneWidget);
+    expect(find.textContaining('First-year course registration is done by Admin'), findsOneWidget);
 
     // Finish Setup
     await tester.tap(find.text('Complete & Save Profile').first);

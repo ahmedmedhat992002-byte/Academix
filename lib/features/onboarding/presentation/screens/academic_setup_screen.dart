@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/registration/registration_policy.dart';
 import '../../data/eelu_courses_catalog.dart';
 import '../cubit/academic_profile_cubit.dart';
 
@@ -747,7 +748,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                             ),
                           ),
                           Text(
-                            '${state.completedCredits} / 144',
+                            '${state.completedCredits} / ${state.graduationCreditHours}',
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w900,
@@ -1214,6 +1215,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (!state.canSelfRegister) ...[
+            _buildRegistrationViewOnlyBanner(isArabic, state),
+            const SizedBox(height: 14),
+          ],
           Card(
             child: ListTile(
               leading: const Icon(Icons.account_tree_outlined),
@@ -1433,9 +1438,11 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     ),
                     Switch(
                       value: state.isGraduating,
-                      onChanged: context
-                          .read<AcademicProfileCubit>()
-                          .setGraduatingStatus,
+                      onChanged: state.canSelfRegister
+                          ? context
+                                .read<AcademicProfileCubit>()
+                                .setGraduatingStatus
+                          : null,
                     ),
                   ],
                 ),
@@ -1647,11 +1654,13 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          onChanged: (_) {
-                            context
-                                .read<AcademicProfileCubit>()
-                                .toggleCurrentTermCourse(course.code);
-                          },
+                          onChanged: state.canSelfRegister
+                              ? (_) {
+                                  context
+                                      .read<AcademicProfileCubit>()
+                                      .toggleCurrentTermCourse(course.code);
+                                }
+                              : null,
                         ),
                       ),
                     );
@@ -1678,9 +1687,11 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (relevantCourses.isNotEmpty)
+              if (relevantCourses.isNotEmpty && state.canSelfRegister)
                 InkWell(
-                  onTap: () {
+                  onTap: !state.canSelfRegister
+                      ? null
+                      : () {
                     final allSelected = relevantCourses.every(
                       (c) => state.currentTermCourseCodes.contains(c.code),
                     );
@@ -1854,16 +1865,72 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                             ],
                           ],
                         ),
-                        onChanged: (_) {
-                          context
-                              .read<AcademicProfileCubit>()
-                              .toggleCurrentTermCourse(course.code);
-                        },
+                        onChanged: state.canSelfRegister
+                            ? (_) {
+                                context
+                                    .read<AcademicProfileCubit>()
+                                    .toggleCurrentTermCourse(course.code);
+                              }
+                            : null,
                       ),
                     );
                   },
                 ),
           const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRegistrationViewOnlyBanner(
+    bool isArabic,
+    AcademicProfileState state,
+  ) {
+    final message = switch (state.registrationStatus) {
+      RegistrationStatus.adminRegistered =>
+        isArabic
+            ? 'تم تسجيل مقرراتك بواسطة الإدارة، والتسجيل مقفل للعرض فقط. أي تعديل يتم بتجاوز موثق من الإدارة.'
+            : 'Your courses were registered by Admin and are locked (view-only). Changes need a documented Admin override.',
+      RegistrationStatus.approved =>
+        isArabic
+            ? 'تم اعتماد تسجيلك وهو مقفل للعرض فقط. أي تعديل يتم بتجاوز موثق من الإدارة.'
+            : 'Your registration is approved and locked (view-only). Changes need a documented Admin override.',
+      RegistrationStatus.pendingAdviser =>
+        isArabic
+            ? 'تسجيلك بانتظار اعتماد المرشد الأكاديمي وهو مقفل للعرض فقط حتى صدور القرار.'
+            : 'Your registration is pending Adviser approval and is view-only until a decision is made.',
+      _ =>
+        isArabic
+            ? 'تسجيل مقررات الفرقة الأولى يتم بواسطة الإدارة. أكمل ملفك هنا دون اختيار مقررات، وستظهر مقرراتك بعد تسجيل الإدارة لها.'
+            : 'First-year course registration is done by Admin. Complete your profile here without selecting courses; they will appear once Admin registers them.',
+    };
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.lock_outline_rounded,
+            color: Color(0xFFD97706),
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF92400E),
+              ),
+            ),
+          ),
         ],
       ),
     );

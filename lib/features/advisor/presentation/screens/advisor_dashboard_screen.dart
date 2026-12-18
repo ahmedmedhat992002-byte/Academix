@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/registration/registration_policy.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../../auth/data/auth_service.dart';
@@ -103,11 +104,33 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
     super.dispose();
   }
 
+  /// Adviser reviews only year-2+ pending registrations; first-year
+  /// records are Admin-finalised and view-only here.
+  bool _canReview(Map<String, dynamic> student) =>
+      RegistrationPolicy.canAdviserReview(
+        studentYear: RegistrationPolicy.yearLevelFromText(
+          student['level'] ?? student['academicYear'],
+        ),
+        status: RegistrationPolicy.statusFromText(student['status']),
+      );
+
   void _approveRegistration(Map<String, dynamic> student, bool isArabic) async {
+    if (!_canReview(student)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'هذا التسجيل غير قابل لمراجعة المرشد (سنة أولى أو غير معلق).'
+                : 'This registration is not open to Adviser review.',
+          ),
+        ),
+      );
+      return;
+    }
     try {
       await UniversityDatabaseService.instance.updateStudentApprovalStatus(
         student['id'],
-        'Approved ✅',
+        RegistrationPolicy.statusValue(RegistrationStatus.approved),
       );
     } catch (error) {
       if (mounted) {
@@ -118,7 +141,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
       return;
     }
     if (!mounted) return;
-    setState(() => student['status'] = 'Approved ✅');
+    setState(() => student['status'] = 'approved');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -221,7 +244,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
         alternative.isEmpty ? null : alternative,
         reason,
       );
-      if (mounted) setState(() => student['status'] = 'Revision Requested ⚠️');
+      if (mounted) setState(() => student['status'] = 'revision_requested');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -413,8 +436,6 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
     final gpaCtrl = TextEditingController();
     String selectedMajor = 'Computer Science (علوم الحاسب)';
     String selectedLevel = 'Freshman (Year 1)';
-    final selectedCourses = <String>{};
-    String courseSearch = '';
 
     final majors = [
       'Computer Science (علوم الحاسب)',
@@ -546,51 +567,22 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                   },
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  isArabic ? 'اختيار مقررات الترم الحالي للطالب:' : 'Select Term Courses:',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  decoration: InputDecoration(
-                    hintText: isArabic ? 'بحث في المواد...' : 'Search courses...',
-                    prefixIcon: const Icon(Icons.search, size: 18),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  onChanged: (v) => setModalState(() => courseSearch = v.trim().toLowerCase()),
-                ),
-                const SizedBox(height: 8),
                 Container(
-                  constraints: const BoxConstraints(maxHeight: 140),
-                  child: SingleChildScrollView(
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: EeluCoursesCatalog.allCourses
-                          .where((c) =>
-                              courseSearch.isEmpty ||
-                              c.code.toLowerCase().contains(courseSearch) ||
-                              c.nameAr.toLowerCase().contains(courseSearch) ||
-                              c.nameEn.toLowerCase().contains(courseSearch))
-                          .take(30)
-                          .map((c) {
-                        final isSelected = selectedCourses.contains(c.code);
-                        return FilterChip(
-                          label: Text('${c.code} · ${isArabic ? c.nameAr : c.nameEn}', style: const TextStyle(fontSize: 11)),
-                          selected: isSelected,
-                          onSelected: (val) {
-                            setModalState(() {
-                              if (val) {
-                                selectedCourses.add(c.code);
-                              } else {
-                                selectedCourses.remove(c.code);
-                              }
-                            });
-                          },
-                        );
-                      }).toList(),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Text(
+                    isArabic
+                        ? 'المرشد لا يختار مقررات للطالب: تسجيل الفرقة الأولى يتم بواسطة الإدارة، ومن الفرقة الثانية يسجل الطالب بنفسه ويراجع المرشد تسجيله المعلق فقط.'
+                        : 'Advisers do not select courses for students: Admin registers first-year students; from year two the student registers and the Adviser only reviews the pending registration.',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      height: 1.45,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF92400E),
                     ),
                   ),
                 ),
@@ -617,9 +609,9 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                       email: email,
                       major: selectedMajor,
                       gpa: gpa,
-                      currentCourses: selectedCourses.toList(),
+                      currentCourses: const [],
                       level: selectedLevel,
-                      approvalStatus: 'Pending Approval',
+                      approvalStatus: 'draft',
                     );
                     if (ctx.mounted) Navigator.pop(ctx);
                     await _loadRealStudents();
@@ -772,8 +764,8 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
             Tab(
               icon: const Icon(Icons.checklist_rtl_rounded, size: 18),
               text: isArabic
-                  ? 'اعتماد المواد (${_realStudents.where((s) => !(s['status'] ?? '').toString().startsWith('Approved')).length})'
-                  : 'Approvals (${_realStudents.where((s) => !(s['status'] ?? '').toString().startsWith('Approved')).length})',
+                  ? 'اعتماد المواد (${_realStudents.where(_canReview).length})'
+                  : 'Approvals (${_realStudents.where(_canReview).length})',
             ),
             Tab(
               icon: const Icon(Icons.people_alt_outlined, size: 18),
@@ -1007,12 +999,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
 
   Widget _buildApprovalsTab(bool isArabic) {
     final pendingPetitions = _petitions.where((p) => p.status == 'pending').toList();
-    final pending =
-        _realStudents
-            .where(
-              (s) => !(s['status'] ?? '').toString().startsWith('Approved'),
-            )
-            .toList()
+    final pending = _realStudents.where(_canReview).toList()
           ..sort(
             (a, b) => (a['submission']?['occurred_at'] ?? 'z')
                 .toString()
@@ -1053,8 +1040,8 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
               const SizedBox(height: 8),
               Text(
                 isArabic
-                    ? 'طلبات تسجيل المواد تظهر هنا بمجرد اختيار الطلاب لمواد الترم، أو يمكنك إضافة طالب واعتماد مواده مباشرة.'
-                    : 'Course registration requests appear here once students select their term courses, or you can add a student directly.',
+                    ? 'طلبات التسجيل المعلقة لطلاب الفرقة الثانية فأعلى تظهر هنا بعد إرسال الطالب تسجيله لاعتماد المرشد.'
+                    : 'Pending registrations from year-two-and-above students appear here once they submit for Adviser approval.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 12.5,
@@ -1071,7 +1058,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                 onPressed: () => _showAddStudentModal(isArabic),
                 icon: const Icon(Icons.person_add_alt_1_rounded),
                 label: Text(
-                  isArabic ? 'إضافة طالب واعتماد مواده' : 'Add Student & Courses',
+                  isArabic ? 'إضافة طالب' : 'Add Student',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -1161,9 +1148,9 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
         const SizedBox(height: 10),
 
         ...pending.map((req) {
-          final isApproved = (req['status'] ?? '').toString().contains(
-            'Approved',
-          );
+          final isApproved =
+              RegistrationPolicy.statusFromText(req['status']) ==
+              RegistrationStatus.approved;
           final isWarning = req['warning'] == true;
           final List<dynamic> courses = (req['courses'] as List?) ?? [];
 
@@ -1232,9 +1219,9 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                       ),
                       child: Text(
                         req['submission']?['kind'] == 'Resubmitted' &&
-                                req['status'] == 'Pending Approval'
+                                req['status'] == 'pending_adviser'
                             ? (isArabic ? 'أعيد إرساله' : 'Resubmitted')
-                            : req['status'] ?? 'Pending Approval',
+                            : req['status'] ?? 'pending_adviser',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -1301,8 +1288,9 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                     ),
                   ),
 
-                // Action buttons
-                if (!isApproved)
+                // Action buttons: review actions only for a year-2+
+                // pending registration.
+                if (_canReview(req))
                   Row(
                     children: [
                       Expanded(

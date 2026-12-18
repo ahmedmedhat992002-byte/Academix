@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/config/supabase_config.dart';
+import '../../../../core/registration/registration_policy.dart';
 import '../../../../core/services/shared_demo.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,6 +24,7 @@ class AcademicProfileState extends Equatable {
   final Set<String> currentTermCourseCodes;
   final bool isGraduating;
   final bool hasCompletedSetup;
+  final RegistrationStatus registrationStatus;
 
   const AcademicProfileState({
     this.studentName = '',
@@ -37,7 +39,28 @@ class AcademicProfileState extends Equatable {
     this.currentTermCourseCodes = const {},
     this.isGraduating = false,
     this.hasCompletedSetup = false,
+    this.registrationStatus = RegistrationStatus.draft,
   });
+
+  int get graduationCreditHours =>
+      RegistrationPolicy.graduationCreditHours;
+
+  int get remainingCreditHours =>
+      (graduationCreditHours - completedCredits)
+          .clamp(0, graduationCreditHours);
+
+  bool get isFirstYear => numericYearLevel <= 1;
+
+  bool get isRegistrationLocked =>
+      RegistrationPolicy.isLocked(registrationStatus);
+
+  /// Only a year-2+ student in draft/revision may pick term courses.
+  /// First-year registration belongs to Admin; locked records are view-only.
+  bool get canSelfRegister => RegistrationPolicy.canEditCourses(
+    actor: RegistrationActorRole.student,
+    studentYear: numericYearLevel,
+    status: registrationStatus,
+  );
 
   // Calculate Cumulative GPA based on passed & attempted courses
   double get cumulativeGpa {
@@ -118,25 +141,8 @@ class AcademicProfileState extends Equatable {
   bool get isOverloaded => currentTermCredits > regularLimit;
 
   /// Returns numeric level (1, 2, 3, 4) from the academic year text
-  int get numericYearLevel {
-    if (academicYear.contains('1') ||
-        academicYear.toLowerCase().contains('freshman')) {
-      return 1;
-    }
-    if (academicYear.contains('2') ||
-        academicYear.toLowerCase().contains('sophomore')) {
-      return 2;
-    }
-    if (academicYear.contains('3') ||
-        academicYear.toLowerCase().contains('junior')) {
-      return 3;
-    }
-    if (academicYear.contains('4') ||
-        academicYear.toLowerCase().contains('senior')) {
-      return 4;
-    }
-    return 4;
-  }
+  int get numericYearLevel =>
+      RegistrationPolicy.yearLevelFromText(academicYear);
 
   /// List of previous courses from earlier semesters that the student did NOT pass (either missing or grade F)
   List<AcademicCourse> getFailedOrUnpassedCourses() {
@@ -214,6 +220,15 @@ class AcademicProfileState extends Equatable {
   }
 
   AcademicProfileState reconcileTermCourses() {
+    // A submitted/approved/admin-registered registration is locked as-is.
+    if (isRegistrationLocked) return this;
+    // First-year courses are registered by Admin only; until then the
+    // student profile carries no self-selected term courses.
+    if (isFirstYear) {
+      return currentTermCourseCodes.isEmpty
+          ? this
+          : copyWith(currentTermCourseCodes: const {});
+    }
     final allowed = eligibleTermCourses.map((c) => c.code).toSet();
     return copyWith(
       currentTermCourseCodes: currentTermCourseCodes.intersection(allowed),
@@ -233,6 +248,7 @@ class AcademicProfileState extends Equatable {
     Set<String>? currentTermCourseCodes,
     bool? isGraduating,
     bool? hasCompletedSetup,
+    RegistrationStatus? registrationStatus,
   }) {
     return AcademicProfileState(
       studentName: studentName ?? this.studentName,
@@ -250,6 +266,7 @@ class AcademicProfileState extends Equatable {
           currentTermCourseCodes ?? this.currentTermCourseCodes,
       isGraduating: isGraduating ?? this.isGraduating,
       hasCompletedSetup: hasCompletedSetup ?? this.hasCompletedSetup,
+      registrationStatus: registrationStatus ?? this.registrationStatus,
     );
   }
 
@@ -267,6 +284,7 @@ class AcademicProfileState extends Equatable {
       'currentTermCourseCodes': currentTermCourseCodes.toList(),
       'isGraduating': isGraduating,
       'hasCompletedSetup': hasCompletedSetup,
+      'registrationStatus': RegistrationPolicy.statusValue(registrationStatus),
     };
   }
 
@@ -294,6 +312,9 @@ class AcademicProfileState extends Equatable {
           const {},
       isGraduating: json['isGraduating'] as bool? ?? false,
       hasCompletedSetup: json['hasCompletedSetup'] as bool? ?? false,
+      registrationStatus: RegistrationPolicy.statusFromText(
+        json['registrationStatus'] ?? json['status'],
+      ),
     );
   }
 
@@ -311,6 +332,7 @@ class AcademicProfileState extends Equatable {
     currentTermCourseCodes,
     isGraduating,
     hasCompletedSetup,
+    registrationStatus,
   ];
 }
 
@@ -411,34 +433,51 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
         'Sign in before saving your academic profile.',
       );
     }
-    final next = state.copyWith(hasCompletedSetup: true);
-    if (next.studentName.isEmpty ||
-        next.studentId.isEmpty ||
-        next.currentTermCourseCodes.isEmpty) {
+    if (state.isRegistrationLocked) {
       throw const FormatException(
-        'Enter your name, student ID and term courses.',
+        'Registration is locked and cannot be resubmitted.',
       );
     }
-    if (next.currentTermCredits >
-            (next.isGraduating ? next.graduationLimit : next.regularLimit) ||
-        (next.isUnderloaded && !next.isGraduating)) {
-      throw const FormatException(
-        'راجع حدود الساعات وخيار فصل التخرج قبل التسجيل.',
-      );
+    // First-year students complete their profile with no courses; Admin
+    // registers their term courses and finalises the record. From year
+    // two, submitting sends the registration to the Adviser for review.
+    final next = state.copyWith(
+      hasCompletedSetup: true,
+      currentTermCourseCodes: state.isFirstYear
+          ? const {}
+          : state.currentTermCourseCodes,
+      registrationStatus: state.isFirstYear
+          ? RegistrationStatus.draft
+          : RegistrationStatus.pendingAdviser,
+    );
+    if (next.studentName.isEmpty || next.studentId.isEmpty) {
+      throw const FormatException('Enter your name and student ID.');
     }
-    final allowed = next.eligibleTermCourses.map((c) => c.code).toSet();
-    if (!allowed.containsAll(next.currentTermCourseCodes)) {
-      throw const FormatException(
-        'Select only eligible courses for your year, term and major.',
-      );
-    }
-    for (final course in EeluCoursesCatalog.allCourses.where(
-      (c) => next.currentTermCourseCodes.contains(c.code),
-    )) {
-      for (final required in course.prerequisites) {
-        if (!next.passedCoursesWithGrades.containsKey(required) ||
-            next.passedCoursesWithGrades[required] == 'F') {
-          throw FormatException('Missing prerequisite: $required');
+    if (!next.isFirstYear) {
+      if (next.currentTermCourseCodes.isEmpty) {
+        throw const FormatException('Select your term courses.');
+      }
+      if (next.currentTermCredits >
+              (next.isGraduating ? next.graduationLimit : next.regularLimit) ||
+          (next.isUnderloaded && !next.isGraduating)) {
+        throw const FormatException(
+          'راجع حدود الساعات وخيار فصل التخرج قبل التسجيل.',
+        );
+      }
+      final allowed = next.eligibleTermCourses.map((c) => c.code).toSet();
+      if (!allowed.containsAll(next.currentTermCourseCodes)) {
+        throw const FormatException(
+          'Select only eligible courses for your year, term and major.',
+        );
+      }
+      for (final course in EeluCoursesCatalog.allCourses.where(
+        (c) => next.currentTermCourseCodes.contains(c.code),
+      )) {
+        for (final required in course.prerequisites) {
+          if (!next.passedCoursesWithGrades.containsKey(required) ||
+              next.passedCoursesWithGrades[required] == 'F') {
+            throw FormatException('Missing prerequisite: $required');
+          }
         }
       }
     }
@@ -485,6 +524,9 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
     String? minor,
     int? semesterNumber,
   }) {
+    final clearsCourses =
+        RegistrationPolicy.yearLevelFromText(year) <= 1 &&
+        !state.isRegistrationLocked;
     emit(
       state
           .copyWith(
@@ -495,6 +537,9 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
             academicAdvisor: advisor,
             majorDepartment: major,
             minorDepartment: minor,
+            currentTermCourseCodes: clearsCourses
+                ? const {}
+                : state.currentTermCourseCodes,
           )
           .reconcileTermCourses(),
     );
@@ -545,6 +590,7 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
   }
 
   void toggleCurrentTermCourse(String courseCode) {
+    if (!state.canSelfRegister) return;
     final updated = Set<String>.from(state.currentTermCourseCodes);
     if (updated.contains(courseCode)) {
       updated.remove(courseCode);
@@ -557,6 +603,7 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
   }
 
   void setAllCurrentTermCourses(Iterable<String> courseCodes) {
+    if (!state.canSelfRegister) return;
     emit(
       state
           .copyWith(currentTermCourseCodes: courseCodes.toSet())
@@ -565,6 +612,7 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
   }
 
   void clearCurrentTermCourses() {
+    if (!state.canSelfRegister) return;
     emit(
       state.copyWith(currentTermCourseCodes: const {}).reconcileTermCourses(),
     );
@@ -602,19 +650,19 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
     required int semester,
     required String major,
   }) {
-    final yearNum = year.contains('1')
-        ? 1
-        : year.contains('2')
-        ? 2
-        : year.contains('3')
-        ? 3
-        : 4;
+    // Locked registrations (pending/approved/admin-registered) are final
+    // here; only an audited Admin override may change their courses.
+    if (state.isRegistrationLocked) return;
+    final yearNum = RegistrationPolicy.yearLevelFromText(year);
 
-    final currentCourses = EeluCoursesCatalog.getCoursesForSemester(
-      year: yearNum,
-      semester: semester,
-      major: major,
-    );
+    // First-year defaults never self-select courses: Admin registers them.
+    final currentCourses = yearNum <= 1
+        ? const <AcademicCourse>[]
+        : EeluCoursesCatalog.getCoursesForSemester(
+            year: yearNum,
+            semester: semester,
+            major: major,
+          );
 
     emit(
       state

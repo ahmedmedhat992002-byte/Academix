@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/registration/registration_policy.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../degree_plan.dart';
 
@@ -63,8 +64,8 @@ class _GraduationPlannerState extends State<GraduationPlanner> {
         children: [
           Text(
             ar
-                ? 'متبقي ${data.remaining(passed)} من ١٤٤ ساعة'
-                : '${data.remaining(passed)} of 144 credits remaining',
+                ? 'متبقي ${widget.profile.remainingCreditHours} من ${RegistrationPolicy.graduationCreditHours} ساعة'
+                : '${widget.profile.remainingCreditHours} of ${RegistrationPolicy.graduationCreditHours} credits remaining',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           Text(

@@ -57,7 +57,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
     }
     final note = await UniversityDatabaseService.instance.getAdvisorGuidance(_owner);
     return {
-      'status': widget.student['status'] ?? 'Pending Approval',
+      'status': widget.student['status'] ?? 'draft',
       'note': note ?? widget.student['notes'] ?? '',
       'revision_reason': widget.student['revision_reason'] ?? '',
       'revision_course': widget.student['revision_course'] ?? '',
