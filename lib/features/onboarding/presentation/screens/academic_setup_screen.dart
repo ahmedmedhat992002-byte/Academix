@@ -670,6 +670,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
       currentYear: selectedYearNum,
       currentSemester: _selectedSemesterNumber,
       major: _selectedMajor,
+      minor: _selectedMinor,
     );
 
     final failedCourses = state.getFailedOrUnpassedCourses();

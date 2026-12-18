@@ -4,6 +4,16 @@ import '../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 class DegreePlan {
   DegreePlan(this.profile) {
+    if (EeluCoursesCatalog.isNewRegulationMajor(profile.majorDepartment)) {
+      for (final course in EeluCoursesCatalog.planCourses(
+        major: profile.majorDepartment,
+        minor: profile.minorDepartment,
+        includeAllManagementMinors: true,
+      )) {
+        courses[course.code] = course;
+      }
+      return;
+    }
     for (final course in EeluCoursesCatalog.allCourses) {
       final old = courses[course.code];
       if (old == null || priority(course) > priority(old)) {
@@ -13,12 +23,24 @@ class DegreePlan {
   }
   final AcademicProfileState profile;
   final courses = <String, AcademicCourse>{};
-  static const targets = [15, 10, 56, 6, 24, 12, 9, 6, 6];
+
+  /// Category targets. Accounting/Management use the new-regulation
+  /// Detailed Study Plan and sum to exactly 130 credits:
+  /// general (HU) 14 + shared faculty 53 + major 63 (Accounting), or
+  /// general 14 + shared faculty 53 + major/project 48 + minor 15
+  /// (Management). Other majors retain the legacy 144-credit targets
+  /// until their own new-regulation plans are supplied.
+  List<int> get targets => switch (profile.majorDepartment) {
+    'Accounting' => const [14, 0, 53, 0, 63, 0, 0, 0, 0],
+    'Management' => const [14, 0, 53, 0, 48, 0, 15, 0, 0],
+    _ => const [15, 10, 56, 6, 24, 12, 9, 6, 6],
+  };
   static const minorCore = {
-    'BIS': {'BIS302', 'BIS303', 'BIS402'},
+    'BIS': {'BIS303', 'BIS304', 'BIS305', 'BIS401', 'BIS405'},
+    'MIS': {'BIS303', 'BIS304', 'BIS305', 'BIS401', 'BIS405'},
     'Accounting': {'ACC302', 'ACC303', 'ACC305'},
     'Marketing': {'MKT304', 'MKT303', 'MKT306'},
-    'Finance': {'FIN301', 'FIN302', 'FIN401'},
+    'Finance': {'FIN301', 'FIN302', 'FIN303', 'FIN304', 'FIN311'},
     'Management': {'MGT301', 'MGT302', 'MGT406'},
     'E-Commerce': {'ECM301', 'ECM302', 'ECM305', 'ECM304'},
   };
@@ -46,6 +68,24 @@ class DegreePlan {
       .toSet();
 
   int? group(AcademicCourse c) {
+    if (EeluCoursesCatalog.isNewRegulationMajor(profile.majorDepartment)) {
+      final sharedCodes = EeluCoursesCatalog.sharedSemesterCodes
+          .expand((term) => term)
+          .toSet();
+      if (sharedCodes.contains(c.code)) {
+        return c.code.startsWith('HU') ? 0 : 2;
+      }
+      if (profile.majorDepartment == 'Management') {
+        final minorCodes = EeluCoursesCatalog
+            .managementMinorSemesterCodes
+            .values
+            .expand((terms) => terms)
+            .expand((term) => term)
+            .toSet();
+        if (minorCodes.contains(c.code)) return 6;
+      }
+      return 4;
+    }
     const shared = {
       'BIS': {'ECM301', 'MKT402', 'ACC304'},
       'Finance': {'ECM301', 'MGT405'},
@@ -95,8 +135,19 @@ class DegreePlan {
   int remaining(Set<String> completed) =>
       targets.reduce((a, b) => a + b) -
       earned(completed).reduce((a, b) => a + b);
-  bool available(AcademicCourse c, Set<String> completed) =>
-      !completed.contains(c.code) && c.prerequisites.every(completed.contains);
+  bool available(AcademicCourse c, Set<String> completed) {
+    if (completed.contains(c.code) ||
+        !c.prerequisites.every(completed.contains)) {
+      return false;
+    }
+    if (c.minEarnedCredits == 0) return true;
+    final earnedCredits = completed.fold<int>(
+      0,
+      (sum, code) => sum + (courses[code]?.credits ?? 0),
+    );
+    return earnedCredits >= c.minEarnedCredits;
+  }
+
   List<String> unlocks(Set<String> selection) {
     final before = passed, after = {...before, ...selection};
     return courses.values

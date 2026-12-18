@@ -150,6 +150,7 @@ class AcademicProfileState extends Equatable {
       currentYear: numericYearLevel,
       currentSemester: currentSemesterNumber,
       major: majorDepartment,
+      minor: minorDepartment,
     );
 
     return expected.where((c) {
@@ -170,7 +171,8 @@ class AcademicProfileState extends Equatable {
   }.contains(passedCoursesWithGrades[code]);
 
   bool meetsPrerequisites(AcademicCourse course) =>
-      course.prerequisites.every(hasPassed);
+      course.prerequisites.every(hasPassed) &&
+      completedCredits >= course.minEarnedCredits;
 
   Set<String> newlySatisfiedPrerequisites(Set<String> selection) {
     final result = <String>{};
@@ -180,6 +182,7 @@ class AcademicProfileState extends Equatable {
           year: year,
           semester: term,
           major: majorDepartment,
+          minor: minorDepartment,
         );
         for (final course in courses) {
           if (hasPassed(course.code) || selection.contains(course.code)) {
@@ -202,6 +205,7 @@ class AcademicProfileState extends Equatable {
         year: numericYearLevel,
         semester: currentSemesterNumber,
         major: majorDepartment,
+        minor: minorDepartment,
       );
 
   /// Curriculum eligibility; summer offerings require a published schedule.
@@ -662,6 +666,7 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
             year: yearNum,
             semester: semester,
             major: major,
+            minor: state.minorDepartment,
           );
 
     emit(

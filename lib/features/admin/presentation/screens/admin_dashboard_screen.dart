@@ -324,6 +324,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     return 'MIS';
   }
 
+  String? _studentMinor(Map<String, dynamic> student) {
+    final minor = (student['minor'] ?? student['minorDepartment'] ?? '')
+        .toString();
+    for (final name in ['BIS', 'MIS', 'Finance']) {
+      if (minor.contains(name)) return name;
+    }
+    return null;
+  }
+
   Future<void> _showAdminRegisterFirstYear(
     Map<String, dynamic> student,
     bool isArabic,
@@ -333,6 +342,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       year: 1,
       semester: semester,
       major: _studentMajor(student),
+      minor: _studentMinor(student),
     ).map((c) => c.code).toSet();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -342,6 +352,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             year: 1,
             semester: semester,
             major: _studentMajor(student),
+            minor: _studentMinor(student),
           );
           return AlertDialog(
             title: Text(
@@ -380,6 +391,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         year: 1,
                         semester: semester,
                         major: _studentMajor(student),
+                        minor: _studentMinor(student),
                       ).map((c) => c.code).toSet();
                     });
                   },
@@ -465,6 +477,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           year: 1,
           semester: semester,
           major: _studentMajor(student),
+          minor: _studentMinor(student),
         )) {
           pool[course.code] = course.localizedName(isArabic);
         }
@@ -474,6 +487,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         year: year,
         semester: _studentSemester(student),
         major: _studentMajor(student),
+        minor: _studentMinor(student),
       )) {
         pool[course.code] = course.localizedName(isArabic);
       }

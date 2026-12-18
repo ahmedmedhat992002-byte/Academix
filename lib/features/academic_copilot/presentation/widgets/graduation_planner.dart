@@ -76,7 +76,7 @@ class _GraduationPlannerState extends State<GraduationPlanner> {
           for (var i = 0; i < labels.length; i++)
             ExpansionTile(
               title: Text(labels[i]),
-              trailing: Text('${earned[i]} / ${DegreePlan.targets[i]}'),
+              trailing: Text('${earned[i]} / ${data.targets[i]}'),
               children: [
                 for (final c in data.courses.values.where(
                   (c) => data.group(c) == i,
