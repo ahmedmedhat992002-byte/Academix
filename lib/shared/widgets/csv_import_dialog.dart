@@ -4,13 +4,12 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/import/csv_import.dart';
+import '../../core/import/xlsx_import.dart';
 import '../../core/logging/app_logger.dart';
 
-/// Picks a CSV file, previews parsed rows and every validation error, and
-/// only calls [onConfirm] after the user confirms an error-free preview.
-///
-/// Excel workbooks (.xlsx) are not parsed: there is no Excel package in the
-/// current dependencies, so the dialog tells the user to save as CSV.
+/// Picks a CSV or Excel (.xlsx) file, previews parsed rows and every
+/// validation error, and only calls [onConfirm] after the user confirms
+/// an error-free preview. The first sheet of an .xlsx workbook is read.
 Future<void> showCsvImportDialog<T>({
   required BuildContext context,
   required bool arabic,
@@ -44,8 +43,8 @@ Future<void> showCsvImportDialog<T>({
               const SizedBox(height: 8),
               Text(
                 arabic
-                    ? 'ملفات Excel ‏(.xlsx) غير مدعومة حاليًا؛ احفظ الملف بصيغة CSV أولًا.'
-                    : 'Excel (.xlsx) files are not supported yet; save the file as CSV first.',
+                    ? 'يدعم CSV وExcel ‏(.xlsx) — تُقرأ أول ورقة في ملف Excel.'
+                    : 'Supports CSV and Excel (.xlsx) — the first Excel sheet is read.',
                 style: const TextStyle(fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 12),
@@ -60,17 +59,20 @@ Future<void> showCsvImportDialog<T>({
                         try {
                           final files = await FilePicker.pickFiles(
                             type: FileType.custom,
-                            allowedExtensions: ['csv', 'txt'],
+                            allowedExtensions: ['csv', 'txt', 'xlsx'],
                           );
                           if (files.isEmpty) return;
                           final file = files.first;
                           final bytes = await file.xFile.readAsBytes();
                           if (bytes.length > 5 * 1024 * 1024) {
                             throw const FormatException(
-                              'CSV file is larger than 5 MB.',
+                              'Import file is larger than 5 MB.',
                             );
                           }
-                          final source = utf8.decode(bytes);
+                          final source =
+                              file.name.toLowerCase().endsWith('.xlsx')
+                              ? XlsxImport.firstSheetToCsv(bytes)
+                              : utf8.decode(bytes);
                           setState(() {
                             fileName = file.name;
                             preview = parse(source);
@@ -83,7 +85,11 @@ Future<void> showCsvImportDialog<T>({
                         }
                       },
                 icon: const Icon(Icons.upload_file_outlined),
-                label: Text(arabic ? 'اختيار ملف CSV' : 'Choose CSV file'),
+                label: Text(
+                  arabic
+                      ? 'اختيار ملف CSV أو Excel'
+                      : 'Choose CSV or Excel file',
+                ),
               ),
               if (fileName != null) ...[
                 const SizedBox(height: 8),

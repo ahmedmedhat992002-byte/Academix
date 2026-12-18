@@ -750,7 +750,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     await showCsvImportDialog<AttendanceImportRow>(
       context: context,
       arabic: isArabic,
-      title: isArabic ? 'استيراد الحضور CSV' : 'Import attendance CSV',
+      title: isArabic ? 'استيراد الحضور CSV/Excel' : 'Import attendance CSV/Excel',
       formatHint: isArabic
           ? 'الأعمدة المطلوبة: student_id,course_code,held,attended ويمكن إضافة warning_at_absences. هتشوف معاينة والأخطاء قبل الحفظ، وأي خطأ يمنع الاستيراد.'
           : 'Required columns: student_id,course_code,held,attended; warning_at_absences is optional. You will preview rows and errors before saving; any error blocks the import.',
@@ -873,7 +873,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         OutlinedButton.icon(
           onPressed: () => _importAttendanceCsv(isArabic),
           icon: const Icon(Icons.upload_file_outlined, size: 16),
-          label: Text(isArabic ? 'استيراد حضور CSV' : 'Import attendance CSV'),
+          label: Text(isArabic ? 'استيراد حضور CSV/Excel' : 'Import attendance CSV/Excel'),
         ),
         OutlinedButton.icon(
           onPressed: () => _exportStudentsCsv(isArabic),

@@ -690,7 +690,7 @@ class _SemesterTimetableManagerViewState
     await showCsvImportDialog<TimetableSlot>(
       context: context,
       arabic: ar,
-      title: ar ? 'استيراد الجدول CSV' : 'Import timetable CSV',
+      title: ar ? 'استيراد الجدول CSV/Excel' : 'Import timetable CSV/Excel',
       formatHint: ar
           ? 'الأعمدة المطلوبة: course_code,day,start,end ويمكن إضافة type,online,hall_or_link,instructor,semester,section. اليوم Sunday-Thursday أو الأحد-الخميس أو 0-4، والوقت بصيغة 09:00. هتشوف معاينة والأخطاء والتعارضات قبل الحفظ.'
           : 'Required columns: course_code,day,start,end; optional type,online,hall_or_link,instructor,semester,section. Day is Sunday-Thursday, الأحد-الخميس, or 0-4; times are 09:00 style. Preview, errors and conflicts are shown before saving.',
@@ -1326,7 +1326,9 @@ class _SemesterTimetableManagerViewState
                         onPressed: _importTimetableCsv,
                         icon: const Icon(Icons.upload_file_outlined, size: 16),
                         label: Text(
-                          ar ? 'استيراد جدول CSV' : 'Import timetable CSV',
+                          ar
+                              ? 'استيراد جدول CSV/Excel'
+                              : 'Import timetable CSV/Excel',
                         ),
                       ),
                     ],
