@@ -1,3 +1,4 @@
+import '../../../core/admin/admin_overrides_service.dart';
 import 'models/academic_course.dart';
 
 /// Complete, authentic course catalog for the Faculty of Business Studies
@@ -1911,6 +1912,14 @@ class EeluCoursesCatalog {
     return [...core.take(core.length - 1), ...minorCodes, core.last];
   }
 
+  /// Bundled catalog with Admin edits applied (edited/added/deleted).
+  static List<AcademicCourse> get effectiveCourses => [
+        for (final course in allCourses)
+          if (AdminOverridesService.applyCourseOverride(course) != null)
+            AdminOverridesService.applyCourseOverride(course)!,
+        ...AdminOverridesService.addedCourses,
+      ];
+
   static AcademicCourse? courseByCode(String code, {String? major}) {
     AcademicCourse? fallback;
     for (final course in allCourses) {
@@ -1921,7 +1930,13 @@ class EeluCoursesCatalog {
         fallback = course;
       }
     }
-    return fallback;
+    if (fallback != null) {
+      return AdminOverridesService.applyCourseOverride(fallback);
+    }
+    for (final added in AdminOverridesService.addedCourses) {
+      if (added.code == code) return added;
+    }
+    return null;
   }
 
   /// Ordered, de-duplicated courses in a new-regulation major plan.
@@ -1976,6 +1991,15 @@ class EeluCoursesCatalog {
     required String major,
     String? minor,
   }) {
+    final adminCodes =
+        AdminOverridesService.planOverrideCodes(major, year, semester);
+    if (adminCodes != null) {
+      return [
+        for (final code in adminCodes)
+          if (courseByCode(code, major: major) != null)
+            courseByCode(code, major: major)!,
+      ];
+    }
     if (isNewRegulationMajor(major)) {
       return [
         for (final code in semesterCodes(

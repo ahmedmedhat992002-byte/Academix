@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/admin/admin_overrides_service.dart';
 import 'core/config/supabase_config.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/locale_cubit.dart';
@@ -10,6 +11,7 @@ import 'features/onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AdminOverridesService.load();
   await SupabaseConfig.init();
   runApp(const AcadmixApp());
 }

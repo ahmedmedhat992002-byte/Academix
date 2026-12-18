@@ -28,6 +28,7 @@ import '../../../academic_copilot/data/course_success_predictor_service.dart';
 import '../widgets/weekly_timetable_modal.dart';
 import '../widgets/course_warning_inbox.dart';
 import '../widgets/academic_calendar_widget.dart';
+import '../widgets/official_exam_schedule_modal.dart';
 import '../widgets/academic_notifications_modal.dart';
 import '../widgets/academic_petitions_modal.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
@@ -360,6 +361,24 @@ class _AcademicAnalyticsDashboardScreenState
                       WeeklyTimetableModal.show(context, profileState);
                     }
                   },
+                ),
+
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.event_note_outlined),
+                    label: Text(
+                      isArabic
+                          ? 'جدول الامتحانات الرسمي 2026/2027'
+                          : 'Official exam schedule 2026/2027',
+                    ),
+                    onPressed: () => OfficialExamScheduleModal.show(
+                      context,
+                      profileState,
+                      isArabic: isArabic,
+                    ),
+                  ),
                 ),
 
                 // 7. AI Academic Copilot Tools Suite
