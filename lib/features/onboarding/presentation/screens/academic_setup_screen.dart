@@ -8,35 +8,73 @@ import '../../data/eelu_courses_catalog.dart';
 import '../cubit/academic_profile_cubit.dart';
 
 class AcademicSetupScreen extends StatefulWidget {
-  const AcademicSetupScreen({super.key});
+  const AcademicSetupScreen({super.key, this.reviewCourse, this.replacement});
+  final String? reviewCourse;
+  final String? replacement;
 
   @override
   State<AcademicSetupScreen> createState() => _AcademicSetupScreenState();
 }
 
 class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
+  bool _saving = false;
+  late final Set<String> _initialSelection;
+  late final int _initialCredits;
+  Future<void> _finish() async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      _savePersonalInfo();
+      await context.read<AcademicProfileCubit>().completeSetup();
+      if (mounted) context.go('/analytics');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      _saving = false;
+    }
+  }
+
   int _currentStep = 0;
 
   late TextEditingController _nameController;
   late TextEditingController _idController;
   late TextEditingController _advisorController;
   String _selectedYear = 'Freshman (Year 1)';
-  int _selectedSemesterNumber = 1; // 1 (Fall / الترم الأول) or 2 (Spring / الترم الثاني)
+  int _selectedSemesterNumber =
+      1; // 1 (Fall / الترم الأول) or 2 (Spring / الترم الثاني)
   String _selectedMajor = 'MIS';
   String _selectedMinor = 'Management';
   String _activeCategoryFilter = 'All';
-  bool _filterStrictly = true; // Filter strictly by Year, Semester and Major
   bool _showOnlyPreviousInStep2 = true; // Filter Step 2 by earlier semesters
 
-  final List<String> _gradeOptions = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F'];
+  final List<String> _gradeOptions = [
+    'A+',
+    'A',
+    'B+',
+    'B',
+    'C+',
+    'C',
+    'D+',
+    'D',
+    'F',
+  ];
 
   @override
   void initState() {
     super.initState();
+    if (widget.reviewCourse != null) _currentStep = 2;
     final cubitState = context.read<AcademicProfileCubit>().state;
+    _initialSelection = Set.of(cubitState.currentTermCourseCodes);
+    _initialCredits = cubitState.currentTermCredits;
     _nameController = TextEditingController(text: cubitState.studentName);
     _idController = TextEditingController(text: cubitState.studentId);
-    _advisorController = TextEditingController(text: cubitState.academicAdvisor);
+    _advisorController = TextEditingController(
+      text: cubitState.academicAdvisor,
+    );
     _selectedYear = cubitState.academicYear;
     _selectedSemesterNumber = cubitState.currentSemesterNumber;
     _selectedMajor = cubitState.majorDepartment;
@@ -52,23 +90,32 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
   }
 
   int _getYearNumber(String yearText) {
-    if (yearText.contains('1') || yearText.toLowerCase().contains('freshman')) return 1;
-    if (yearText.contains('2') || yearText.toLowerCase().contains('sophomore')) return 2;
-    if (yearText.contains('3') || yearText.toLowerCase().contains('junior')) return 3;
-    if (yearText.contains('4') || yearText.toLowerCase().contains('senior')) return 4;
+    if (yearText.contains('1') || yearText.toLowerCase().contains('freshman')) {
+      return 1;
+    }
+    if (yearText.contains('2') ||
+        yearText.toLowerCase().contains('sophomore')) {
+      return 2;
+    }
+    if (yearText.contains('3') || yearText.toLowerCase().contains('junior')) {
+      return 3;
+    }
+    if (yearText.contains('4') || yearText.toLowerCase().contains('senior')) {
+      return 4;
+    }
     return 1;
   }
 
   void _savePersonalInfo() {
     context.read<AcademicProfileCubit>().updatePersonalInfo(
-          name: _nameController.text.trim(),
-          id: _idController.text.trim(),
-          year: _selectedYear,
-          advisor: _advisorController.text.trim(),
-          major: _selectedMajor,
-          minor: _selectedMinor,
-          semesterNumber: _selectedSemesterNumber,
-        );
+      name: _nameController.text.trim(),
+      id: _idController.text.trim(),
+      year: _selectedYear,
+      advisor: _advisorController.text.trim(),
+      major: _selectedMajor,
+      minor: _selectedMinor,
+      semesterNumber: _selectedSemesterNumber,
+    );
   }
 
   @override
@@ -85,18 +132,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              _savePersonalInfo();
-              context.read<AcademicProfileCubit>().completeSetup();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(s.setupSuccessMessage),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: AppColors.emeraldGreen,
-                ),
-              );
-              context.go('/analytics');
-            },
+            onPressed: _finish,
             child: Text(
               s.finish,
               style: const TextStyle(
@@ -119,9 +155,17 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
               children: [
                 _buildStepTab(0, s.step1PersonalTitle, Icons.badge_outlined),
                 const SizedBox(width: 6),
-                _buildStepTab(1, s.step2PassedCoursesTitle, Icons.history_edu_outlined),
+                _buildStepTab(
+                  1,
+                  s.step2PassedCoursesTitle,
+                  Icons.history_edu_outlined,
+                ),
                 const SizedBox(width: 6),
-                _buildStepTab(2, s.step3CurrentSemesterTitle, Icons.checklist_outlined),
+                _buildStepTab(
+                  2,
+                  s.step3CurrentSemesterTitle,
+                  Icons.checklist_outlined,
+                ),
               ],
             ),
           ),
@@ -173,16 +217,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                           _savePersonalInfo();
                           setState(() => _currentStep++);
                         } else {
-                          _savePersonalInfo();
-                          context.read<AcademicProfileCubit>().completeSetup();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(s.setupSuccessMessage),
-                              behavior: SnackBarBehavior.floating,
-                              backgroundColor: AppColors.emeraldGreen,
-                            ),
-                          );
-                          context.go('/analytics');
+                          _finish();
                         }
                       },
                       child: Text(
@@ -224,7 +259,9 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
               Icon(
                 icon,
                 size: 18,
-                color: isActive ? AppColors.primaryRoyalBlue : AppColors.textMuted,
+                color: isActive
+                    ? AppColors.primaryRoyalBlue
+                    : AppColors.textMuted,
               ),
               const SizedBox(height: 2),
               Text(
@@ -235,7 +272,9 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                  color: isActive ? AppColors.primaryRoyalBlue : AppColors.textMuted,
+                  color: isActive
+                      ? AppColors.primaryRoyalBlue
+                      : AppColors.textMuted,
                 ),
               ),
             ],
@@ -270,7 +309,11 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.rocket_launch_rounded, color: Colors.white, size: 24),
+                  child: const Icon(
+                    Icons.rocket_launch_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -278,7 +321,9 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.isArabic ? 'بدء الإعداد الأكاديمي (Start Academic Setup)' : 'Start Academic Setup',
+                        s.isArabic
+                            ? 'بدء الإعداد الأكاديمي (Start Academic Setup)'
+                            : 'Start Academic Setup',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 14.5,
@@ -313,7 +358,11 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline, color: AppColors.primaryRoyalBlue, size: 22),
+                const Icon(
+                  Icons.info_outline,
+                  color: AppColors.primaryRoyalBlue,
+                  size: 22,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -330,7 +379,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           ),
           const SizedBox(height: 16),
 
-          Text(s.fullNameLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            s.fullNameLabel,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: _nameController,
@@ -340,7 +392,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           ),
           const SizedBox(height: 14),
 
-          Text(s.studentIdLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            s.studentIdLabel,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: _idController,
@@ -351,7 +406,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           ),
           const SizedBox(height: 14),
 
-          const Text('University & Faculty (الجامعة والكلية)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          const Text(
+            'University & Faculty (الجامعة والكلية)',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(12),
@@ -365,12 +423,19 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
               children: [
                 Text(
                   s.universityFullName,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryRoyalBlue),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: AppColors.primaryRoyalBlue,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   s.facultyName,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -378,7 +443,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           const SizedBox(height: 14),
 
           // Major Department Selection
-          const Text('Academic Major (التخصص الرئيسي - 36 ساعة)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          const Text(
+            'Academic Major (التخصص الرئيسي - 36 ساعة)',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -392,12 +460,34 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 value: _selectedMajor,
                 isExpanded: true,
                 items: const [
-                  DropdownMenuItem(value: 'MIS', child: Text('MIS / BIS (قسم إدارة نظم المعلومات)')),
-                  DropdownMenuItem(value: 'E-Commerce', child: Text('E-Commerce & Systems (قسم التجارة الإلكترونية)')),
-                  DropdownMenuItem(value: 'Management', child: Text('Business Management (قسم إدارة الأعمال)')),
-                  DropdownMenuItem(value: 'Marketing', child: Text('Marketing (قسم التسويق)')),
-                  DropdownMenuItem(value: 'Accounting', child: Text('Accounting (قسم المحاسبة)')),
-                  DropdownMenuItem(value: 'Finance', child: Text('Finance & Investment (قسم التمويل والاستثمار)')),
+                  DropdownMenuItem(
+                    value: 'MIS',
+                    child: Text('MIS / BIS (قسم إدارة نظم المعلومات)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'E-Commerce',
+                    child: Text(
+                      'E-Commerce & Systems (قسم التجارة الإلكترونية)',
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Management',
+                    child: Text('Business Management (قسم إدارة الأعمال)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Marketing',
+                    child: Text('Marketing (قسم التسويق)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Accounting',
+                    child: Text('Accounting (قسم المحاسبة)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Finance',
+                    child: Text(
+                      'Finance & Investment (قسم التمويل والاستثمار)',
+                    ),
+                  ),
                 ],
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedMajor = val);
@@ -408,7 +498,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           const SizedBox(height: 14),
 
           // Minor Department Selection
-          const Text('Academic Minor (التخصص الفرعي - 15 ساعة)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          const Text(
+            'Academic Minor (التخصص الفرعي - 15 ساعة)',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -422,12 +515,32 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 value: _selectedMinor,
                 isExpanded: true,
                 items: const [
-                  DropdownMenuItem(value: 'Management', child: Text('Management Minor (تخصص فرعي إدارة أعمال)')),
-                  DropdownMenuItem(value: 'MIS', child: Text('MIS / BIS Minor (تخصص فرعي نظم معلومات إدارية)')),
-                  DropdownMenuItem(value: 'E-Commerce', child: Text('E-Commerce Minor (تخصص فرعي تجارة إلكترونية)')),
-                  DropdownMenuItem(value: 'Marketing', child: Text('Marketing Minor (تخصص فرعي تسويق)')),
-                  DropdownMenuItem(value: 'Accounting', child: Text('Accounting Minor (تخصص فرعي محاسبة)')),
-                  DropdownMenuItem(value: 'Finance', child: Text('Finance Minor (تخصص فرعي تمويل واستثمار)')),
+                  DropdownMenuItem(
+                    value: 'Management',
+                    child: Text('Management Minor (تخصص فرعي إدارة أعمال)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'MIS',
+                    child: Text(
+                      'MIS / BIS Minor (تخصص فرعي نظم معلومات إدارية)',
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'E-Commerce',
+                    child: Text('E-Commerce Minor (تخصص فرعي تجارة إلكترونية)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Marketing',
+                    child: Text('Marketing Minor (تخصص فرعي تسويق)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Accounting',
+                    child: Text('Accounting Minor (تخصص فرعي محاسبة)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Finance',
+                    child: Text('Finance Minor (تخصص فرعي تمويل واستثمار)'),
+                  ),
                 ],
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedMinor = val);
@@ -437,7 +550,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           ),
           const SizedBox(height: 14),
 
-          Text(s.academicYearLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            s.academicYearLabel,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -451,15 +567,29 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 value: _selectedYear,
                 isExpanded: true,
                 items: const [
-                  DropdownMenuItem(value: 'Freshman (Year 1)', child: Text('Freshman (Year 1) - الفرقة الأولى')),
-                  DropdownMenuItem(value: 'Sophomore (Year 2)', child: Text('Sophomore (Year 2) - الفرقة الثانية')),
-                  DropdownMenuItem(value: 'Junior (Year 3)', child: Text('Junior (Year 3) - الفرقة الثالثة')),
-                  DropdownMenuItem(value: 'Senior (Year 4)', child: Text('Senior (Year 4) - الفرقة الرابعة')),
+                  DropdownMenuItem(
+                    value: 'Freshman (Year 1)',
+                    child: Text('Freshman (Year 1) - الفرقة الأولى'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Sophomore (Year 2)',
+                    child: Text('Sophomore (Year 2) - الفرقة الثانية'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Junior (Year 3)',
+                    child: Text('Junior (Year 3) - الفرقة الثالثة'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Senior (Year 4)',
+                    child: Text('Senior (Year 4) - الفرقة الرابعة'),
+                  ),
                 ],
                 onChanged: (val) {
                   if (val != null) {
                     setState(() => _selectedYear = val);
-                    context.read<AcademicProfileCubit>().applyYearSemesterDefaults(
+                    context
+                        .read<AcademicProfileCubit>()
+                        .applyYearSemesterDefaults(
                           year: val,
                           semester: _selectedSemesterNumber,
                           major: _selectedMajor,
@@ -471,7 +601,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           ),
           const SizedBox(height: 14),
 
-          Text(s.currentSemesterLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            s.currentSemesterLabel,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -487,11 +620,17 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 items: [
                   DropdownMenuItem(value: 1, child: Text(s.semester1Label)),
                   DropdownMenuItem(value: 2, child: Text(s.semester2Label)),
+                  DropdownMenuItem(
+                    value: 3,
+                    child: Text(s.isArabic ? "الفصل الصيفي" : "Summer"),
+                  ),
                 ],
                 onChanged: (val) {
                   if (val != null) {
                     setState(() => _selectedSemesterNumber = val);
-                    context.read<AcademicProfileCubit>().applyYearSemesterDefaults(
+                    context
+                        .read<AcademicProfileCubit>()
+                        .applyYearSemesterDefaults(
                           year: _selectedYear,
                           semester: val,
                           major: _selectedMajor,
@@ -503,7 +642,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           ),
           const SizedBox(height: 14),
 
-          Text(s.academicAdvisorLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            s.academicAdvisorLabel,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: _advisorController,
@@ -534,12 +676,18 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
     final filteredCourses = _showOnlyPreviousInStep2
         ? previousExpected
         : (_activeCategoryFilter == 'All'
-            ? EeluCoursesCatalog.allCourses
-            : _activeCategoryFilter == 'General'
-                ? EeluCoursesCatalog.allCourses.where((c) => c.category == 'General').toList()
-                : _activeCategoryFilter == 'College'
-                    ? EeluCoursesCatalog.allCourses.where((c) => c.category == 'College').toList()
-                    : EeluCoursesCatalog.allCourses.where((c) => c.department == _activeCategoryFilter).toList());
+              ? EeluCoursesCatalog.allCourses
+              : _activeCategoryFilter == 'General'
+              ? EeluCoursesCatalog.allCourses
+                    .where((c) => c.category == 'General')
+                    .toList()
+              : _activeCategoryFilter == 'College'
+              ? EeluCoursesCatalog.allCourses
+                    .where((c) => c.category == 'College')
+                    .toList()
+              : EeluCoursesCatalog.allCourses
+                    .where((c) => c.department == _activeCategoryFilter)
+                    .toList());
 
     return Column(
       children: [
@@ -561,10 +709,20 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                       ),
                       child: Column(
                         children: [
-                          Text(s.cumulativeGpa, style: const TextStyle(fontSize: 10.5, color: Color(0xFF166534))),
+                          Text(
+                            s.cumulativeGpa,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: Color(0xFF166534),
+                            ),
+                          ),
                           Text(
                             '${state.cumulativeGpa} / 4.0',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF166534)),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF166534),
+                            ),
                           ),
                         ],
                       ),
@@ -581,10 +739,20 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                       ),
                       child: Column(
                         children: [
-                          Text(s.completedCredits, style: const TextStyle(fontSize: 10.5, color: AppColors.primaryRoyalBlue)),
                           Text(
-                            '${state.completedCredits} / 132',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.primaryRoyalBlue),
+                            s.completedCredits,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: AppColors.primaryRoyalBlue,
+                            ),
+                          ),
+                          Text(
+                            '${state.completedCredits} / 144',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.primaryRoyalBlue,
+                            ),
                           ),
                         ],
                       ),
@@ -595,7 +763,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
               if (failedCourses.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFEF2F2),
                     borderRadius: BorderRadius.circular(8),
@@ -603,14 +774,22 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.destructiveRed),
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        size: 16,
+                        color: AppColors.destructiveRed,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           isArabic
                               ? 'تنبيه: لديك ${failedCourses.length} مقررات سابقة غير مجتازة (راسب) ستظهر في خطوة 3 لتسجيل إعادتها.'
                               : 'Notice: You have ${failedCourses.length} unpassed/failed courses that will appear in Step 3 for retake registration.',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.destructiveRed),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.destructiveRed,
+                          ),
                         ),
                       ),
                     ],
@@ -634,46 +813,85 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   avatar: Icon(
                     _showOnlyPreviousInStep2 ? Icons.filter_alt : Icons.list,
                     size: 14,
-                    color: _showOnlyPreviousInStep2 ? Colors.white : AppColors.primaryRoyalBlue,
+                    color: _showOnlyPreviousInStep2
+                        ? Colors.white
+                        : AppColors.primaryRoyalBlue,
                   ),
                   label: Text(
                     _showOnlyPreviousInStep2
-                        ? (isArabic ? 'مواد سنواتي السابقة (${previousExpected.length})' : 'My Previous Courses (${previousExpected.length})')
-                        : (isArabic ? 'كل مقررات الكلية (114)' : 'All Catalog (114)'),
+                        ? (isArabic
+                              ? 'مواد سنواتي السابقة (${previousExpected.length})'
+                              : 'My Previous Courses (${previousExpected.length})')
+                        : (isArabic
+                              ? 'كل مقررات الكلية (${EeluCoursesCatalog.allCourses.length})'
+                              : 'All Catalog (${EeluCoursesCatalog.allCourses.length})'),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: _showOnlyPreviousInStep2 ? Colors.white : AppColors.primaryRoyalBlue,
+                      color: _showOnlyPreviousInStep2
+                          ? Colors.white
+                          : AppColors.primaryRoyalBlue,
                     ),
                   ),
-                  backgroundColor: _showOnlyPreviousInStep2 ? AppColors.primaryRoyalBlue : Colors.white,
+                  backgroundColor: _showOnlyPreviousInStep2
+                      ? AppColors.primaryRoyalBlue
+                      : Colors.white,
                   onPressed: () {
-                    setState(() => _showOnlyPreviousInStep2 = !_showOnlyPreviousInStep2);
+                    setState(
+                      () =>
+                          _showOnlyPreviousInStep2 = !_showOnlyPreviousInStep2,
+                    );
                   },
                 ),
                 const SizedBox(width: 8),
                 if (previousExpected.isNotEmpty) ...[
                   ActionChip(
-                    avatar: const Icon(Icons.done_all, size: 14, color: Color(0xFF166534)),
+                    avatar: const Icon(
+                      Icons.done_all,
+                      size: 14,
+                      color: Color(0xFF166534),
+                    ),
                     label: Text(
                       isArabic ? 'اجتياز الكل (B+)' : 'Pass All (B+)',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF166534),
+                      ),
                     ),
                     backgroundColor: const Color(0xFFDCFCE7),
                     onPressed: () {
-                      context.read<AcademicProfileCubit>().markAllPreviousAsPassed(previousExpected, defaultGrade: 'B+');
+                      context
+                          .read<AcademicProfileCubit>()
+                          .markAllPreviousAsPassed(
+                            previousExpected,
+                            defaultGrade: 'B+',
+                          );
                     },
                   ),
                   const SizedBox(width: 8),
                   ActionChip(
-                    avatar: const Icon(Icons.star, size: 14, color: AppColors.accentTeal),
+                    avatar: const Icon(
+                      Icons.star,
+                      size: 14,
+                      color: AppColors.accentTeal,
+                    ),
                     label: Text(
                       isArabic ? 'اجتياز الكل (A)' : 'Pass All (A)',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentTeal),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.accentTeal,
+                      ),
                     ),
                     backgroundColor: const Color(0xFFCCFBF1),
                     onPressed: () {
-                      context.read<AcademicProfileCubit>().markAllPreviousAsPassed(previousExpected, defaultGrade: 'A');
+                      context
+                          .read<AcademicProfileCubit>()
+                          .markAllPreviousAsPassed(
+                            previousExpected,
+                            defaultGrade: 'A',
+                          );
                     },
                   ),
                 ],
@@ -690,14 +908,38 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
             child: Row(
               children: [
                 _buildCategoryChip('All', isArabic ? 'الكل' : 'All'),
-                _buildCategoryChip('General', isArabic ? 'متطلبات عامة (25)' : 'General (25 Cr)'),
-                _buildCategoryChip('College', isArabic ? 'متطلبات الكلية (56+6)' : 'Faculty Core (62 Cr)'),
-                _buildCategoryChip('MIS', isArabic ? 'إدارة نظم المعلومات (36)' : 'MIS / BIS (36 Cr)'),
-                _buildCategoryChip('E-Commerce', isArabic ? 'التجارة الإلكترونية (36)' : 'E-Commerce (36 Cr)'),
-                _buildCategoryChip('Management', isArabic ? 'إدارة الأعمال (36)' : 'Management (36 Cr)'),
-                _buildCategoryChip('Marketing', isArabic ? 'التسويق (36)' : 'Marketing (36 Cr)'),
-                _buildCategoryChip('Accounting', isArabic ? 'المحاسبة (36)' : 'Accounting (36 Cr)'),
-                _buildCategoryChip('Finance', isArabic ? 'التمويل والاستثمار (36)' : 'Finance (36 Cr)'),
+                _buildCategoryChip(
+                  'General',
+                  isArabic ? 'متطلبات عامة (25)' : 'General (25 Cr)',
+                ),
+                _buildCategoryChip(
+                  'College',
+                  isArabic ? 'متطلبات الكلية (56+6)' : 'Faculty Core (62 Cr)',
+                ),
+                _buildCategoryChip(
+                  'MIS',
+                  isArabic ? 'إدارة نظم المعلومات (36)' : 'MIS / BIS (36 Cr)',
+                ),
+                _buildCategoryChip(
+                  'E-Commerce',
+                  isArabic ? 'التجارة الإلكترونية (36)' : 'E-Commerce (36 Cr)',
+                ),
+                _buildCategoryChip(
+                  'Management',
+                  isArabic ? 'إدارة الأعمال (36)' : 'Management (36 Cr)',
+                ),
+                _buildCategoryChip(
+                  'Marketing',
+                  isArabic ? 'التسويق (36)' : 'Marketing (36 Cr)',
+                ),
+                _buildCategoryChip(
+                  'Accounting',
+                  isArabic ? 'المحاسبة (36)' : 'Accounting (36 Cr)',
+                ),
+                _buildCategoryChip(
+                  'Finance',
+                  isArabic ? 'التمويل والاستثمار (36)' : 'Finance (36 Cr)',
+                ),
               ],
             ),
           ),
@@ -713,11 +955,20 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.celebration_outlined, size: 48, color: AppColors.accentTeal),
+                    const Icon(
+                      Icons.celebration_outlined,
+                      size: 48,
+                      color: AppColors.accentTeal,
+                    ),
                     const SizedBox(height: 12),
                     Text(
-                      isArabic ? 'أهلاً بك! أنت طالب مستجد بالفرقة الأولى' : 'Welcome! You are a new Freshman student',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      isArabic
+                          ? 'أهلاً بك! أنت طالب مستجد بالفرقة الأولى'
+                          : 'Welcome! You are a new Freshman student',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 6),
@@ -726,7 +977,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                           ? 'لا توجد مقررات سابقة بعد للترم الأول. اضغط على زر "التالي" بالأسفل لتسجيل موادك للفصل الدراسي الأول مباشرة.'
                           : 'No previous semester courses yet. Click "Next" below to register your current semester courses.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -742,7 +996,8 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final course = filteredCourses[index];
-                final isEnrolledInPassedMap = state.passedCoursesWithGrades.containsKey(course.code);
+                final isEnrolledInPassedMap = state.passedCoursesWithGrades
+                    .containsKey(course.code);
                 final grade = state.passedCoursesWithGrades[course.code] ?? 'A';
                 final isFailed = isEnrolledInPassedMap && grade == 'F';
                 final isPassed = isEnrolledInPassedMap && grade != 'F';
@@ -753,15 +1008,15 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     color: isFailed
                         ? const Color(0xFFFEF2F2)
                         : isPassed
-                            ? const Color(0xFFF8FAFC)
-                            : Colors.white,
+                        ? const Color(0xFFF8FAFC)
+                        : Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: isFailed
                           ? const Color(0xFFFCA5A5)
                           : isPassed
-                              ? AppColors.accentTeal
-                              : AppColors.borderSubtle,
+                          ? AppColors.accentTeal
+                          : AppColors.borderSubtle,
                       width: (isPassed || isFailed) ? 1.5 : 1,
                     ),
                   ),
@@ -771,10 +1026,12 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                         value: isEnrolledInPassedMap && !isFailed,
                         activeColor: AppColors.accentTeal,
                         onChanged: (val) {
-                          if (val == true) {
-                            context.read<AcademicProfileCubit>().togglePassedCourse(course.code, 'B+');
-                          } else {
-                            context.read<AcademicProfileCubit>().togglePassedCourse(course.code, 'B+');
+                          final cubit = context.read<AcademicProfileCubit>();
+                          final isCurrentlyPassed = cubit.state.passedCoursesWithGrades.containsKey(course.code);
+                          if (val == true && !isCurrentlyPassed) {
+                            cubit.togglePassedCourse(course.code, 'B+');
+                          } else if (val == false && isCurrentlyPassed) {
+                            cubit.togglePassedCourse(course.code, 'B+');
                           }
                         },
                       ),
@@ -790,14 +1047,21 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 11,
-                                    color: isFailed ? AppColors.destructiveRed : AppColors.primaryBlueLight,
+                                    color: isFailed
+                                        ? AppColors.destructiveRed
+                                        : AppColors.primaryBlueLight,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: isFailed ? const Color(0xFFFEE2E2) : const Color(0xFFEFF6FF),
+                                    color: isFailed
+                                        ? const Color(0xFFFEE2E2)
+                                        : const Color(0xFFEFF6FF),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
@@ -805,21 +1069,32 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.bold,
-                                      color: isFailed ? AppColors.destructiveRed : AppColors.primaryRoyalBlue,
+                                      color: isFailed
+                                          ? AppColors.destructiveRed
+                                          : AppColors.primaryRoyalBlue,
                                     ),
                                   ),
                                 ),
                                 if (isFailed) ...[
                                   const SizedBox(width: 6),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: AppColors.destructiveRed,
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
-                                      isArabic ? 'راسب / للإعادة' : 'Failed / Retake',
-                                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white),
+                                      isArabic
+                                          ? 'راسب / للإعادة'
+                                          : 'Failed / Retake',
+                                      style: const TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -831,7 +1106,9 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                color: isFailed ? AppColors.destructiveRed : AppColors.textMain,
+                                color: isFailed
+                                    ? AppColors.destructiveRed
+                                    : AppColors.textMain,
                               ),
                             ),
                             if (course.prerequisites.isNotEmpty) ...[
@@ -855,28 +1132,36 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: isFailed ? AppColors.destructiveRed : AppColors.borderSubtle,
+                            color: isFailed
+                                ? AppColors.destructiveRed
+                                : AppColors.borderSubtle,
                           ),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             value: isEnrolledInPassedMap ? grade : 'F',
                             items: _gradeOptions
-                                .map((g) => DropdownMenuItem(
-                                      value: g,
-                                      child: Text(
-                                        g == 'F' ? '$g (راسب)' : g,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
-                                          color: g == 'F' ? AppColors.destructiveRed : AppColors.textMain,
-                                        ),
+                                .map(
+                                  (g) => DropdownMenuItem(
+                                    value: g,
+                                    child: Text(
+                                      g == 'F' ? '$g (راسب)' : g,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                        color: g == 'F'
+                                            ? AppColors.destructiveRed
+                                            : AppColors.textMain,
                                       ),
-                                    ))
+                                    ),
+                                  ),
+                                )
                                 .toList(),
                             onChanged: (newGrade) {
                               if (newGrade != null) {
-                                context.read<AcademicProfileCubit>().updateCourseGrade(course.code, newGrade);
+                                context
+                                    .read<AcademicProfileCubit>()
+                                    .updateCourseGrade(course.code, newGrade);
                               }
                             },
                           ),
@@ -904,20 +1189,67 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
     final selectedYearNum = _getYearNumber(_selectedYear);
     final selectedSemNum = _selectedSemesterNumber;
 
-    // Filter courses strictly by Year, Semester and Specialization
-    final relevantCourses = _filterStrictly
-        ? EeluCoursesCatalog.getCoursesForSemester(
-            year: selectedYearNum,
-            semester: selectedSemNum,
-            major: _selectedMajor,
-          )
-        : EeluCoursesCatalog.allCourses;
+    final eligible = state.eligibleTermCourses;
+    final designatedCodes = state.designatedTermCourses
+        .map((c) => c.code)
+        .toSet();
+    final relevantCourses = eligible
+        .where((c) => designatedCodes.contains(c.code))
+        .toList();
+    final backlogCourses = eligible
+        .where((c) => !designatedCodes.contains(c.code))
+        .toList();
 
+    final unlocked = state.newlySatisfiedPrerequisites(
+      state.currentTermCourseCodes,
+    );
+    final lost = state
+        .newlySatisfiedPrerequisites(_initialSelection)
+        .difference(unlocked)
+        .difference(state.currentTermCourseCodes);
+    final delta = currentCredits - _initialCredits;
+    final deltaText = delta == 0 ? '' : ' (${delta > 0 ? '+' : ''}$delta)';
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.account_tree_outlined),
+              title: Text(
+                isArabic
+                    ? 'معاينة الاختيار • $currentCredits ساعة$deltaText'
+                    : 'Selection preview • $currentCredits credits$deltaText',
+              ),
+              subtitle: Text(
+                [
+                  isArabic
+                      ? 'مواد تكتمل متطلباتها عند اجتياز اختيارك: ${unlocked.isEmpty ? "—" : unlocked.join(", ")}'
+                      : 'Prerequisites met if you pass this selection: ${unlocked.isEmpty ? "—" : unlocked.join(", ")}',
+                  if (lost.isNotEmpty)
+                    isArabic
+                        ? 'مواد ستظل بعض متطلباتها ناقصة بعد الحذف: ${lost.join(", ")}'
+                        : 'Prerequisites no longer covered: ${lost.join(", ")}',
+                ].join('\n'),
+              ),
+            ),
+          ),
+          if (widget.reviewCourse != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  [
+                    isArabic ? 'راجع المادة' : 'Review course',
+                    widget.reviewCourse!,
+                    if (widget.replacement != null)
+                      (isArabic ? 'البديل المقترح' : 'Suggested replacement'),
+                    if (widget.replacement != null) widget.replacement!,
+                  ].join(' • '),
+                ),
+              ),
+            ),
           // Registration Rule Card (Extracted from EELU Bylaws image 3)
           Container(
             padding: const EdgeInsets.all(14),
@@ -925,15 +1257,15 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
               color: isNormal
                   ? const Color(0xFFF0FDF4)
                   : isOver
-                      ? const Color(0xFFFEF2F2)
-                      : const Color(0xFFFFFBEB),
+                  ? const Color(0xFFFEF2F2)
+                  : const Color(0xFFFFFBEB),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isNormal
                     ? const Color(0xFFBBF7D0)
                     : isOver
-                        ? const Color(0xFFFCA5A5)
-                        : const Color(0xFFFDE68A),
+                    ? const Color(0xFFFCA5A5)
+                    : const Color(0xFFFDE68A),
               ),
             ),
             child: Column(
@@ -952,26 +1284,30 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                             color: isNormal
                                 ? AppColors.emeraldGreen
                                 : isOver
-                                    ? AppColors.destructiveRed
-                                    : AppColors.warningAmber,
+                                ? AppColors.destructiveRed
+                                : AppColors.warningAmber,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               isNormal
-                                  ? s.normalLoadStatus
+                                  ? (state.isSummer
+                                        ? (isArabic
+                                              ? 'ضمن الحد الصيفي (٩ ساعات)'
+                                              : 'Within summer limit (9 credits)')
+                                        : s.normalLoadStatus)
                                   : isOver
-                                      ? s.overloadWarning
-                                      : s.underLoadWarning,
+                                  ? s.overloadWarning
+                                  : s.underLoadWarning,
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 12.5,
                                 color: isNormal
                                     ? const Color(0xFF166534)
                                     : isOver
-                                        ? AppColors.destructiveRed
-                                        : const Color(0xFFB45309),
+                                    ? AppColors.destructiveRed
+                                    : const Color(0xFFB45309),
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -982,14 +1318,21 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     const SizedBox(width: 8),
                     Text(
                       '$currentCredits Cr',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
                   s.creditLoadRuleSummary,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted, height: 1.4),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
@@ -1013,23 +1356,18 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        isArabic ? 'تصفية المواد المتاحة:' : 'Filter Available Courses:',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.textMain),
+                        isArabic
+                            ? 'تصفية المواد المتاحة:'
+                            : 'Filter Available Courses:',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          color: AppColors.textMain,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),
-                    InkWell(
-                      onTap: () => setState(() => _filterStrictly = !_filterStrictly),
-                      borderRadius: BorderRadius.circular(6),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        child: Text(
-                          _filterStrictly ? s.filterAllCoursesLabel : s.filterStrictlyLabel,
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.primaryRoyalBlue),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -1084,7 +1422,24 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 ),
                 const SizedBox(height: 8),
 
-                // Semester 1 & 2 Selector pills
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isArabic
+                            ? 'طلب استثناء فصل التخرج'
+                            : 'Request graduation-term exception',
+                      ),
+                    ),
+                    Switch(
+                      value: state.isGraduating,
+                      onChanged: context
+                          .read<AcademicProfileCubit>()
+                          .setGraduatingStatus,
+                    ),
+                  ],
+                ),
+                // Semester selector pills
                 Row(
                   children: [
                     Expanded(
@@ -1110,11 +1465,24 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     ),
                   ],
                 ),
+                TextButton(
+                  onPressed: () {
+                    setState(() => _selectedSemesterNumber = 3);
+                    _savePersonalInfo();
+                  },
+                  child: Text(isArabic ? 'الفصل الصيفي' : 'Summer'),
+                ),
                 if (selectedYearNum >= 3) ...[
                   const SizedBox(height: 10),
                   Text(
-                    isArabic ? 'تخصص الفرقة الدراسية:' : 'Specialization Major:',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted),
+                    isArabic
+                        ? 'تخصص الفرقة الدراسية:'
+                        : 'Specialization Major:',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   SingleChildScrollView(
@@ -1123,15 +1491,35 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                       children: [
                         _buildMajorPill('MIS', 'MIS / BIS', isArabic),
                         const SizedBox(width: 6),
-                        _buildMajorPill('E-Commerce', isArabic ? 'تجارة إلكترونية' : 'E-Commerce', isArabic),
+                        _buildMajorPill(
+                          'E-Commerce',
+                          isArabic ? 'تجارة إلكترونية' : 'E-Commerce',
+                          isArabic,
+                        ),
                         const SizedBox(width: 6),
-                        _buildMajorPill('Management', isArabic ? 'إدارة أعمال' : 'Management', isArabic),
+                        _buildMajorPill(
+                          'Management',
+                          isArabic ? 'إدارة أعمال' : 'Management',
+                          isArabic,
+                        ),
                         const SizedBox(width: 6),
-                        _buildMajorPill('Marketing', isArabic ? 'تسويق' : 'Marketing', isArabic),
+                        _buildMajorPill(
+                          'Marketing',
+                          isArabic ? 'تسويق' : 'Marketing',
+                          isArabic,
+                        ),
                         const SizedBox(width: 6),
-                        _buildMajorPill('Accounting', isArabic ? 'محاسبة' : 'Accounting', isArabic),
+                        _buildMajorPill(
+                          'Accounting',
+                          isArabic ? 'محاسبة' : 'Accounting',
+                          isArabic,
+                        ),
                         const SizedBox(width: 6),
-                        _buildMajorPill('Finance', isArabic ? 'تمويل واستثمار' : 'Finance', isArabic),
+                        _buildMajorPill(
+                          'Finance',
+                          isArabic ? 'تمويل واستثمار' : 'Finance',
+                          isArabic,
+                        ),
                       ],
                     ),
                   ),
@@ -1140,7 +1528,10 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
 
                 // Target badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(8),
@@ -1148,14 +1539,22 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.school, size: 16, color: AppColors.primaryRoyalBlue),
+                      const Icon(
+                        Icons.school,
+                        size: 16,
+                        color: AppColors.primaryRoyalBlue,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           isArabic
                               ? 'الفرقة $selectedYearNum • الترم $selectedSemNum • تخصص: $_selectedMajor (${relevantCourses.length} مقررات دراسية محددة)'
                               : 'Year $selectedYearNum • Sem $selectedSemNum • Major: $_selectedMajor (${relevantCourses.length} designated courses)',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryRoyalBlue),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryRoyalBlue,
+                          ),
                         ),
                       ),
                     ],
@@ -1167,7 +1566,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
           const SizedBox(height: 14),
 
           // 1. Backlog / Retake Courses Section (from previous terms)
-          if (state.getFailedOrUnpassedCourses().isNotEmpty) ...[
+          if (backlogCourses.isNotEmpty) ...[
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -1180,14 +1579,22 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706), size: 20),
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: Color(0xFFD97706),
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           isArabic
-                              ? 'مواد سابقة متبقية للإعادة (${state.getFailedOrUnpassedCourses().length} مقررات غير مجتازة)'
-                              : 'Backlog / Retake Courses (${state.getFailedOrUnpassedCourses().length} unpassed)',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF92400E)),
+                              ? 'مواد سابقة متبقية للإعادة (${backlogCourses.length} مقررات غير مجتازة)'
+                              : 'Backlog / Retake Courses (${backlogCourses.length} unpassed)',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: Color(0xFF92400E),
+                          ),
                         ),
                       ),
                     ],
@@ -1197,19 +1604,28 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     isArabic
                         ? 'حدد المواد التي ترغب في إعادة تسجيلها ودراستها هذا الفصل مع موادك الحالية:'
                         : 'Select courses you want to retake this term along with your current schedule:',
-                    style: const TextStyle(fontSize: 11, color: Color(0xFFB45309)),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFFB45309),
+                    ),
                   ),
                   const SizedBox(height: 10),
-                  ...state.getFailedOrUnpassedCourses().map((course) {
-                    final isEnrolled = state.currentTermCourseCodes.contains(course.code);
+                  ...backlogCourses.map((course) {
+                    final isEnrolled = state.currentTermCourseCodes.contains(
+                      course.code,
+                    );
                     return Container(
                       margin: const EdgeInsets.only(bottom: 6),
                       child: Material(
-                        color: isEnrolled ? const Color(0xFFFFFBEB) : Colors.white,
+                        color: isEnrolled
+                            ? const Color(0xFFFFFBEB)
+                            : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                           side: BorderSide(
-                            color: isEnrolled ? const Color(0xFFD97706) : AppColors.borderSubtle,
+                            color: isEnrolled
+                                ? const Color(0xFFD97706)
+                                : AppColors.borderSubtle,
                             width: isEnrolled ? 1.5 : 1,
                           ),
                         ),
@@ -1218,14 +1634,23 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                           activeColor: const Color(0xFFD97706),
                           title: Text(
                             course.localizedName(isArabic),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                            ),
                           ),
                           subtitle: Text(
                             '${course.code} • ${course.credits} Cr • ${isArabic ? 'مقرر إعادة' : 'Retake'}',
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFFD97706), fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: Color(0xFFD97706),
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           onChanged: (_) {
-                            context.read<AcademicProfileCubit>().toggleCurrentTermCourse(course.code);
+                            context
+                                .read<AcademicProfileCubit>()
+                                .toggleCurrentTermCourse(course.code);
                           },
                         ),
                       ),
@@ -1246,28 +1671,51 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   isArabic
                       ? 'مواد الفصل الدراسي الحالي المقررة (${relevantCourses.length})'
                       : 'Designated Current Term Courses (${relevantCourses.length})',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (relevantCourses.isNotEmpty)
                 InkWell(
                   onTap: () {
-                    final allSelected = relevantCourses.every((c) => state.currentTermCourseCodes.contains(c.code));
+                    final allSelected = relevantCourses.every(
+                      (c) => state.currentTermCourseCodes.contains(c.code),
+                    );
                     if (allSelected) {
-                      context.read<AcademicProfileCubit>().clearCurrentTermCourses();
+                      context
+                          .read<AcademicProfileCubit>()
+                          .setAllCurrentTermCourses(
+                            state.currentTermCourseCodes.difference(
+                              relevantCourses.map((c) => c.code).toSet(),
+                            ),
+                          );
                     } else {
-                      context.read<AcademicProfileCubit>().setAllCurrentTermCourses(relevantCourses.map((c) => c.code));
+                      context
+                          .read<AcademicProfileCubit>()
+                          .setAllCurrentTermCourses({
+                            ...state.currentTermCourseCodes,
+                            ...relevantCourses.map((c) => c.code),
+                          });
                     }
                   },
                   borderRadius: BorderRadius.circular(6),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          relevantCourses.every((c) => state.currentTermCourseCodes.contains(c.code))
+                          relevantCourses.every(
+                                (c) => state.currentTermCourseCodes.contains(
+                                  c.code,
+                                ),
+                              )
                               ? Icons.check_box_outlined
                               : Icons.playlist_add_check,
                           size: 16,
@@ -1275,9 +1723,15 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          relevantCourses.every((c) => state.currentTermCourseCodes.contains(c.code))
+                          relevantCourses.every(
+                                (c) => state.currentTermCourseCodes.contains(
+                                  c.code,
+                                ),
+                              )
                               ? (isArabic ? 'إلغاء تحديد الكل' : 'Deselect All')
-                              : (isArabic ? 'تحديد مواد الترم' : 'Select Term Courses'),
+                              : (isArabic
+                                    ? 'تحديد مواد الترم'
+                                    : 'Select Term Courses'),
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -1304,13 +1758,22 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   child: Center(
                     child: Column(
                       children: [
-                        const Icon(Icons.search_off_outlined, size: 36, color: AppColors.textMuted),
+                        const Icon(
+                          Icons.search_off_outlined,
+                          size: 36,
+                          color: AppColors.textMuted,
+                        ),
                         const SizedBox(height: 8),
                         Text(
                           isArabic
                               ? 'لا توجد مقررات محددة لهذا السيمستر والتخصص حالياً.'
-                              : 'No courses registered for this semester and major combination.',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                              : (state.isSummer
+                                    ? 'Summer courses require a published university schedule.'
+                                    : 'No eligible courses. Review your passed courses and prerequisites.'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -1323,16 +1786,26 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final course = relevantCourses[index];
-                    final isEnrolled = state.currentTermCourseCodes.contains(course.code);
-                    final failedCodes = state.getFailedOrUnpassedCourses().map((c) => c.code).toSet();
-                    final hasFailedPrereq = course.prerequisites.any((req) => failedCodes.contains(req));
+                    final isEnrolled = state.currentTermCourseCodes.contains(
+                      course.code,
+                    );
+                    final failedCodes = backlogCourses
+                        .map((c) => c.code)
+                        .toSet();
+                    final hasFailedPrereq = course.prerequisites.any(
+                      (req) => failedCodes.contains(req),
+                    );
 
                     return Material(
-                      color: isEnrolled ? const Color(0xFFEFF6FF) : Colors.white,
+                      color: isEnrolled
+                          ? const Color(0xFFEFF6FF)
+                          : Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                         side: BorderSide(
-                          color: isEnrolled ? AppColors.primaryRoyalBlue : AppColors.borderSubtle,
+                          color: isEnrolled
+                              ? AppColors.primaryRoyalBlue
+                              : AppColors.borderSubtle,
                           width: isEnrolled ? 1.5 : 1,
                         ),
                       ),
@@ -1341,19 +1814,28 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                         activeColor: AppColors.primaryRoyalBlue,
                         title: Text(
                           course.localizedName(isArabic),
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               '${course.code} • ${course.credits} ${s.creditHours} (${course.department})',
-                              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textMuted,
+                              ),
                             ),
                             if (hasFailedPrereq) ...[
                               const SizedBox(height: 3),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFEF3C7),
                                   borderRadius: BorderRadius.circular(4),
@@ -1362,14 +1844,20 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                                   isArabic
                                       ? '⚠️ تحذير: لم تجتز المتطلب السابق (${course.prerequisites.join(', ')})'
                                       : '⚠️ Warning: Unmet prerequisite (${course.prerequisites.join(', ')})',
-                                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFFB45309),
+                                  ),
                                 ),
                               ),
                             ],
                           ],
                         ),
                         onChanged: (_) {
-                          context.read<AcademicProfileCubit>().toggleCurrentTermCourse(course.code);
+                          context
+                              .read<AcademicProfileCubit>()
+                              .toggleCurrentTermCourse(course.code);
                         },
                       ),
                     );
@@ -1392,7 +1880,9 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryRoyalBlue : const Color(0xFFF1F5F9),
+          color: isSelected
+              ? AppColors.primaryRoyalBlue
+              : const Color(0xFFF1F5F9),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected ? AppColors.primaryRoyalBlue : Colors.transparent,
@@ -1446,10 +1936,18 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 6.0),
       child: ChoiceChip(
-        label: Text(label, style: TextStyle(fontSize: 11, fontWeight: isSelected ? FontWeight.bold : FontWeight.w500)),
+        label: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          ),
+        ),
         selected: isSelected,
         selectedColor: AppColors.primaryRoyalBlue,
-        labelStyle: TextStyle(color: isSelected ? Colors.white : AppColors.textMain),
+        labelStyle: TextStyle(
+          color: isSelected ? Colors.white : AppColors.textMain,
+        ),
         onSelected: (_) {
           setState(() => _activeCategoryFilter = categoryKey);
         },
