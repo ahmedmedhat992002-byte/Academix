@@ -1,741 +1,299 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Acadmix | Academic Advising and Decision Support for EELU</title>
-  <meta name="description" content="Acadmix connects EELU Faculty of Business Administration students, academic advisors, and administrators with encoded credit bylaws, 8 AI study tools, live timetable sync, and official PDF reporting.">
-  <meta property="og:title" content="Acadmix | Academic Advising and Decision Support for EELU">
-  <meta property="og:description" content="Automated credit hour bylaws, proactive student risk detection, and live timetable synchronization across three university portals.">
-  <meta property="og:image" content="assets/app_icon.png">
-  <meta property="og:type" content="website">
-  <link rel="icon" type="image/png" href="assets/app_icon.png">
-
-  <!-- Approved Fonts: Geist and Geist Mono (B1) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <!-- Approved Icon Family: Phosphor Icons (B6) -->
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
-
-  <link rel="stylesheet" href="styles.css">
-
-  <!-- AEO FAQ Schema (A7) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "Who is Acadmix built for?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Acadmix is built for students, academic advisors, and college administrators at the EELU Faculty of Business Administration operating under the credit hour system."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How does Acadmix prevent registration errors?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Acadmix encodes the official 120 course catalog, prerequisite chains, and GPA based credit caps of 12, 18, and 21 hours directly in application logic."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "What happens when the internet connection drops on campus?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Acadmix uses an offline first local storage engine so students can inspect timetables, run GPA simulations, and check graduation progress without connectivity."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How do timetable updates reach students?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "When an advisor or administrator publishes a semester timetable or calendar deadline, all connected student views refresh automatically and receive a live notification."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can advisors and students export official PDF documents?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. Students can export their weekly timetable and unofficial academic transcript as PDFs, and advisors can export cohort risk reports for department chairs."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How is student data protected across roles?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Access is enforced through role specific staff passcodes and PostgreSQL Row Level Security policies in Supabase."
-        }
-      }
-    ]
-  }
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Academix | خطتك الجامعية بوضوح، من أول فصل لحد التخرج</title>
+<meta name="description" content="Academix تطبيق تخطيط أكاديمي لطلاب EELU: لائحة 130 ساعة، Management وتخصصاته الفرعية، قواعد تسجيل واضحة، وجدول الامتحانات الرسمي.">
+<link rel="icon" href="assets/app_icon.png">
+<style>
+:root{
+  --ink:#0b1026; --ink2:#131a3a; --paper:#f6f7fb; --card:#ffffff;
+  --violet:#6c4cf1; --violet2:#8b6cff; --teal:#00c2a8; --amber:#ffb020;
+  --muted:#5b6280; --line:#e6e8f2; --radius:22px;
+  --shadow:0 24px 60px -24px rgba(19,26,58,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.75;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{max-width:100%}
+.wrap{width:min(1160px,92%);margin-inline:auto}
+h1,h2,h3{line-height:1.35}
+.grad{background:linear-gradient(90deg,var(--violet),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* nav */
+nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(246,247,251,.82);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:28px;padding:14px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem}
+.logo img{width:38px;height:38px;border-radius:10px}
+.nav-links{display:flex;gap:22px;margin-inline-start:auto;font-weight:600;color:var(--muted);font-size:.95rem}
+.nav-links a:hover{color:var(--violet)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:999px;font-weight:700;transition:.25s;border:2px solid transparent}
+.btn-primary{background:linear-gradient(120deg,var(--violet),var(--violet2));color:#fff;box-shadow:0 14px 30px -12px rgba(108,76,241,.65)}
+.btn-primary:hover{transform:translateY(-2px)}
+.btn-ghost{border-color:var(--line);background:#fff}
+.btn-ghost:hover{border-color:var(--violet);color:var(--violet)}
+.btn-nav{padding:9px 20px}
+/* hero */
+.hero{position:relative;padding:84px 0 70px;background:
+  radial-gradient(700px 420px at 88% -10%,rgba(108,76,241,.20),transparent 60%),
+  radial-gradient(620px 420px at 4% 0%,rgba(0,194,168,.18),transparent 60%),
+  linear-gradient(180deg,#eef0ff,var(--paper))}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.badge{display:inline-flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:700;font-size:.88rem;color:var(--violet);box-shadow:0 8px 20px -12px rgba(19,26,58,.25)}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--teal);display:inline-block}
+.hero h1{font-size:clamp(2.1rem,5vw,3.5rem);font-weight:900;margin:20px 0 14px}
+.hero p.lead{font-size:1.15rem;color:var(--muted);max-width:34rem}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.hero-note{margin-top:16px;color:var(--muted);font-size:.92rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:44px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center}
+.stat b{display:block;font-size:1.7rem;color:var(--violet)}
+.stat span{color:var(--muted);font-size:.88rem;font-weight:600}
+/* phone mock */
+.phone-wrap{position:relative;display:flex;justify-content:center}
+.phone{width:min(320px,86vw);background:var(--ink);border-radius:44px;padding:12px;box-shadow:var(--shadow);transform:rotate(-2deg)}
+.screen{background:linear-gradient(180deg,#171f47,#0e1430);border-radius:34px;padding:24px 20px;color:#eef0ff;min-height:520px}
+.screen .hello{color:#aab3e6;font-size:.9rem}
+.screen h3{font-size:1.35rem;margin-bottom:18px}
+.ring{width:150px;height:150px;margin:8px auto 18px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--teal) 0 52%,rgba(255,255,255,.14) 52% 100%)}
+.ring div{width:118px;height:118px;border-radius:50%;background:#141b40;display:grid;place-items:center;text-align:center}
+.ring b{font-size:1.6rem;display:block;line-height:1.1}
+.ring span{font-size:.78rem;color:#aab3e6}
+.mini{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:13px 15px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:.92rem}
+.mini b{color:#fff}
+.pill{background:rgba(0,194,168,.18);color:#4fe3cd;border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:700}
+.pill.amber{background:rgba(255,176,32,.16);color:#ffc95e}
+.float-chip{position:absolute;background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:12px 16px;font-weight:700;font-size:.9rem;display:flex;gap:8px;align-items:center}
+.chip1{top:36px;inset-inline-start:2%}
+.chip2{bottom:44px;inset-inline-end:0}
+/* sections */
+section{padding:78px 0}
+.sec-head{max-width:44rem;margin:0 auto 44px;text-align:center}
+.sec-head .kicker{color:var(--violet);font-weight:800;letter-spacing:.02em}
+.sec-head h2{font-size:clamp(1.7rem,3.6vw,2.5rem);font-weight:900;margin:8px 0}
+.sec-head p{color:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px;transition:.25s}
+.card:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:transparent}
+.icon{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:1.5rem;margin-bottom:16px;background:linear-gradient(135deg,rgba(108,76,241,.14),rgba(0,194,168,.14))}
+.card h3{margin-bottom:8px}
+.card p{color:var(--muted)}
+/* regulation */
+.dark{background:linear-gradient(160deg,var(--ink),var(--ink2));color:#eef0ff;border-radius:36px;padding:56px clamp(20px,5vw,56px);position:relative;overflow:hidden}
+.dark::after{content:"130";position:absolute;inset-inline-end:-10px;bottom:-70px;font-size:15rem;font-weight:900;color:rgba(255,255,255,.05);line-height:1}
+.dark h2{font-size:clamp(1.7rem,3.6vw,2.4rem);font-weight:900}
+.dark .sub{color:#aab3e6;max-width:40rem;margin:10px 0 34px}
+.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;position:relative;z-index:1}
+.tl{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:20px}
+.tl b{color:#4fe3cd;display:block;font-size:1.05rem}
+.tl span{color:#c6cbf0;font-size:.93rem}
+.subspecs{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.subspecs span{background:rgba(139,108,255,.18);border:1px solid rgba(139,108,255,.45);color:#d9d0ff;border-radius:999px;padding:7px 18px;font-weight:700;font-size:.93rem}
+/* roles */
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.role{border-radius:var(--radius);padding:30px;color:#fff;position:relative;overflow:hidden}
+.role h3{font-size:1.3rem;margin-bottom:6px}
+.role p{opacity:.92}
+.role ul{list-style:none;margin-top:16px;display:grid;gap:9px}
+.role li::before{content:"✓ ";font-weight:900}
+.r-student{background:linear-gradient(150deg,#6c4cf1,#4a2fd6)}
+.r-admin{background:linear-gradient(150deg,#00a98f,#00796b)}
+.r-adviser{background:linear-gradient(150deg,#f59e0b,#d97706)}
+.flow{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:34px;font-weight:700;color:var(--muted)}
+.flow b{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 20px;color:var(--ink)}
+.flow i{color:var(--violet);font-style:normal;font-size:1.2rem}
+/* exams */
+.exam-box{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:32px;padding:clamp(24px,4vw,48px);box-shadow:var(--shadow)}
+.exam-list{display:grid;gap:12px}
+.exam{display:flex;justify-content:space-between;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.exam b{display:block}
+.exam span{color:var(--muted);font-size:.9rem}
+.exam .when{text-align:end;color:var(--violet);font-weight:800;white-space:nowrap}
+/* faq + cta */
+details{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin-bottom:12px}
+summary{font-weight:800;cursor:pointer}
+details p{color:var(--muted);margin-top:8px}
+.cta{background:linear-gradient(130deg,var(--violet),#4a2fd6 55%,#0a8f7d);color:#fff;border-radius:36px;padding:60px clamp(22px,6vw,64px);text-align:center}
+.cta h2{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:900}
+.cta p{opacity:.93;max-width:36rem;margin:12px auto 28px}
+.btn-white{background:#fff;color:var(--violet)}
+.btn-white:hover{transform:translateY(-2px)}
+footer{padding:44px 0 54px;color:var(--muted);font-size:.93rem}
+.foot{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:28px}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+@media(max-width:900px){
+  .hero-grid,.exam-box{grid-template-columns:1fr}
+  .grid3,.roles{grid-template-columns:1fr}
+  .timeline{grid-template-columns:repeat(2,1fr)}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .nav-links{display:none}
+  .float-chip{display:none}
+  section{padding:56px 0}
+}
+</style>
 </head>
 <body>
-  <a href="#main-content" class="skip-link button-sm">Skip to content</a>
-
-  <!-- B7. Floating Centered Navigation -->
-  <header class="nav-wrapper">
-    <nav class="floating-nav" aria-label="Primary navigation">
-      <a href="#hero" class="brand-link">
-        <img src="assets/logo.svg" alt="Acadmix emblem" class="brand-logo" width="24" height="24">
-        <span class="title-4">Acadmix</span>
-      </a>
-
-      <ul class="nav-links">
-        <li><a href="#benefits" class="nav-link title-4">Benefits</a></li>
-        <li><a href="#workflow" class="nav-link title-4">Workflow</a></li>
-        <li><a href="#team" class="nav-link title-4">Team</a></li>
-        <li><a href="#faq" class="nav-link title-4">FAQ</a></li>
-      </ul>
-
-      <a href="#download" class="btn btn-primary button-sm nav-cta nav-cta-desktop">
-        <i class="ph ph-download-simple" aria-hidden="true"></i>
-        <span>Download Android APK</span>
-      </a>
-
-      <button type="button" id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation menu">
-        <span class="hamburger-box" aria-hidden="true">
-          <span class="hamburger-line top"></span>
-          <span class="hamburger-line mid"></span>
-          <span class="hamburger-line bot"></span>
-        </span>
-      </button>
-    </nav>
-  </header>
-
-  <!-- B7. Full Height Mobile Menu -->
-  <div id="mobile-menu" class="mobile-menu" aria-hidden="true">
-    <ul class="mobile-menu-list">
-      <li class="mobile-menu-item"><a href="#benefits" class="mobile-menu-link heading-4">Benefits</a></li>
-      <li class="mobile-menu-item"><a href="#workflow" class="mobile-menu-link heading-4">Workflow</a></li>
-      <li class="mobile-menu-item"><a href="#team" class="mobile-menu-link heading-4">Team and proof</a></li>
-      <li class="mobile-menu-item"><a href="#faq" class="mobile-menu-link heading-4">FAQ</a></li>
-      <li class="mobile-menu-item">
-        <a href="#download" class="btn btn-primary button-md" style="margin-top: var(--space-200);">
-          <i class="ph ph-download-simple" aria-hidden="true"></i>
-          <span>Download Android APK</span>
-        </a>
-      </li>
-    </ul>
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#"><img src="assets/app_icon.png" alt="Academix">Academix</a>
+    <div class="nav-links">
+      <a href="#features">المميزات</a><a href="#regulation">اللائحة 130</a>
+      <a href="#roles">قواعد التسجيل</a><a href="#exams">الامتحانات</a><a href="#faq">الأسئلة</a>
+    </div>
+    <a class="btn btn-primary btn-nav" href="https://github.com/ahmedmedhat992002-byte/Academix/releases/download/v1.0.0/acadmix-release.apk">تحميل APK</a>
   </div>
+</nav>
 
-  <main id="main-content">
-    <!-- =======================================================
-         1. HERO SECTION (Centered Editorial + Live Interactive Product Shell)
-         ======================================================= -->
-    <section id="hero" class="hero">
-      <div class="container">
-        <div class="hero-header">
-          <div class="pill caption-3">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span>EELU Faculty of Business Administration</span>
-          </div>
-
-          <h1 class="heading-1 hero-heading">
-            Proactive advising<br>
-            without registration errors
-          </h1>
-
-          <p class="body-3 hero-subheading">
-            Acadmix connects EELU students, academic advisors, and college administrators in one platform with encoded credit hour bylaws, eight AI study tools, and instant schedule synchronization.
-          </p>
-
-          <div class="hero-actions">
-            <a href="https://github.com/ahmedmedhat992002-byte/Academix/releases/download/v1.0.0/acadmix-release.apk" download="acadmix-release.apk" class="btn btn-primary button-md">
-              <i class="ph ph-download-simple" aria-hidden="true"></i>
-              <span>Download Android APK</span>
-            </a>
-
-            <div class="hero-proof caption-1">
-              <i class="ph ph-check-circle" style="color: var(--accent-emerald);" aria-hidden="true"></i>
-              <span class="font-mono">120</span>
-              <span>EELU courses,</span>
-              <span class="font-mono">3</span>
-              <span>synchronized portals,</span>
-              <span class="font-mono">26/26</span>
-              <span>automated tests passing</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Hero Product Workspace Showcase -->
-        <div class="workspace-shell" aria-label="Interactive preview of Acadmix portals">
-          <div class="workspace-topbar">
-            <div style="display: flex; align-items: center; gap: var(--space-200);">
-              <div class="window-dots" aria-hidden="true">
-                <span class="window-dot dot-red"></span>
-                <span class="window-dot dot-amber"></span>
-                <span class="window-dot dot-teal"></span>
-              </div>
-              <div class="portal-tabs" role="tablist" aria-label="Acadmix portal views">
-                <button type="button" role="tab" aria-selected="true" class="portal-tab button-sm is-active" data-portal="student">
-                  <i class="ph ph-student" aria-hidden="true"></i>
-                  <span>Student</span>
-                </button>
-                <button type="button" role="tab" aria-selected="false" class="portal-tab button-sm" data-portal="advisor">
-                  <i class="ph ph-chalkboard-teacher" aria-hidden="true"></i>
-                  <span>Advisor</span>
-                </button>
-                <button type="button" role="tab" aria-selected="false" class="portal-tab button-sm" data-portal="admin">
-                  <i class="ph ph-buildings" aria-hidden="true"></i>
-                  <span>College DSS</span>
-                </button>
-              </div>
-            </div>
-
-            <div style="display: inline-flex; align-items: center; gap: var(--space-75);">
-              <span class="live-dot" aria-hidden="true"></span>
-              <span class="caption-4 font-mono" style="color: var(--text-secondary);">University Academic Cloud: Online</span>
-            </div>
-          </div>
-
-          <div class="workspace-grid">
-            <div id="phone-mockup-pane" class="workspace-pane" role="tabpanel"></div>
-            <div id="engine-inspector-pane" class="workspace-pane"></div>
-          </div>
-        </div>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="badge"><i></i> لائحة جديدة · 130 ساعة معتمدة</span>
+      <h1>خطتك الجامعية بوضوح،<br><span class="grad">من أول فصل لحد التخرج</span></h1>
+      <p class="lead">Academix بيجمع الطالب والـAdmin والـAdviser في مكان واحد: خطة تخصصك بالساعات، تسجيل مقررات بقواعد واضحة، وجدول الامتحانات الرسمي — من غير لخبطة ولا مفاجآت.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/ahmedmedhat992002-byte/Academix/releases/download/v1.0.0/acadmix-release.apk">⬇ تحميل التطبيق للأندرويد</a>
+        <a class="btn btn-ghost" href="#regulation">اكتشف اللائحة الجديدة</a>
       </div>
-    </section>
-
-    <!-- =======================================================
-         2. PROBLEM TO SOLUTION & ASYMMETRIC BENTO GRID
-         ======================================================= -->
-    <section id="benefits" class="section">
-      <div class="container">
-        <div class="section-header reveal">
-          <span class="caption-3 kicker">Problem to solution</span>
-          <h2 class="heading-2">Replace manual advising bottlenecks with live academic intelligence</h2>
-          <p class="body-3 section-desc">
-            In credit hour programs, a single missed prerequisite or late midterm warning costs a student an entire semester. Acadmix enforces college rules upfront and flags academic risk weeks before final exams.
-          </p>
-        </div>
-
-        <div class="bento-grid">
-          <!-- Bento 1 (Wide 7 cols): Bylaws Graph Visual -->
-          <article class="card bento-wide reveal">
-            <div>
-              <div class="card-icon" style="margin-bottom: var(--space-100);">
-                <i class="ph ph-shield-check" aria-hidden="true"></i>
-              </div>
-              <h3 class="title-1">Zero invalid course registrations</h3>
-              <p class="body-5 card-body" style="margin-top: var(--space-75);">
-                <strong>Bylaws enforced in code</strong> across all 120 catalog courses, validating prerequisite chains and GPA credit limits of 12, 18, or 21 hours before submission.
-              </p>
-            </div>
-
-            <div class="bento-visual" aria-label="Prerequisite graph diagram">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span class="caption-4 font-mono" style="color: var(--text-secondary);">Prerequisite DAG Validation</span>
-                <span class="status-tag tag-teal caption-4 font-mono">Eligible</span>
-              </div>
-              <div class="dag-chain">
-                <div class="dag-node">
-                  <i class="ph ph-check-circle" style="color: var(--accent-teal);" aria-hidden="true"></i>
-                  <span class="caption-3 font-mono">MGT101 (B+)</span>
-                </div>
-                <i class="ph ph-arrow-right" style="color: var(--text-secondary);" aria-hidden="true"></i>
-                <div class="dag-node">
-                  <i class="ph ph-check-circle" style="color: var(--accent-teal);" aria-hidden="true"></i>
-                  <span class="caption-3 font-mono">MIS202 (A)</span>
-                </div>
-                <i class="ph ph-arrow-right" style="color: var(--text-secondary);" aria-hidden="true"></i>
-                <div class="dag-node" style="border-color: var(--accent-blue-border); background-color: var(--accent-blue-soft);">
-                  <i class="ph ph-lock-open" style="color: #60A5FA;" aria-hidden="true"></i>
-                  <span class="caption-3 font-mono" style="color: #BFDBFE;">MIS303 Unlocked</span>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Bento 2 (Narrow 5 cols): AI Academic Copilot -->
-          <article class="card bento-narrow reveal">
-            <div>
-              <div class="card-icon icon-violet" style="margin-bottom: var(--space-100);">
-                <i class="ph ph-brain" aria-hidden="true"></i>
-              </div>
-              <h3 class="title-1">Early intervention before finals</h3>
-              <p class="body-5 card-body" style="margin-top: var(--space-75);">
-                <strong>Eight integrated AI tools</strong> combine midterm scores, attendance thresholds, and prior grades to compute course success odds and 7 day rescue plans.
-              </p>
-            </div>
-
-            <div class="bento-visual">
-              <div style="display: flex; justify-content: space-between;">
-                <span class="caption-4 font-mono" style="color: var(--text-secondary);">ML Success Predictor</span>
-                <span class="caption-3 font-mono" style="color: var(--accent-violet);">84% Mastery</span>
-              </div>
-              <div class="progress-track">
-                <div class="progress-fill" style="width: 84%; background-color: var(--accent-violet);"></div>
-              </div>
-              <span class="caption-5" style="color: var(--text-secondary);">Calculated from prerequisite grade, attendance, and midterm trajectory.</span>
-            </div>
-          </article>
-
-          <!-- Bento 3 (Narrow 5 cols): Weekly Timetable Matrix -->
-          <article class="card bento-narrow reveal">
-            <div>
-              <div class="card-icon icon-teal" style="margin-bottom: var(--space-100);">
-                <i class="ph ph-calendar-check" aria-hidden="true"></i>
-              </div>
-              <h3 class="title-1">Instant schedule and deadline sync</h3>
-              <p class="body-5 card-body" style="margin-top: var(--space-75);">
-                <strong>Live college publishing</strong> pushes semester timetables, Zoom links, hall rooms, and exam countdowns directly to student screens with unread alert badges.
-              </p>
-            </div>
-
-            <div class="bento-visual">
-              <span class="caption-4 font-mono" style="color: var(--text-secondary);">Sunday to Thursday Grid</span>
-              <div class="schedule-strip">
-                <div class="day-cell">
-                  <span class="caption-4 font-mono">Sun</span>
-                  <span class="caption-5" style="color: var(--accent-teal);">Hall 101</span>
-                </div>
-                <div class="day-cell">
-                  <span class="caption-4 font-mono">Mon</span>
-                  <span class="caption-5" style="color: #60A5FA;">Zoom</span>
-                </div>
-                <div class="day-cell">
-                  <span class="caption-4 font-mono">Tue</span>
-                  <span class="caption-5" style="color: var(--accent-teal);">Lab 2</span>
-                </div>
-                <div class="day-cell">
-                  <span class="caption-4 font-mono">Wed</span>
-                  <span class="caption-5" style="color: var(--accent-teal);">Hall 201</span>
-                </div>
-                <div class="day-cell">
-                  <span class="caption-4 font-mono">Thu</span>
-                  <span class="caption-5" style="color: #60A5FA;">Zoom</span>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Bento 4 (Wide 7 cols): Official PDF Reporting -->
-          <article class="card bento-wide reveal">
-            <div>
-              <div class="card-icon icon-amber" style="margin-bottom: var(--space-100);">
-                <i class="ph ph-file-pdf" aria-hidden="true"></i>
-              </div>
-              <h3 class="title-1">Print ready official reporting</h3>
-              <p class="body-5 card-body" style="margin-top: var(--space-75);">
-                <strong>Structured PDF generation</strong> produces bilingual student transcripts, weekly schedules, and advisor at risk cohort reports formatted for department chairs.
-              </p>
-            </div>
-
-            <div class="bento-visual">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span class="caption-4 font-mono" style="color: var(--text-primary);">EELU Official Transcript Export</span>
-                <span class="status-tag tag-amber caption-5 font-mono">Bilingual PDF</span>
-              </div>
-              <div class="course-row">
-                <span class="caption-4 font-mono">Student Timetable</span>
-                <span class="caption-5" style="color: var(--text-secondary);">Sun to Thu halls and Zoom</span>
-              </div>
-              <div class="course-row">
-                <span class="caption-4 font-mono">Advisor Risk Report</span>
-                <span class="caption-5" style="color: var(--text-secondary);">Probation list and attendance summary</span>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         3. MANDATORY TAGLINE REVEAL SECTION (B11)
-         ======================================================= -->
-    <section class="tagline-section" aria-label="Core value statement">
-      <div class="container">
-        <div class="tagline-box">
-          <p id="tagline-reveal-text" class="heading-2">
-            Prevent academic probation early.<br>
-            Guide every credit hour with clarity.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         4. HOW IT WORKS (3 Steps)
-         ======================================================= -->
-    <section id="workflow" class="section">
-      <div class="container">
-        <div class="section-header reveal">
-          <span class="caption-3" style="color: var(--accent-emerald);">How it works</span>
-          <h2 class="heading-2">From onboarding to graduation planning in three steps</h2>
-          <p class="body-3 section-desc">
-            Each portal operates on the same unified database with role based access control and offline local caching.
-          </p>
-        </div>
-
-        <div class="grid-3">
-          <article class="card reveal">
-            <div>
-              <span class="status-tag tag-blue caption-3 font-mono">Step 01</span>
-              <h3 class="title-1" style="margin-top: var(--space-200);">Record your academic baseline</h3>
-              <p class="body-5 card-body" style="margin-top: var(--space-75);">
-                Sign in with your university role, select completed courses and grades, and let Acadmix compute your live cumulative GPA and earned credits.
-              </p>
-            </div>
-          </article>
-
-          <article class="card reveal">
-            <div>
-              <span class="status-tag tag-teal caption-3 font-mono">Step 02</span>
-              <h3 class="title-1" style="margin-top: var(--space-200);">Plan and validate with AI</h3>
-              <p class="body-5 card-body" style="margin-top: var(--space-75);">
-                Compare Plan A and Plan B degree scenarios, detect prerequisite gaps, and consult the advising chatbot grounded in official EELU bylaws.
-              </p>
-            </div>
-          </article>
-
-          <article class="card reveal">
-            <div>
-              <span class="status-tag tag-amber caption-3 font-mono">Step 03</span>
-              <h3 class="title-1" style="margin-top: var(--space-200);">Approve, sync, and track live</h3>
-              <p class="body-5 card-body" style="margin-top: var(--space-75);">
-                Advisors approve semester plans, resolve student petitions, and publish updated timetables that refresh student dashboards immediately.
-              </p>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         5. VERIFIED PROOF, TEAM & WALKTHROUGH REQUEST
-         ======================================================= -->
-    <section id="team" class="section section-surface">
-      <div class="container">
-        <div class="section-header reveal">
-          <span class="caption-3" style="color: var(--accent-emerald);">Verified project telemetry</span>
-          <h2 class="heading-2">Built and tested for EELU under academic supervision</h2>
-          <p class="body-3 section-desc">
-            Supervised by Dr. Ganna and engineered by a nine member graduation team using Flutter, BLoC, and Supabase.
-          </p>
-        </div>
-
-        <!-- 4-Column Engineering Metrics Strip -->
-        <div class="grid-4" style="margin-bottom: var(--space-400);">
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <span class="caption-1" style="color: var(--text-secondary);">Automated tests</span>
-            <p class="heading-3 font-mono">26 / 26</p>
-            <p class="body-6 card-body">All unit and widget suites verified passing.</p>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <span class="caption-1" style="color: var(--text-secondary);">Dart analyzer</span>
-            <p class="heading-3 font-mono">0 issues</p>
-            <p class="body-6 card-body">Zero errors or lint warnings across lib.</p>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <span class="caption-1" style="color: var(--text-secondary);">Curriculum catalog</span>
-            <p class="heading-3 font-mono">120</p>
-            <p class="body-6 card-body">Official courses with prerequisite links.</p>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <span class="caption-1" style="color: var(--text-secondary);">Release package</span>
-            <p class="heading-3 font-mono">68.7 MB</p>
-            <p class="body-6 card-body">Signed Android production APK ready.</p>
-          </article>
-        </div>
-
-        <!-- Supervisor Spotlight Card -->
-        <article class="card reveal" style="background-color: var(--bg-canvas); margin-bottom: var(--space-200);">
-          <div class="team-row">
-            <div class="avatar-badge" style="border-color: var(--accent-emerald);">
-              <i class="ph ph-graduation-cap" style="color: var(--accent-emerald);" aria-hidden="true"></i>
-            </div>
-            <div>
-              <span class="caption-3" style="color: var(--accent-emerald);">Project supervisor</span>
-              <h3 class="title-1">Dr. Ganna</h3>
-              <p class="body-6 card-body">Academic supervision, bylaws validation, and evaluation oversight.</p>
-            </div>
-          </div>
-        </article>
-
-        <!-- 3x3 Team Directory -->
-        <div class="grid-3" style="margin-bottom: var(--space-600);">
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">HK</div>
-              <div>
-                <h3 class="title-3">Hossam eldin khaled</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">Flutter development</p>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">MS</div>
-              <div>
-                <h3 class="title-3">Mostafa Sayed</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">Academic analytics</p>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">SE</div>
-              <div>
-                <h3 class="title-3">Salma Ebrahim</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">UX and UI design</p>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">AM</div>
-              <div>
-                <h3 class="title-3">Ahmed Mahmoud</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">Database and access control</p>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">ER</div>
-              <div>
-                <h3 class="title-3">Esraa Ramadan</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">Registration and graduation rules</p>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">GA</div>
-              <div>
-                <h3 class="title-3">Ganna ahmed</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">Academic advising workflows</p>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">OG</div>
-              <div>
-                <h3 class="title-3">Olga Gerges</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">Quality assurance and testing</p>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">AO</div>
-              <div>
-                <h3 class="title-3">Abdelrhman omar</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">Integration and release builds</p>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal" style="background-color: var(--bg-canvas);">
-            <div class="team-row">
-              <div class="avatar-badge title-4 font-mono">LH</div>
-              <div>
-                <h3 class="title-3">Lamar Hesham</h3>
-                <p class="caption-2" style="color: var(--text-secondary);">Cloud and offline infrastructure</p>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <!-- Walkthrough Request Form -->
-        <div class="form-card reveal" style="background-color: var(--bg-canvas);">
-          <div>
-            <h3 class="heading-5">Request a faculty walkthrough</h3>
-            <p class="body-5" style="color: var(--text-secondary); margin-top: var(--space-50);">
-              Evaluators, advisors, or students can request role specific portal credentials.
-            </p>
-          </div>
-
-          <form id="access-form" novalidate>
-            <div class="form-grid">
-              <div class="field">
-                <label for="req-name" class="title-4">Full name</label>
-                <input id="req-name" name="name" type="text" class="input body-5" placeholder="Enter your full name" required>
-                <span id="err-name" class="field-error caption-4" aria-live="polite"></span>
-              </div>
-
-              <div class="field">
-                <label for="req-email" class="title-4">Email address</label>
-                <input id="req-email" name="email" type="email" class="input body-5" placeholder="name@eelu.edu.eg" required>
-                <span id="err-email" class="field-error caption-4" aria-live="polite"></span>
-              </div>
-            </div>
-
-            <div class="field" style="margin-top: var(--space-100);">
-              <label for="req-role" class="title-4">Portal role</label>
-              <select id="req-role" name="role" class="input body-5">
-                <option value="Student">Student portal</option>
-                <option value="Advisor">Academic Advisor portal</option>
-                <option value="Admin">College Admin and DSS portal</option>
-              </select>
-            </div>
-
-            <div style="margin-top: var(--space-200); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-200);">
-              <button type="submit" id="form-submit" class="btn btn-secondary button-md">
-                Request walkthrough
-              </button>
-              <div id="form-status" class="status-banner caption-2" hidden role="status" aria-live="polite"></div>
-            </div>
-          </form>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         6. FAQ SECTION
-         ======================================================= -->
-    <section id="faq" class="section">
-      <div class="container">
-        <div class="section-header reveal">
-          <span class="caption-3" style="color: var(--accent-emerald);">Questions</span>
-          <h2 class="heading-2">Frequently asked questions</h2>
-          <p class="body-3 section-desc">
-            Clear answers on bylaws enforcement, offline access, security, and PDF exports.
-          </p>
-        </div>
-
-        <div class="faq-list">
-          <details class="faq-item reveal">
-            <summary class="faq-summary title-2">
-              <span>How does Acadmix enforce EELU credit hour bylaws?</span>
-              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
-            </summary>
-            <p class="body-5 faq-answer">
-              Every course in the 120 course catalog is mapped to its prerequisite graph and credit weight. Students under a 2.00 GPA are capped at 12 credits, standard standing allows up to 18 credits, and honor standing allows up to 21 credits.
-            </p>
-          </details>
-
-          <details class="faq-item reveal">
-            <summary class="faq-summary title-2">
-              <span>How do advisors identify at risk students early?</span>
-              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
-            </summary>
-            <p class="body-5 faq-answer">
-              The Advisor and Admin DSS views flag students whose GPA drops below 2.00 or whose recorded lecture attendance falls below 75 percent, surfacing interventions before final exams begin.
-            </p>
-          </details>
-
-          <details class="faq-item reveal">
-            <summary class="faq-summary title-2">
-              <span>What happens when an advisor publishes a new timetable?</span>
-              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
-            </summary>
-            <p class="body-5 faq-answer">
-              Publishing updates the shared timetable store immediately, triggers a live reactive refresh on student dashboards without requiring logout, and adds an unread badge alert.
-            </p>
-          </details>
-
-          <details class="faq-item reveal">
-            <summary class="faq-summary title-2">
-              <span>Does the app work without an active internet connection?</span>
-              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
-            </summary>
-            <p class="body-5 faq-answer">
-              Yes. Acadmix caches academic profiles, timetables, and calendar milestones in local device storage so students can inspect schedules and run GPA simulations anywhere.
-            </p>
-          </details>
-
-          <details class="faq-item reveal">
-            <summary class="faq-summary title-2">
-              <span>What PDF reports can be generated from the app?</span>
-              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
-            </summary>
-            <p class="body-5 faq-answer">
-              Students can print or share their weekly timetable and unofficial academic transcript in Arabic or English. Advisors can export an official cohort risk summary for department chairs.
-            </p>
-          </details>
-
-          <details class="faq-item reveal">
-            <summary class="faq-summary title-2">
-              <span>How are student petitions and excuses handled?</span>
-              <i class="ph ph-caret-down faq-caret" aria-hidden="true"></i>
-            </summary>
-            <p class="body-5 faq-answer">
-              Students submit medical excuses, midterm grade appeals, credit overload requests, or course withdrawals in app. Advisors review and approve or reject each petition with written feedback and instant student notifications.
-            </p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         7. RISK REVERSAL & FINAL CTA
-         ======================================================= -->
-
-    <section id="updates" class="section">
-      <div class="container">
-        <h2 class="heading-2">New regulation: 130 credit hours</h2>
-        <p class="body-3" style="color: var(--text-secondary); max-width: 760px;">
-          Academix now follows the new 130-credit-hour regulation. Management is the main
-          specialisation, with sub-specialisations in Marketing, Accounting, Finance and
-          Investment, Supply Chain Management, and MIS/BIS. The first four semesters are
-          shared (67 hours) and the sub-specialisation starts in semester five.
-        </p>
-        <p class="body-3" style="color: var(--text-secondary); max-width: 760px;">
-          Registration rules: first-year students are registered by Admin; from year two the
-          student registers and the Adviser approves or requests a revision with a reason.
-          Approved registrations are locked, with Admin override documented by reason.
-        </p>
-        <p class="body-3" style="color: var(--text-secondary); max-width: 760px;">
-          The official EELU Business final-exam schedule for Fall 2026/2027 (2–21 January 2027,
-          sessions 9:00–11:00 and 14:00–16:00) is built into the app, with your registered
-          courses highlighted. Admin can edit study plans and exam schedules at any time.
-        </p>
-      </div>
-    </section>
-
-    <section id="download" class="section">
-      <div class="container">
-        <div class="cta-surface-card reveal">
-          <div style="max-width: 680px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-200);">
-            <span class="caption-3" style="color: var(--accent-emerald);">Ready for Android installation</span>
-            <h2 class="heading-2">Install the verified Acadmix release build</h2>
-            <p class="body-3" style="color: var(--text-secondary);">
-              Free for university evaluation, runs offline first with zero external setup required, and packages all three portals in a single signed APK.
-            </p>
-            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-200);">
-              <a href="https://github.com/ahmedmedhat992002-byte/Academix/releases/download/v1.0.0/acadmix-release.apk" download="acadmix-release.apk" class="btn btn-primary button-md">
-                <i class="ph ph-download-simple" aria-hidden="true"></i>
-                <span>Download Android APK</span>
-              </a>
-              <span class="caption-2 font-mono" style="color: var(--text-secondary);">Android APK · 68.7 MB</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- =======================================================
-       8. FOOTER
-       ======================================================= -->
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-row">
-        <div style="display: flex; align-items: center; gap: var(--space-100);">
-          <img src="assets/logo.svg" alt="Acadmix logo" class="brand-logo" width="24" height="24">
-          <span class="caption-1" style="color: var(--text-secondary);">Acadmix Graduation Project, EELU Faculty of Business Administration</span>
-        </div>
-
-        <ul class="footer-links">
-          <li><a href="privacy.html" class="footer-link caption-1">Privacy policy</a></li>
-          <li><a href="terms.html" class="footer-link caption-1">Terms of use</a></li>
-          <li><a href="404.html" class="footer-link caption-1">System status</a></li>
-        </ul>
+      <p class="hero-note">مصمم لطلاب كلية التجارة وإدارة الأعمال بالجامعة المصرية للتعلم الإلكتروني EELU.</p>
+      <div class="stats">
+        <div class="stat"><b>130</b><span>ساعة للتخرج</span></div>
+        <div class="stat"><b>5</b><span>تخصصات فرعية</span></div>
+        <div class="stat"><b>58</b><span>امتحانًا رسميًا</span></div>
+        <div class="stat"><b>3</b><span>أدوار متكاملة</span></div>
       </div>
     </div>
-  </footer>
+    <div class="phone-wrap">
+      <div class="float-chip chip1">⭐ امتحاناتك مميزة بنجمة</div>
+      <div class="float-chip chip2">🔒 تسجيل معتمد ومقفل</div>
+      <div class="phone"><div class="screen">
+        <p class="hello">أهلًا بيك في Academix 👋</p>
+        <h3>تقدمك نحو التخرج</h3>
+        <div class="ring"><div><div><b>67</b><span>من 130 ساعة</span></div></div></div>
+        <div class="mini"><span>الفصول المشتركة</span><span class="pill">اكتملت</span></div>
+        <div class="mini"><span>حالة التسجيل</span><span class="pill">معتمد ✓</span></div>
+        <div class="mini"><span>أقرب امتحان</span><span class="pill amber">2 يناير</span></div>
+        <div class="mini"><span>التخصص الفرعي</span><b>MIS / BIS</b></div>
+      </div></div>
+    </div>
+  </div>
+</header>
 
-  <script src="app.js"></script>
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">ليه Academix؟</span>
+      <h2>كل اللي محتاجه الطالب والإدارة، في تطبيق واحد</h2>
+      <p>أدوات عملية مبنية على لائحة الجامعة الجديدة، مش جداول عامة.</p>
+    </div>
+    <div class="grid3">
+      <article class="card reveal"><div class="icon">🗺️</div><h3>خطة تخرج حقيقية</h3><p>مقررات كل فصل بساعاتها ومتطلباتها السابقة، وتقدمك محسوب لحظة بلحظة من إجمالي 130 ساعة.</p></article>
+      <article class="card reveal"><div class="icon">✅</div><h3>تسجيل من غير أخطاء</h3><p>قواعد الأدوار مطبقة في التطبيق نفسه: مين يسجل، مين يوافق، وإمتى التسجيل يتقفل.</p></article>
+      <article class="card reveal"><div class="icon">🗓️</div><h3>جدول امتحانات رسمي</h3><p>جدول نهاية الفصل الأول 2026/2027 من الجامعة، وامتحانات مقرراتك المسجلة مميزة بنجمة.</p></article>
+      <article class="card reveal"><div class="icon">📥</div><h3>استيراد CSV وExcel</h3><p>Admin يقدر يستورد الحضور والجداول من ملفات CSV أو Excel مع معاينة الأخطاء قبل الحفظ.</p></article>
+      <article class="card reveal"><div class="icon">🛠️</div><h3>تحكم كامل للـAdmin</h3><p>تعديل خطط التخصصات وجداول الامتحانات في أي وقت، مع إمكانية استعادة الأصل الرسمي.</p></article>
+      <article class="card reveal"><div class="icon">📊</div><h3>متابعة وتقارير</h3><p>حضور، إنذارات، التماسات، وإشعارات، وتصدير تقارير ونسخ احتياطية من داخل التطبيق.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="regulation" style="padding-top:0">
+  <div class="wrap">
+    <div class="dark reveal">
+      <h2>اللائحة الجديدة: <span class="grad">130 ساعة</span> وبس</h2>
+      <p class="sub">Management هو التخصص الرئيسي. أول 4 فصول مشتركة بين الكل بمجموع 67 ساعة، والتخصص الفرعي يبدأ من الفصل الخامس لحد ما تكمل 130 ساعة وتتخرج.</p>
+      <div class="timeline">
+        <div class="tl"><b>الفصول 1 – 4</b><span>مقررات مشتركة · 67 ساعة</span></div>
+        <div class="tl"><b>الفصل 5</b><span>بداية التخصص الفرعي</span></div>
+        <div class="tl"><b>85 ساعة</b><span>شرط بدء مشروع التخرج</span></div>
+        <div class="tl"><b>130 ساعة</b><span>إتمام متطلبات التخرج 🎓</span></div>
+      </div>
+      <div class="subspecs">
+        <span>Marketing</span><span>Accounting</span><span>Finance and Investment</span>
+        <span>Supply Chain Management</span><span>MIS / BIS</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="roles" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">قواعد التسجيل</span>
+      <h2>كل دور عارف شغله بالظبط</h2>
+      <p>واجهات وصلاحيات مستقلة للطالب والـAdmin والـAdviser.</p>
+    </div>
+    <div class="roles">
+      <article class="role r-student reveal"><h3>🎓 الطالب</h3><p>من سنة تانية يسجل مقرراته بنفسه ويرسلها للاعتماد.</p>
+        <ul><li>خطة وتقدم نحو 130 ساعة</li><li>امتحاناته مميزة بنجمة</li><li>يعدل ويرسل تاني لو اتطلب تعديل</li></ul></article>
+      <article class="role r-admin reveal"><h3>🛡️ Admin</h3><p>يسجل مقررات سنة أولى، وتسجيله نهائي من غير موافقة إضافية.</p>
+        <ul><li>تعديل الخطط والجداول أي وقت</li><li>استيراد حضور وجداول Excel</li><li>تجاوز موثق بسبب عند الحاجة</li></ul></article>
+      <article class="role r-adviser reveal"><h3>🧭 Adviser</h3><p>يوافق على تسجيل الطالب أو يطلب تعديلًا بسبب واضح.</p>
+        <ul><li>لا يسجل نيابة عن الطالب</li><li>متابعة الطلاب والإنذارات</li><li>مراجعة الالتماسات</li></ul></article>
+    </div>
+    <div class="flow reveal">
+      <b>سنة أولى: Admin يسجل</b><i>←</i><b>من سنة تانية: الطالب يسجل</b><i>←</i>
+      <b>Adviser يوافق أو يطلب تعديلًا</b><i>←</i><b>التسجيل يتقفل 🔒</b>
+    </div>
+  </div>
+</section>
+
+<section id="exams" style="padding-top:0">
+  <div class="wrap">
+    <div class="exam-box reveal">
+      <div>
+        <span class="kicker" style="color:var(--violet);font-weight:800">جدول الامتحانات الرسمي</span>
+        <h2 style="font-size:clamp(1.7rem,3.4vw,2.3rem);font-weight:900;margin:8px 0">امتحاناتك قدامك، من مصدرها الرسمي</h2>
+        <p style="color:var(--muted)">جدول نهاية الفصل الأول 2026/2027 لكلية التجارة وإدارة الأعمال، من 2 إلى 21 يناير 2027، فترتين يوميًا: 9–11 صباحًا و2–4 عصرًا. مكان اللجنة بيظهر لكل طالب من خدمة الاستعلام الفردي بالجامعة.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://eelu.edu.eg/api/pdf/1797258311982-BA_Final_Exam_Schedule_Fall_26-27_12-10.pdf" target="_blank" rel="noopener">الجدول الرسمي PDF</a>
+          <a class="btn btn-ghost" href="https://services.eelu.edu.eg/ExamCommittee" target="_blank" rel="noopener">الاستعلام عن لجنتي</a>
+        </div>
+      </div>
+      <div class="exam-list">
+        <div class="exam"><div><b>Principles of Management</b><span>الفترة الأولى</span></div><div class="when">السبت 2 يناير<br>9:00 – 11:00</div></div>
+        <div class="exam"><div><b>English Language 2</b><span>الفترة الأولى</span></div><div class="when">الأحد 3 يناير<br>9:00 – 11:00</div></div>
+        <div class="exam"><div><b>Principles of Accounting 1</b><span>الفترة الأولى</span></div><div class="when">الخميس 14 يناير<br>9:00 – 11:00</div></div>
+        <div class="exam"><div><b>⭐ امتحانات مقرراتك</b><span>مميزة بنجمة داخل التطبيق</span></div><div class="when">فلتر خاص<br>«امتحاناتي»</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:0">
+  <div class="wrap" style="max-width:820px">
+    <div class="sec-head reveal"><span class="kicker">أسئلة شائعة</span><h2>عايز تعرف إيه؟</h2></div>
+    <details class="reveal"><summary>مين اللي بيسجل مقررات سنة أولى؟</summary><p>الـAdmin هو اللي بيسجل مقررات طالب سنة أولى، والتسجيل نهائي. من سنة تانية الطالب يسجل بنفسه والـAdviser يوافق أو يطلب تعديلًا بسبب.</p></details>
+    <details class="reveal"><summary>التخصصات الفرعية إيه؟</summary><p>Management هو التخصص الرئيسي، وجواه خمسة تخصصات فرعية: Marketing وAccounting وFinance and Investment وSupply Chain Management وMIS/BIS، والاختيار يبدأ من الفصل الخامس.</p></details>
+    <details class="reveal"><summary>إجمالي ساعات التخرج كام؟</summary><p>130 ساعة معتمدة باللائحة الجديدة: أول 4 فصول مشتركة بمجموع 67 ساعة، والباقي في فصول التخصص الفرعي، ومشروع التخرج يبدأ بعد إتمام 85 ساعة.</p></details>
+    <details class="reveal"><summary>جدول الامتحانات ده رسمي؟</summary><p>أيوه، مأخوذ من إعلان الجامعة الرسمي لجداول امتحانات نهاية الفصل الأول 2026/2027، ورابط الـPDF الرسمي موجود في قسم الامتحانات فوق. مكان اللجنة من خدمة الاستعلام الفردي.</p></details>
+    <details class="reveal"><summary>أقدر أعدل الخطة أو الجدول بعدين؟</summary><p>الـAdmin يقدر يعدل خطط التخصصات وجداول الامتحانات في أي وقت من لوحة التحكم، ويستعيد الأصل الرسمي لو احتاج.</p></details>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="cta reveal">
+      <h2>جاهز تبدأ خطتك صح؟ 🚀</h2>
+      <p>حمّل Academix وخلي خطة تخرجك وتسجيلك وامتحاناتك في مكان واحد واضح.</p>
+      <a class="btn btn-white" href="https://github.com/ahmedmedhat992002-byte/Academix/releases/download/v1.0.0/acadmix-release.apk">⬇ تحميل APK للأندرويد</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <a class="logo" href="#"><img src="assets/app_icon.png" alt="Academix" style="width:30px;height:30px">Academix</a>
+    <span>تطبيق تخطيط أكاديمي لطلاب EELU · لائحة 130 ساعة</span>
+    <span><a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a> · <a href="https://github.com/ahmedmedhat992002-byte/Academix" target="_blank" rel="noopener">GitHub</a></span>
+  </div>
+</footer>
+<script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
 </body>
 </html>
