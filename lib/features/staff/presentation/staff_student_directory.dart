@@ -2,12 +2,28 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../../../core/config/supabase_config.dart';
+import '../../../core/logging/app_logger.dart';
+import '../../../core/registration/registration_policy.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/services/university_database_service.dart';
 import 'student_record_screen.dart';
 
+typedef StudentAction = Future<void> Function(Map<String, dynamic> student);
+
+/// Full student directory. Admin-only actions are injected as callbacks by
+/// the Admin dashboard; the Adviser dashboard passes none, so no Admin
+/// registration/override/assignment controls appear there.
 class StaffStudentDirectory extends StatefulWidget {
-  const StaffStudentDirectory({super.key});
+  const StaffStudentDirectory({
+    super.key,
+    this.onAdminRegisterFirstYear,
+    this.onAdminOverride,
+    this.onAssignAdviser,
+  });
+
+  final StudentAction? onAdminRegisterFirstYear;
+  final StudentAction? onAdminOverride;
+  final StudentAction? onAssignAdviser;
 
   @override
   State<StaffStudentDirectory> createState() => _StaffStudentDirectoryState();
@@ -42,7 +58,9 @@ class _StaffStudentDirectoryState extends State<StaffStudentDirectory> {
             .order('owner')
             .range(_page * pageSize, (_page + 1) * pageSize);
         if (list.isNotEmpty) return list;
-      } catch (_) {}
+      } catch (error, stack) {
+        AppLogger.warning('studentDirectory.load', error, stack);
+      }
     }
 
     final all = await UniversityDatabaseService.instance.getAllStudents();
@@ -143,9 +161,17 @@ class _StaffStudentDirectoryState extends State<StaffStudentDirectory> {
                                     student['id'],
                                     student['major'],
                                     student['level'],
+                                    if ((student['advisor'] ?? '')
+                                        .toString()
+                                        .isNotEmpty)
+                                      '${ar ? 'المرشد' : 'Adviser'}: ${student['advisor']}',
+                                    if ((student['status'] ?? '')
+                                        .toString()
+                                        .isNotEmpty)
+                                      student['status'].toString(),
                                   ].whereType<String>().join(' • '),
                                 ),
-                                trailing: const Icon(Icons.chevron_right),
+                                trailing: _studentActions(context, student, ar),
                                 onTap: () => Navigator.push(
                                   context,
                                   MaterialPageRoute<void>(
@@ -183,6 +209,65 @@ class _StaffStudentDirectoryState extends State<StaffStudentDirectory> {
             },
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _studentActions(
+    BuildContext context,
+    Map<String, dynamic> student,
+    bool ar,
+  ) {
+    final year = RegistrationPolicy.yearLevelFromText(
+      student['level'] ?? student['academicYear'],
+    );
+    final status = RegistrationPolicy.statusFromText(
+      student['status'] ?? student['registrationStatus'],
+    );
+    final canRegister =
+        widget.onAdminRegisterFirstYear != null &&
+        year <= 1 &&
+        !RegistrationPolicy.isLocked(status);
+    final canOverride =
+        widget.onAdminOverride != null && RegistrationPolicy.isLocked(status);
+    final canAssign = widget.onAssignAdviser != null;
+    if (!canRegister && !canOverride && !canAssign) {
+      return const Icon(Icons.chevron_right);
+    }
+    return PopupMenuButton<String>(
+      tooltip: ar ? 'إجراءات الإدارة' : 'Admin actions',
+      icon: const Icon(Icons.more_vert),
+      onSelected: (action) async {
+        switch (action) {
+          case 'register':
+            await widget.onAdminRegisterFirstYear!(student);
+          case 'override':
+            await widget.onAdminOverride!(student);
+          case 'assign':
+            await widget.onAssignAdviser!(student);
+        }
+        if (mounted) _load(_page);
+      },
+      itemBuilder: (_) => [
+        if (canRegister)
+          PopupMenuItem(
+            value: 'register',
+            child: Text(
+              ar
+                  ? 'تسجيل مقررات سنة أولى (Admin)'
+                  : 'Register first-year courses (Admin)',
+            ),
+          ),
+        if (canOverride)
+          PopupMenuItem(
+            value: 'override',
+            child: Text(ar ? 'تجاوز موثق' : 'Documented override'),
+          ),
+        if (canAssign)
+          PopupMenuItem(
+            value: 'assign',
+            child: Text(ar ? 'تعيين المرشد (Adviser)' : 'Assign Adviser'),
+          ),
       ],
     );
   }

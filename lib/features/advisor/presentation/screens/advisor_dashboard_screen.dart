@@ -13,7 +13,10 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/export/csv_export.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/registration/registration_policy.dart';
+import '../../../../shared/widgets/csv_import_dialog.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../../auth/data/auth_service.dart';
@@ -79,7 +82,8 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
         owners: await _assignedOwners(),
       );
       if (mounted) setState(() => _realStudents = students);
-    } catch (_) {
+    } catch (error, stack) {
+      AppLogger.warning('adviser.loadStudents', error, stack);
       if (mounted) {
         final ar = AppStrings.of(context).isArabic;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -690,6 +694,39 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                 students: _realStudents,
                 isArabic: isArabic,
               );
+            },
+          ),
+          IconButton(
+            icon: const Icon(
+              Icons.download_outlined,
+              color: AppColors.primaryRoyalBlue,
+            ),
+            tooltip: isArabic ? 'تصدير تقرير الطلاب CSV' : 'Export students CSV',
+            onPressed: () async {
+              try {
+                final saved = await saveCsvFile(
+                  fileName: 'academix-adviser-students.csv',
+                  csv: CsvExport.studentsReport(_realStudents),
+                );
+                if (!context.mounted || !saved) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isArabic
+                          ? 'تم تصدير تقرير الطلاب CSV 🟢'
+                          : 'Students CSV exported 🟢',
+                    ),
+                    backgroundColor: AppColors.accentTeal,
+                  ),
+                );
+              } catch (error, stack) {
+                AppLogger.error('adviser.exportStudents', error, stack);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(error.toString())),
+                  );
+                }
+              }
             },
           ),
           IconButton(

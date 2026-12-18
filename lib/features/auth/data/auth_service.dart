@@ -199,44 +199,6 @@ class AuthService {
     }
   }
 
-  /// Sign In with Apple OAuth
-  Future<AuthResult> signInWithApple() async {
-    if (isLiveSupabase) {
-      try {
-        final success = await _client!.auth.signInWithOAuth(
-          OAuthProvider.apple,
-          redirectTo: kIsWeb
-              ? Uri.base.resolve(Uri.base.path).toString()
-              : 'io.supabase.acadmix://login-callback/',
-        );
-        if (success) {
-          final user = _client!.auth.currentUser;
-          return AuthResult.success(
-            email: user?.email ?? 'student@eelu.edu.eg',
-            displayName:
-                user?.userMetadata?['full_name'] as String? ?? 'Apple Student',
-            userId: user?.id,
-          );
-        }
-        return AuthResult.failure('Apple sign-in flow was cancelled.');
-      } on AuthException catch (e) {
-        return AuthResult.failure(e.message);
-      } catch (e) {
-        return AuthResult.failure('Apple sign-in error: $e');
-      }
-    } else {
-      if (!SupabaseConfig.demo) {
-        return AuthResult.failure('Authentication service unavailable.');
-      }
-      await Future.delayed(const Duration(milliseconds: 100));
-      return AuthResult.success(
-        email: 'apple.student@eelu.edu.eg',
-        displayName: 'Apple Student',
-        userId: 'apple_eelu_student',
-      );
-    }
-  }
-
   /// Reset Password via email
   Future<AuthResult> resetPassword(String email) async {
     final cleanEmail = email.trim().toLowerCase();

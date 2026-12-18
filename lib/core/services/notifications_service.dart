@@ -1,14 +1,8 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-enum NotificationType {
-  grade,
-  warning,
-  approval,
-  deadline,
-  general,
-}
+import '../repositories/notifications_repository.dart';
+
+enum NotificationType { grade, warning, approval, deadline, general }
 
 class AcademicNotification {
   final String id;
@@ -32,15 +26,15 @@ class AcademicNotification {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'titleAr': titleAr,
-        'titleEn': titleEn,
-        'messageAr': messageAr,
-        'messageEn': messageEn,
-        'timestamp': timestamp.toIso8601String(),
-        'type': type.name,
-        'isRead': isRead,
-      };
+    'id': id,
+    'titleAr': titleAr,
+    'titleEn': titleEn,
+    'messageAr': messageAr,
+    'messageEn': messageEn,
+    'timestamp': timestamp.toIso8601String(),
+    'type': type.name,
+    'isRead': isRead,
+  };
 
   factory AcademicNotification.fromJson(Map<String, dynamic> json) {
     return AcademicNotification(
@@ -60,26 +54,25 @@ class AcademicNotification {
 }
 
 class NotificationsService {
-  static const String _kNotificationsKey = 'academic_notifications_db';
-
   static final ValueNotifier<DateTime> notificationsNotifier =
       ValueNotifier<DateTime>(DateTime.now());
 
-  NotificationsService._();
+  NotificationsService._({NotificationsRepository? repository})
+    : _repository =
+          repository ?? const SharedPreferencesNotificationsRepository();
+
   static final NotificationsService instance = NotificationsService._();
 
-  Future<List<AcademicNotification>> getNotifications() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_kNotificationsKey);
-      if (raw != null && raw.isNotEmpty) {
-        final List<dynamic> list = jsonDecode(raw);
-        return list.map((e) => AcademicNotification.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-      }
-    } catch (_) {}
+  /// Test/custom-storage constructor. Production code uses [instance],
+  /// which persists on-device only until a server sync is approved.
+  factory NotificationsService.withRepository(
+    NotificationsRepository repository,
+  ) => NotificationsService._(repository: repository);
 
-    return [];
-  }
+  final NotificationsRepository _repository;
+
+  Future<List<AcademicNotification>> getNotifications() =>
+      _repository.loadAll();
 
   Future<void> addNotification(AcademicNotification notification) async {
     final list = await getNotifications();
@@ -88,11 +81,7 @@ class NotificationsService {
   }
 
   Future<void> saveNotifications(List<AcademicNotification> list) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = jsonEncode(list.map((n) => n.toJson()).toList());
-      await prefs.setString(_kNotificationsKey, raw);
-    } catch (_) {}
+    await _repository.saveAll(list);
     notificationsNotifier.value = DateTime.now();
   }
 

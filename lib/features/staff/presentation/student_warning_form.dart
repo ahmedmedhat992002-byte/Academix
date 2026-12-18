@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/services/university_database_service.dart';
@@ -85,7 +86,9 @@ class _StudentWarningFormState extends State<StudentWarningForm> {
               },
             );
           }
-        } catch (_) {}
+        } catch (error, stack) {
+          AppLogger.warning('assessment.sync', error, stack);
+        }
       }
 
       // Always persist in database service as well so it's instantly reflected
@@ -107,7 +110,8 @@ class _StudentWarningFormState extends State<StudentWarningForm> {
           maxScore: _number(_max) ?? 20,
         );
       }
-    } catch (_) {
+    } catch (error, stack) {
+      AppLogger.error('assessment.save', error, stack);
       if (mounted) {
         setState(() {
           _error = ar

@@ -2,13 +2,22 @@ import '../../../staff/presentation/staff_student_directory.dart';
 import '../../../staff/presentation/student_record_screen.dart';
 import '../widgets/college_analytics_dss_view.dart';
 import '../../../timetable/presentation/widgets/semester_timetable_manager_view.dart';
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/backup/local_backup_service.dart';
+import '../../../../core/catalog/course_catalog_search.dart';
+import '../../../../core/export/csv_export.dart';
+import '../../../../core/import/csv_import.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/registration/registration_policy.dart';
+import '../../../../shared/widgets/csv_import_dialog.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
@@ -26,16 +35,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   late TabController _tabController;
   final Map<String, bool> _openSections = {};
   String _courseSearch = '';
+  String? _courseDepartment;
+  String? _courseCategory;
+  int? _courseYear;
+  int? _courseSemester;
   List<Map<String, dynamic>> _realStudents = [];
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 6,
-      vsync: this,
-    );
+    _tabController = TabController(length: 6, vsync: this);
     for (int i = 0; i < EeluCoursesCatalog.allCourses.length; i++) {
       _openSections[EeluCoursesCatalog.allCourses[i].code] = true;
     }
@@ -57,7 +67,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           }
         });
       }
-    } catch (_) {
+    } catch (error, stack) {
+      AppLogger.warning('admin.loadStudents', error, stack);
       if (mounted) {
         final ar = AppStrings.of(context).isArabic;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -252,7 +263,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
             Tab(
               icon: const Icon(Icons.troubleshoot_rounded, size: 18),
-              text: isArabic ? 'دعم القرار والتعثر (DSS)' : 'DSS & Risk Analytics',
+              text: isArabic
+                  ? 'دعم القرار والتعثر (DSS)'
+                  : 'DSS & Risk Analytics',
             ),
             Tab(
               icon: const Icon(Icons.people_alt_outlined, size: 18),
@@ -284,7 +297,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               children: [
                 _buildAnalyticsTab(isArabic),
                 CollegeAnalyticsDssView(students: _realStudents),
-                const StaffStudentDirectory(),
+                StaffStudentDirectory(
+                  onAdminRegisterFirstYear: (student) =>
+                      _showAdminRegisterFirstYear(student, isArabic),
+                  onAdminOverride: (student) =>
+                      _showAdminOverride(student, isArabic),
+                  onAssignAdviser: (student) =>
+                      _showAssignAdviser(student, isArabic),
+                ),
                 _buildCourseSectionsTab(isArabic),
                 const SemesterTimetableManagerView(isAdvisor: false),
                 _buildFacultyManagementTab(isArabic),
@@ -302,8 +322,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       RegistrationPolicy.statusFromText(student['status']);
 
   int _studentSemester(Map<String, dynamic> student) {
-    final raw =
-        student['currentSemesterNumber'] ?? student['semester'] ?? 1;
+    final raw = student['currentSemesterNumber'] ?? student['semester'] ?? 1;
     final value = raw is num ? raw.toInt() : int.tryParse('$raw') ?? 1;
     return value == 2 ? 2 : 1;
   }
@@ -600,6 +619,286 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     }
   }
 
+  Future<void> _showAssignAdviser(
+    Map<String, dynamic> student,
+    bool isArabic,
+  ) async {
+    var adviser = (student['advisor'] ?? '').toString();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, change) => AlertDialog(
+          title: Text(isArabic ? 'تعيين المرشد الأكاديمي' : 'Assign Adviser'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isArabic
+                    ? 'الطالب: ${student['name'] ?? ''}. اترك الحقل فارغًا لإلغاء التعيين.'
+                    : 'Student: ${student['name'] ?? ''}. Leave empty to clear the assignment.',
+                style: const TextStyle(fontSize: 12, height: 1.45),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: adviser,
+                decoration: InputDecoration(
+                  labelText: isArabic ? 'اسم المرشد (Adviser)' : 'Adviser name',
+                ),
+                onChanged: (value) => change(() => adviser = value),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isArabic ? 'حفظ التعيين' : 'Save assignment'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await UniversityDatabaseService.instance.assignAdviser(
+        student: student,
+        adviserName: adviser,
+      );
+      await _loadData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم حفظ تعيين المرشد وتوثيقه في سجل التدقيق 🟢'
+                : 'Adviser assignment saved and audit-logged 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (error, stack) {
+      AppLogger.error('admin.assignAdviser', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  Future<void> _exportStudentsCsv(bool isArabic) async {
+    try {
+      final saved = await saveCsvFile(
+        fileName: 'academix-students.csv',
+        csv: CsvExport.studentsReport(_realStudents),
+      );
+      if (!mounted || !saved) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم تصدير تقرير الطلاب CSV 🟢'
+                : 'Students CSV exported 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (error, stack) {
+      AppLogger.error('admin.exportStudents', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  Future<void> _exportAuditCsv(bool isArabic) async {
+    try {
+      final events = await UniversityDatabaseService.instance
+          .getRegistrationAuditEvents();
+      final saved = await saveCsvFile(
+        fileName: 'academix-audit-log.csv',
+        csv: CsvExport.auditReport(events),
+      );
+      if (!mounted || !saved) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم تصدير سجل التدقيق CSV (${events.length} حدث) 🟢'
+                : 'Audit CSV exported (${events.length} events) 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (error, stack) {
+      AppLogger.error('admin.exportAudit', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  Future<void> _importAttendanceCsv(bool isArabic) async {
+    await showCsvImportDialog<AttendanceImportRow>(
+      context: context,
+      arabic: isArabic,
+      title: isArabic ? 'استيراد الحضور CSV' : 'Import attendance CSV',
+      formatHint: isArabic
+          ? 'الأعمدة المطلوبة: student_id,course_code,held,attended ويمكن إضافة warning_at_absences. هتشوف معاينة والأخطاء قبل الحفظ، وأي خطأ يمنع الاستيراد.'
+          : 'Required columns: student_id,course_code,held,attended; warning_at_absences is optional. You will preview rows and errors before saving; any error blocks the import.',
+      parse: CsvImport.parseAttendance,
+      describeRow: (row) =>
+          '${row.studentId} • ${row.courseCode} • ${row.attended}/${row.held}',
+      onConfirm: (rows) async {
+        await UniversityDatabaseService.instance.importAttendance(rows);
+        await _loadData();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isArabic
+                  ? 'تم استيراد ${rows.length} صف حضور 🟢'
+                  : 'Imported ${rows.length} attendance row(s) 🟢',
+            ),
+            backgroundColor: AppColors.accentTeal,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _exportLocalBackup(bool isArabic) async {
+    try {
+      const backup = LocalBackupService();
+      final json = await backup.exportJson();
+      final uri = await FilePicker.saveFile(
+        fileName: 'academix-local-backup.json',
+        bytes: utf8.encode(json),
+        mimeType: 'application/json',
+      );
+      if (!mounted || uri == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم تصدير النسخة الاحتياطية المحلية 🟢'
+                : 'Local backup exported 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (error, stack) {
+      AppLogger.error('admin.exportBackup', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  Future<void> _restoreLocalBackup(bool isArabic) async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      if (files.isEmpty || !mounted) return;
+      final bytes = await files.first.xFile.readAsBytes();
+      if (bytes.length > 10 * 1024 * 1024) {
+        throw const FormatException('Backup file is larger than 10 MB.');
+      }
+      final source = utf8.decode(bytes);
+      const backup = LocalBackupService();
+      final keyCount = backup.previewKeyCount(source);
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(isArabic ? 'استعادة نسخة احتياطية' : 'Restore backup'),
+          content: Text(
+            isArabic
+                ? 'الملف صالح ويحتوي $keyCount مجموعة بيانات محلية. الاستعادة هتكتب فوق البيانات المحلية الحالية بنفس المفاتيح. أكمل؟'
+                : 'The file is valid and contains $keyCount local data set(s). Restoring overwrites current local data for those keys. Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isArabic ? 'استعادة الآن' : 'Restore now'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      final restored = await backup.restoreJson(source);
+      await _loadData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تمت استعادة $restored مجموعة بيانات محلية 🟢'
+                : 'Restored $restored local data set(s) 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (error, stack) {
+      AppLogger.error('admin.restoreBackup', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  Widget _buildAdminDataActions(bool isArabic) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton.icon(
+          onPressed: () => _importAttendanceCsv(isArabic),
+          icon: const Icon(Icons.upload_file_outlined, size: 16),
+          label: Text(isArabic ? 'استيراد حضور CSV' : 'Import attendance CSV'),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => _exportStudentsCsv(isArabic),
+          icon: const Icon(Icons.download_outlined, size: 16),
+          label: Text(isArabic ? 'تصدير الطلاب CSV' : 'Export students CSV'),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => _exportLocalBackup(isArabic),
+          icon: const Icon(Icons.backup_outlined, size: 16),
+          label: Text(isArabic ? 'نسخة احتياطية محلية' : 'Local backup'),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => _restoreLocalBackup(isArabic),
+          icon: const Icon(Icons.restore_outlined, size: 16),
+          label: Text(isArabic ? 'استعادة نسخة' : 'Restore backup'),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => _exportAuditCsv(isArabic),
+          icon: const Icon(Icons.fact_check_outlined, size: 16),
+          label: Text(isArabic ? 'تصدير سجل التدقيق CSV' : 'Export audit CSV'),
+        ),
+      ],
+    );
+  }
+
   Widget _buildAnalyticsTab(bool isArabic) {
     final totalStudents = _realStudents.length;
     final passingStudents = _realStudents
@@ -614,7 +913,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         return major.contains(key.toLowerCase());
       }).length;
     }
-    
+
     final misCount = countByDept('mis');
     final ecomCount = countByDept('e-commerce');
     final mgtCount = countByDept('management');
@@ -686,6 +985,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ],
           ),
         ),
+        const SizedBox(height: 16),
+
+        _buildAdminDataActions(isArabic),
         const SizedBox(height: 16),
 
         // Live Key Metrics
@@ -858,8 +1160,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
             child: Center(
               child: Text(
-                isArabic ? 'لا يوجد طلاب مسجلين حالياً' : 'No registered students found',
-                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                isArabic
+                    ? 'لا يوجد طلاب مسجلين حالياً'
+                    : 'No registered students found',
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
               ),
             ),
           )
@@ -868,7 +1175,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             children: _realStudents.take(5).map((student) {
               final gpa = (student['gpa'] as num?)?.toDouble() ?? 0.0;
               final isUnderWarning = gpa < 2.0 || student['warning'] == true;
-              final courses = student['courses'] is List ? List<String>.from(student['courses']) : <String>[];
+              final courses = student['courses'] is List
+                  ? List<String>.from(student['courses'])
+                  : <String>[];
 
               return Card(
                 elevation: 0.5,
@@ -876,7 +1185,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
-                    color: isUnderWarning ? const Color(0xFFFCA5A5) : AppColors.borderSubtle,
+                    color: isUnderWarning
+                        ? const Color(0xFFFCA5A5)
+                        : AppColors.borderSubtle,
                     width: isUnderWarning ? 1.5 : 1,
                   ),
                 ),
@@ -893,11 +1204,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                               children: [
                                 CircleAvatar(
                                   radius: 16,
-                                  backgroundColor: isUnderWarning ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF),
+                                  backgroundColor: isUnderWarning
+                                      ? const Color(0xFFFEF2F2)
+                                      : const Color(0xFFEFF6FF),
                                   child: Icon(
-                                    isUnderWarning ? Icons.warning_rounded : Icons.person_outline,
+                                    isUnderWarning
+                                        ? Icons.warning_rounded
+                                        : Icons.person_outline,
                                     size: 18,
-                                    color: isUnderWarning ? AppColors.destructiveRed : AppColors.primaryRoyalBlue,
+                                    color: isUnderWarning
+                                        ? AppColors.destructiveRed
+                                        : AppColors.primaryRoyalBlue,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -916,19 +1233,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
-                              color: isUnderWarning ? const Color(0xFFFEF2F2) : const Color(0xFFF0FDF4),
+                              color: isUnderWarning
+                                  ? const Color(0xFFFEF2F2)
+                                  : const Color(0xFFF0FDF4),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               isUnderWarning
-                                  ? (isArabic ? 'خطر رسوب / إنذار ⚠️' : 'At Risk ⚠️')
-                                  : (isArabic ? 'منتظم 🟢' : 'Good Standing 🟢'),
+                                  ? (isArabic
+                                        ? 'خطر رسوب / إنذار ⚠️'
+                                        : 'At Risk ⚠️')
+                                  : (isArabic
+                                        ? 'منتظم 🟢'
+                                        : 'Good Standing 🟢'),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: isUnderWarning ? AppColors.destructiveRed : const Color(0xFF166534),
+                                color: isUnderWarning
+                                    ? AppColors.destructiveRed
+                                    : const Color(0xFF166534),
                               ),
                             ),
                           ),
@@ -937,21 +1265,37 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                       const SizedBox(height: 8),
                       Text(
                         'كود: ${student['id']} • ${student['major']} • ${student['level']} • GPA: ${gpa.toStringAsFixed(2)} • الحضور: ${student['attendance'] ?? "95%"} • ${student['status'] ?? 'draft'}',
-                        style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                       if (courses.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 6,
                           runSpacing: 4,
-                          children: courses.map((c) => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(c, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
-                          )).toList(),
+                          children: courses
+                              .map(
+                                (c) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    c,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
                         ),
                       ],
                       const SizedBox(height: 10),
@@ -967,17 +1311,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                             FilledButton.icon(
                               style: FilledButton.styleFrom(
                                 backgroundColor: AppColors.accentTeal,
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                               ),
-                              onPressed: () =>
-                                  _showAdminRegisterFirstYear(student, isArabic),
-                              icon: const Icon(Icons.how_to_reg_outlined, size: 16),
+                              onPressed: () => _showAdminRegisterFirstYear(
+                                student,
+                                isArabic,
+                              ),
+                              icon: const Icon(
+                                Icons.how_to_reg_outlined,
+                                size: 16,
+                              ),
                               label: Text(
                                 isArabic
                                     ? 'تسجيل مقررات سنة أولى'
                                     : 'Register first-year courses',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           if (_studentStatus(student) ==
@@ -986,37 +1343,62 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                                   RegistrationStatus.adminRegistered)
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                               ),
                               onPressed: () =>
                                   _showAdminOverride(student, isArabic),
-                              icon: const Icon(Icons.lock_open_outlined, size: 16),
+                              icon: const Icon(
+                                Icons.lock_open_outlined,
+                                size: 16,
+                              ),
                               label: Text(
-                                isArabic
-                                    ? 'تجاوز موثق'
-                                    : 'Documented override',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                isArabic ? 'تجاوز موثق' : 'Documented override',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: isUnderWarning ? AppColors.destructiveRed : AppColors.primaryNavyDeep,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              backgroundColor: isUnderWarning
+                                  ? AppColors.destructiveRed
+                                  : AppColors.primaryNavyDeep,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
                             onPressed: () {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute<void>(
-                                  builder: (_) => StudentRecordScreen(student: student),
+                                  builder: (_) =>
+                                      StudentRecordScreen(student: student),
                                 ),
                               );
                             },
-                            icon: const Icon(Icons.folder_shared_outlined, size: 16),
+                            icon: const Icon(
+                              Icons.folder_shared_outlined,
+                              size: 16,
+                            ),
                             label: Text(
-                              isArabic ? 'فتح السجل الأكاديمي والإنذارات' : 'Open Record & Warnings',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              isArabic
+                                  ? 'فتح السجل الأكاديمي والإنذارات'
+                                  : 'Open Record & Warnings',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
@@ -1069,14 +1451,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 
   Widget _buildCourseSectionsTab(bool isArabic) {
     final allCourses = EeluCoursesCatalog.allCourses;
-    final filteredCourses = allCourses.where((c) {
-      final q = _courseSearch.toLowerCase().trim();
-      if (q.isEmpty) return true;
-      return c.code.toLowerCase().contains(q) ||
-          c.nameAr.toLowerCase().contains(q) ||
-          c.nameEn.toLowerCase().contains(q) ||
-          c.category.toLowerCase().contains(q);
-    }).toList();
+    final filteredCourses = CourseCatalogSearch.filter(
+      allCourses,
+      query: _courseSearch,
+      department: _courseDepartment,
+      category: _courseCategory,
+      yearLevel: _courseYear,
+      semester: _courseSemester,
+    );
 
     return Column(
       children: [
@@ -1089,14 +1471,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    isArabic ? 'إدارة شعب مقررات الكلية' : 'Course Sections Management',
+                    isArabic
+                        ? 'إدارة شعب مقررات الكلية'
+                        : 'Course Sections Management',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(8),
@@ -1122,12 +1509,91 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   prefixIcon: const Icon(Icons.search, size: 20),
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                   ),
                 ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  DropdownButton<String?>(
+                    value: _courseDepartment,
+                    hint: Text(isArabic ? 'القسم' : 'Department'),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(
+                          isArabic ? 'كل الأقسام' : 'All departments',
+                        ),
+                      ),
+                      for (final d in CourseCatalogSearch.departments(
+                        allCourses,
+                      ))
+                        DropdownMenuItem(value: d, child: Text(d)),
+                    ],
+                    onChanged: (v) => setState(() => _courseDepartment = v),
+                  ),
+                  DropdownButton<String?>(
+                    value: _courseCategory,
+                    hint: Text(isArabic ? 'التصنيف' : 'Category'),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(
+                          isArabic ? 'كل التصنيفات' : 'All categories',
+                        ),
+                      ),
+                      for (final c in CourseCatalogSearch.categories(
+                        allCourses,
+                      ))
+                        DropdownMenuItem(value: c, child: Text(c)),
+                    ],
+                    onChanged: (v) => setState(() => _courseCategory = v),
+                  ),
+                  DropdownButton<int?>(
+                    value: _courseYear,
+                    hint: Text(isArabic ? 'الفرقة' : 'Year'),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(isArabic ? 'كل الفرق' : 'All years'),
+                      ),
+                      for (var y = 1; y <= 4; y++)
+                        DropdownMenuItem(
+                          value: y,
+                          child: Text(isArabic ? 'فرقة $y' : 'Year $y'),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _courseYear = v),
+                  ),
+                  DropdownButton<int?>(
+                    value: _courseSemester,
+                    hint: Text(isArabic ? 'الترم' : 'Semester'),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(isArabic ? 'كل الترمات' : 'All semesters'),
+                      ),
+                      DropdownMenuItem(
+                        value: 1,
+                        child: Text(isArabic ? 'ترم أول' : 'Semester 1'),
+                      ),
+                      DropdownMenuItem(
+                        value: 2,
+                        child: Text(isArabic ? 'ترم ثانٍ' : 'Semester 2'),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _courseSemester = v),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1167,43 +1633,43 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                            Text(
-                              isOpen
-                                  ? (isArabic ? 'مفتوحة 🟢' : 'Open 🟢')
-                                  : (isArabic ? 'مغلقة 🔴' : 'Closed 🔴'),
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: isOpen
-                                    ? const Color(0xFF166534)
-                                    : AppColors.destructiveRed,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Switch(
-                              value: isOpen,
-                              activeThumbColor: AppColors.emeraldGreen,
-                              onChanged: (val) async {
-                                setState(() {
-                                  _openSections[c.code] = val;
-                                });
-                                await UniversityDatabaseService.instance
-                                    .setCourseSectionStatus(c.code, val);
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      isArabic
-                                          ? 'تم ${val ? "فتح" : "إغلاق"} شعبة مادة ${c.code} بنجاح'
-                                          : 'Section for ${c.code} has been ${val ? "opened" : "closed"}',
-                                    ),
-                                    duration: const Duration(seconds: 1),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
+                      Text(
+                        isOpen
+                            ? (isArabic ? 'مفتوحة 🟢' : 'Open 🟢')
+                            : (isArabic ? 'مغلقة 🔴' : 'Closed 🔴'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: isOpen
+                              ? const Color(0xFF166534)
+                              : AppColors.destructiveRed,
                         ),
+                      ),
+                      const SizedBox(width: 6),
+                      Switch(
+                        value: isOpen,
+                        activeThumbColor: AppColors.emeraldGreen,
+                        onChanged: (val) async {
+                          setState(() {
+                            _openSections[c.code] = val;
+                          });
+                          await UniversityDatabaseService.instance
+                              .setCourseSectionStatus(c.code, val);
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                isArabic
+                                    ? 'تم ${val ? "فتح" : "إغلاق"} شعبة مادة ${c.code} بنجاح'
+                                    : 'Section for ${c.code} has been ${val ? "opened" : "closed"}',
+                              ),
+                              duration: const Duration(seconds: 1),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               );
             },

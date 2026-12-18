@@ -3,7 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/models/timetable_slot.dart';
+import '../../../../core/timetable/timetable_conflicts.dart';
 import '../../../../core/services/timetable_pdf_service.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
@@ -75,12 +77,16 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
     );
 
     _loadOfficialSchedule();
-    UniversityDatabaseService.timetableUpdateNotifier.addListener(_onTimetableUpdated);
+    UniversityDatabaseService.timetableUpdateNotifier.addListener(
+      _onTimetableUpdated,
+    );
   }
 
   @override
   void dispose() {
-    UniversityDatabaseService.timetableUpdateNotifier.removeListener(_onTimetableUpdated);
+    UniversityDatabaseService.timetableUpdateNotifier.removeListener(
+      _onTimetableUpdated,
+    );
     _tabController.dispose();
     super.dispose();
   }
@@ -91,8 +97,10 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
 
   Future<void> _loadOfficialSchedule() async {
     try {
-      final slots = await UniversityDatabaseService.instance.getSemesterTimetable();
-      final meta = await UniversityDatabaseService.instance.getLastTimetablePublishInfo();
+      final slots = await UniversityDatabaseService.instance
+          .getSemesterTimetable();
+      final meta = await UniversityDatabaseService.instance
+          .getLastTimetablePublishInfo();
       if (mounted) {
         setState(() {
           _officialSlots = slots;
@@ -100,76 +108,24 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
           _isLoading = false;
         });
       }
-    } catch (_) {
+    } catch (error, stack) {
+      AppLogger.error('weeklyTimetable.load', error, stack);
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  /// Published slots for the student's registered courses only.
+  /// Courses without a published slot are reported as missing in the UI;
+  /// no lecture/lab time, hall, link or instructor is invented here.
   List<TimetableSlot> _getStudentSchedule(List<String> enrolledCourses) {
     if (enrolledCourses.isEmpty) return [];
-
     if (_showAllCatalog && _officialSlots.isNotEmpty) {
       return _officialSlots;
     }
-
-    // Match enrolled courses against official published slots
-    final matched = <TimetableSlot>[];
-    final foundCodes = <String>{};
-
-    for (final slot in _officialSlots) {
-      if (enrolledCourses.contains(slot.courseCode)) {
-        matched.add(slot);
-        foundCodes.add(slot.courseCode);
-      }
-    }
-
-    // If any enrolled course has not been specifically customized by admin yet, fallback smoothly
-    for (int i = 0; i < enrolledCourses.length; i++) {
-      final code = enrolledCourses[i];
-      if (foundCodes.contains(code)) continue;
-
-      final day = i % 5;
-      final isOnline = i % 2 == 1;
-
-      // Lecture
-      matched.add(
-        TimetableSlot(
-          id: 'lec_fallback_$code',
-          courseCode: code,
-          dayNameAr: daysAr[day],
-          dayNameEn: daysEn[day],
-          dayIndex: day,
-          startTime: '${(9 + (i % 3) * 2).toString().padLeft(2, '0')}:00',
-          endTime: '${(11 + (i % 3) * 2).toString().padLeft(2, '0')}:00',
-          isOnline: isOnline,
-          hallOrLink: isOnline
-              ? 'https://zoom.us/j/eelu_acadmix_lecture_${code.toLowerCase()}'
-              : 'مدرج ${101 + (i * 2)} - مبنى الكلية الرئيسي',
-          instructor: 'د. أستاذ المقرر ($code)',
-          isLab: false,
-        ),
-      );
-
-      // Lab/Section
-      final labDay = (day + 2) % 5;
-      matched.add(
-        TimetableSlot(
-          id: 'lab_fallback_$code',
-          courseCode: code,
-          dayNameAr: daysAr[labDay],
-          dayNameEn: daysEn[labDay],
-          dayIndex: labDay,
-          startTime: '13:00',
-          endTime: '15:00',
-          isOnline: false,
-          hallOrLink: 'معمل حاسب Lab ${i + 1} - الدور الثاني',
-          instructor: 'م. معيد السكشن ($code)',
-          isLab: true,
-        ),
-      );
-    }
-
-    return matched;
+    return TimetableConflicts.forRegisteredCourses(
+      enrolledCourses,
+      _officialSlots,
+    );
   }
 
   void _openMeetingLink(String url) async {
@@ -366,22 +322,32 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
                     Row(
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.picture_as_pdf_rounded, color: AppColors.primaryRoyalBlue),
-                          tooltip: ar ? 'تصدير وطباعة الجدول PDF' : 'Export Timetable PDF',
+                          icon: const Icon(
+                            Icons.picture_as_pdf_rounded,
+                            color: AppColors.primaryRoyalBlue,
+                          ),
+                          tooltip: ar
+                              ? 'تصدير وطباعة الجدول PDF'
+                              : 'Export Timetable PDF',
                           onPressed: () async {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  ar ? 'جاري تجهيز وطباعة الجدول الدراسي الرسمي...' : 'Generating official timetable PDF...',
+                                  ar
+                                      ? 'جاري تجهيز وطباعة الجدول الدراسي الرسمي...'
+                                      : 'Generating official timetable PDF...',
                                 ),
                               ),
                             );
-                            await TimetablePdfService.instance.printOrExportTimetable(
-                              profileState: widget.profileState,
-                              slots: schedule,
-                              isArabic: ar,
-                              semester: _publishInfo?['semester'] ?? 'خريف 2026 (Fall 2026)',
-                            );
+                            await TimetablePdfService.instance
+                                .printOrExportTimetable(
+                                  profileState: widget.profileState,
+                                  slots: schedule,
+                                  isArabic: ar,
+                                  semester:
+                                      _publishInfo?['semester'] ??
+                                      'خريف 2026 (Fall 2026)',
+                                );
                           },
                         ),
                         IconButton(
@@ -396,7 +362,10 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
 
                 // Live Publishing Sync Banner
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0FDF4),
                     borderRadius: BorderRadius.circular(8),
@@ -404,15 +373,21 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.verified_rounded, size: 14, color: Color(0xFF166534)),
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 14,
+                        color: Color(0xFF166534),
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           _publishInfo != null
                               ? (ar
-                                  ? 'جدول معتمد محدث تلقائياً بواسطة ${_publishInfo!['publishedBy'] ?? 'الكلية'} (${_publishInfo!['semester'] ?? ''})'
-                                  : 'Officially published & synced by ${_publishInfo!['publishedBy'] ?? 'Administration'}')
-                              : (ar ? 'جدول معتمد ومحدث تلقائياً للفصل الدراسي الحالي' : 'Officially synced for current term'),
+                                    ? 'جدول معتمد محدث تلقائياً بواسطة ${_publishInfo!['publishedBy'] ?? 'الكلية'} (${_publishInfo!['semester'] ?? ''})'
+                                    : 'Officially published & synced by ${_publishInfo!['publishedBy'] ?? 'Administration'}')
+                              : (ar
+                                    ? 'لم يُنشر جدول بعد؛ تظهر المواعيد هنا بعد نشر الإدارة لها'
+                                    : 'No timetable published yet; slots appear here after Admin publishes them'),
                           style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
@@ -422,11 +397,14 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
                       ),
                       // View Full Catalog Toggle
                       InkWell(
-                        onTap: () => setState(() => _showAllCatalog = !_showAllCatalog),
+                        onTap: () =>
+                            setState(() => _showAllCatalog = !_showAllCatalog),
                         child: Text(
                           _showAllCatalog
                               ? (ar ? 'موادي فقط' : 'My Courses')
-                              : (ar ? 'عرض جدول الكلية العام' : 'Full College Schedule'),
+                              : (ar
+                                    ? 'عرض جدول الكلية العام'
+                                    : 'Full College Schedule'),
                           style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
@@ -438,6 +416,58 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
                     ],
                   ),
                 ),
+                if (!_showAllCatalog &&
+                    TimetableConflicts.missingCourses(
+                      enrolled,
+                      _officialSlots,
+                    ).isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Text(
+                      ar
+                          ? 'لا توجد مواعيد منشورة بعد لهذه المقررات المسجلة: ${TimetableConflicts.missingCourses(enrolled, _officialSlots).join('، ')}'
+                          : 'No published timetable slots yet for these registered courses: ${TimetableConflicts.missingCourses(enrolled, _officialSlots).join(', ')}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                ],
+                if (TimetableConflicts.find(schedule).isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Text(
+                      ar
+                          ? '⚠️ يوجد ${TimetableConflicts.find(schedule).length} تعارض مواعيد في مقرراتك: ${TimetableConflicts.find(schedule).first.describe(arabic: true)}'
+                          : '⚠️ ${TimetableConflicts.find(schedule).length} timetable conflict(s) in your courses: ${TimetableConflicts.find(schedule).first.describe(arabic: false)}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.destructiveRed,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
 
                 // Days TabBar
@@ -459,9 +489,7 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
                     ),
                     tabs: [
                       for (int d = 0; d < 5; d++)
-                        Tab(
-                          text: ar ? daysAr[d] : daysEn[d],
-                        ),
+                        Tab(text: ar ? daysAr[d] : daysEn[d]),
                     ],
                   ),
                 ),
@@ -473,7 +501,11 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
           // Days TabBarView
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.primaryRoyalBlue))
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primaryRoyalBlue,
+                    ),
+                  )
                 : TabBarView(
                     controller: _tabController,
                     children: [
@@ -496,9 +528,8 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
     required List<TimetableSlot> schedule,
     required bool ar,
   }) {
-    final daySlots =
-        schedule.where((s) => s.dayIndex == dayIndex).toList()
-          ..sort((a, b) => a.startTime.compareTo(b.startTime));
+    final daySlots = schedule.where((s) => s.dayIndex == dayIndex).toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
 
     if (daySlots.isEmpty) {
       return Center(
@@ -521,9 +552,7 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
               ),
               const SizedBox(height: 14),
               Text(
-                ar
-                    ? 'لا توجد محاضرات في هذا اليوم 🌴'
-                    : 'No Lectures Today 🌴',
+                ar ? 'لا توجد محاضرات في هذا اليوم 🌴' : 'No Lectures Today 🌴',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 15,
@@ -591,24 +620,24 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
                         color: slot.isOnline
                             ? const Color(0xFFEFF6FF)
                             : slot.isLab
-                                ? const Color(0xFFF3E8FF)
-                                : const Color(0xFFF0FDF4),
+                            ? const Color(0xFFF3E8FF)
+                            : const Color(0xFFF0FDF4),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         slot.isOnline
                             ? (ar ? 'محاضرة أونلاين 🌐' : 'Online Zoom 🌐')
                             : slot.isLab
-                                ? (ar ? 'سكشن عملي 💻' : 'Lab Section 💻')
-                                : (ar ? 'محاضرة في الحرم 🏛️' : 'Campus Hall 🏛️'),
+                            ? (ar ? 'سكشن عملي 💻' : 'Lab Section 💻')
+                            : (ar ? 'محاضرة في الحرم 🏛️' : 'Campus Hall 🏛️'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: slot.isOnline
                               ? AppColors.primaryRoyalBlue
                               : slot.isLab
-                                  ? const Color(0xFF7C3AED)
-                                  : const Color(0xFF166534),
+                              ? const Color(0xFF7C3AED)
+                              : const Color(0xFF166534),
                         ),
                       ),
                     ),

@@ -1815,7 +1815,7 @@ class _AcademicAnalyticsDashboardScreenState
               icon: Icons.online_prediction_rounded,
               iconColor: const Color(0xFF059669),
               iconBg: const Color(0xFFD1FAE5),
-              title: isArabic ? 'تنبؤ النجاح والتفوق' : 'ML Success Predictor',
+              title: isArabic ? 'مؤشر نجاح استشاري تقديري' : 'Advisory Success Estimate',
               subtitle: isArabic ? 'احتمالية التفوق بالمقرر' : 'Forecast grade mastery',
               onTap: () => CourseSuccessPredictorModal.show(
                 context,
@@ -1830,7 +1830,7 @@ class _AcademicAnalyticsDashboardScreenState
               icon: Icons.calculate_outlined,
               iconColor: const Color(0xFF2563EB),
               iconBg: const Color(0xFFEFF6FF),
-              title: isArabic ? 'توقع درجة الفاينال' : 'Final Grade Predictor',
+              title: isArabic ? 'حاسبة تقديرية لدرجة الفاينال' : 'Final Grade Estimator',
               subtitle: isArabic ? 'احسب درجاتك لتضمن A أو B' : 'Calculate marks to secure A',
               onTap: () => FinalGradeCalculatorModal.show(
                 context,

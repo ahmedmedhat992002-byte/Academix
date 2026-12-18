@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/import/csv_import.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/models/timetable_slot.dart';
+import '../../../../core/timetable/timetable_conflicts.dart';
+import '../../../../shared/widgets/csv_import_dialog.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
@@ -10,10 +14,7 @@ import '../../../onboarding/data/models/academic_course.dart';
 class SemesterTimetableManagerView extends StatefulWidget {
   final bool isAdvisor;
 
-  const SemesterTimetableManagerView({
-    super.key,
-    required this.isAdvisor,
-  });
+  const SemesterTimetableManagerView({super.key, required this.isAdvisor});
 
   @override
   State<SemesterTimetableManagerView> createState() =>
@@ -57,12 +58,16 @@ class _SemesterTimetableManagerViewState
   void initState() {
     super.initState();
     _loadData();
-    UniversityDatabaseService.timetableUpdateNotifier.addListener(_onRemoteUpdate);
+    UniversityDatabaseService.timetableUpdateNotifier.addListener(
+      _onRemoteUpdate,
+    );
   }
 
   @override
   void dispose() {
-    UniversityDatabaseService.timetableUpdateNotifier.removeListener(_onRemoteUpdate);
+    UniversityDatabaseService.timetableUpdateNotifier.removeListener(
+      _onRemoteUpdate,
+    );
     super.dispose();
   }
 
@@ -73,10 +78,10 @@ class _SemesterTimetableManagerViewState
   Future<void> _loadData({bool showSpinner = true}) async {
     if (showSpinner) setState(() => _isLoading = true);
     try {
-      final slots = await UniversityDatabaseService.instance.getSemesterTimetable(
-        semester: _selectedSemester,
-      );
-      final meta = await UniversityDatabaseService.instance.getLastTimetablePublishInfo();
+      final slots = await UniversityDatabaseService.instance
+          .getSemesterTimetable(semester: _selectedSemester);
+      final meta = await UniversityDatabaseService.instance
+          .getLastTimetablePublishInfo();
       if (mounted) {
         setState(() {
           _slots = slots;
@@ -84,8 +89,14 @@ class _SemesterTimetableManagerViewState
           _isLoading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (error, stack) {
+      AppLogger.error('timetable.load', error, stack);
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
     }
   }
 
@@ -102,11 +113,10 @@ class _SemesterTimetableManagerViewState
         if (!matchesCode && !matchesInstructor && !matchesHall) return false;
       }
       return true;
-    }).toList()
-      ..sort((a, b) {
-        if (a.dayIndex != b.dayIndex) return a.dayIndex.compareTo(b.dayIndex);
-        return a.startTime.compareTo(b.startTime);
-      });
+    }).toList()..sort((a, b) {
+      if (a.dayIndex != b.dayIndex) return a.dayIndex.compareTo(b.dayIndex);
+      return a.startTime.compareTo(b.startTime);
+    });
   }
 
   void _showAddEditSlotModal({TimetableSlot? slotToEdit}) {
@@ -122,15 +132,25 @@ class _SemesterTimetableManagerViewState
     bool isLab = slotToEdit?.isLab ?? false;
     bool isOnline = slotToEdit?.isOnline ?? false;
 
-    final startCtrl = TextEditingController(text: slotToEdit?.startTime ?? '09:00');
+    final startCtrl = TextEditingController(
+      text: slotToEdit?.startTime ?? '09:00',
+    );
     final endCtrl = TextEditingController(text: slotToEdit?.endTime ?? '11:00');
     final hallCtrl = TextEditingController(
-      text: slotToEdit?.hallOrLink ?? (isOnline ? 'https://zoom.us/j/eelu_class' : 'مدرج 101 - مبنى الفراعنة'),
+      text:
+          slotToEdit?.hallOrLink ??
+          (isOnline
+              ? 'https://zoom.us/j/eelu_class'
+              : 'مدرج 101 - مبنى الفراعنة'),
     );
     final instructorCtrl = TextEditingController(
-      text: slotToEdit?.instructor ?? (isLab ? 'م. معيد السكشن' : 'أ.د. أستاذ المقرر'),
+      text:
+          slotToEdit?.instructor ??
+          (isLab ? 'م. معيد السكشن' : 'أ.د. أستاذ المقرر'),
     );
-    final sectionCtrl = TextEditingController(text: slotToEdit?.section ?? 'الشعبة 1');
+    final sectionCtrl = TextEditingController(
+      text: slotToEdit?.section ?? 'الشعبة 1',
+    );
 
     showModalBottomSheet<void>(
       context: context,
@@ -176,7 +196,9 @@ class _SemesterTimetableManagerViewState
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
-                            isEditing ? Icons.edit_calendar_rounded : Icons.add_alarm_rounded,
+                            isEditing
+                                ? Icons.edit_calendar_rounded
+                                : Icons.add_alarm_rounded,
                             color: AppColors.primaryRoyalBlue,
                             size: 22,
                           ),
@@ -184,8 +206,12 @@ class _SemesterTimetableManagerViewState
                         const SizedBox(width: 10),
                         Text(
                           isEditing
-                              ? (ar ? 'تعديل موعد بالمحاضرة/السكشن' : 'Edit Timetable Slot')
-                              : (ar ? 'إضافة موعد محاضرة أو سكشن' : 'Add Timetable Slot'),
+                              ? (ar
+                                    ? 'تعديل موعد بالمحاضرة/السكشن'
+                                    : 'Edit Timetable Slot')
+                              : (ar
+                                    ? 'إضافة موعد محاضرة أو سكشن'
+                                    : 'Add Timetable Slot'),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -205,7 +231,10 @@ class _SemesterTimetableManagerViewState
                 // 1. Choose Course
                 Text(
                   ar ? 'المقرر الدراسي:' : 'Select Course:',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Container(
@@ -231,7 +260,8 @@ class _SemesterTimetableManagerViewState
                       onChanged: (code) {
                         if (code == null) return;
                         setMState(() {
-                          selectedCourse = EeluCoursesCatalog.allCourses.firstWhere((c) => c.code == code);
+                          selectedCourse = EeluCoursesCatalog.allCourses
+                              .firstWhere((c) => c.code == code);
                         });
                       },
                     ),
@@ -248,7 +278,10 @@ class _SemesterTimetableManagerViewState
                         children: [
                           Text(
                             ar ? 'يوم الأسبوع:' : 'Day of Week:',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Container(
@@ -256,7 +289,9 @@ class _SemesterTimetableManagerViewState
                             decoration: BoxDecoration(
                               color: const Color(0xFFF8FAFC),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<int>(
@@ -265,10 +300,14 @@ class _SemesterTimetableManagerViewState
                                 items: List.generate(5, (d) {
                                   return DropdownMenuItem(
                                     value: d,
-                                    child: Text(ar ? _daysAr[d] : _daysEn[d], style: const TextStyle(fontSize: 13)),
+                                    child: Text(
+                                      ar ? _daysAr[d] : _daysEn[d],
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
                                   );
                                 }),
-                                onChanged: (d) => setMState(() => selectedDay = d ?? 0),
+                                onChanged: (d) =>
+                                    setMState(() => selectedDay = d ?? 0),
                               ),
                             ),
                           ),
@@ -282,7 +321,10 @@ class _SemesterTimetableManagerViewState
                         children: [
                           Text(
                             ar ? 'نوع الجلسة:' : 'Session Type:',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Row(
@@ -292,9 +334,13 @@ class _SemesterTimetableManagerViewState
                                   onTap: () => setMState(() => isLab = false),
                                   borderRadius: BorderRadius.circular(8),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: !isLab ? AppColors.primaryRoyalBlue : const Color(0xFFF1F5F9),
+                                      color: !isLab
+                                          ? AppColors.primaryRoyalBlue
+                                          : const Color(0xFFF1F5F9),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     alignment: Alignment.center,
@@ -303,7 +349,9 @@ class _SemesterTimetableManagerViewState
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: !isLab ? Colors.white : AppColors.textMain,
+                                        color: !isLab
+                                            ? Colors.white
+                                            : AppColors.textMain,
                                       ),
                                     ),
                                   ),
@@ -315,9 +363,13 @@ class _SemesterTimetableManagerViewState
                                   onTap: () => setMState(() => isLab = true),
                                   borderRadius: BorderRadius.circular(8),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: isLab ? const Color(0xFF7C3AED) : const Color(0xFFF1F5F9),
+                                      color: isLab
+                                          ? const Color(0xFF7C3AED)
+                                          : const Color(0xFFF1F5F9),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     alignment: Alignment.center,
@@ -326,7 +378,9 @@ class _SemesterTimetableManagerViewState
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: isLab ? Colors.white : AppColors.textMain,
+                                        color: isLab
+                                            ? Colors.white
+                                            : AppColors.textMain,
                                       ),
                                     ),
                                   ),
@@ -350,7 +404,10 @@ class _SemesterTimetableManagerViewState
                         children: [
                           Text(
                             ar ? 'وقت البدء (س:د):' : 'Start Time:',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           TextField(
@@ -359,8 +416,16 @@ class _SemesterTimetableManagerViewState
                               hintText: '09:00',
                               filled: true,
                               fillColor: const Color(0xFFF8FAFC),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -373,7 +438,10 @@ class _SemesterTimetableManagerViewState
                         children: [
                           Text(
                             ar ? 'وقت الانتهاء (س:د):' : 'End Time:',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           TextField(
@@ -382,8 +450,16 @@ class _SemesterTimetableManagerViewState
                               hintText: '11:00',
                               filled: true,
                               fillColor: const Color(0xFFF8FAFC),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -398,8 +474,13 @@ class _SemesterTimetableManagerViewState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      ar ? 'طريقة الحضور (أونلاين Zoom):' : 'Online Zoom Lecture:',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      ar
+                          ? 'طريقة الحضور (أونلاين Zoom):'
+                          : 'Online Zoom Lecture:',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     Switch(
                       value: isOnline,
@@ -408,7 +489,8 @@ class _SemesterTimetableManagerViewState
                         setMState(() {
                           isOnline = val;
                           if (val && !hallCtrl.text.startsWith('http')) {
-                            hallCtrl.text = 'https://zoom.us/j/eelu_acadmix_${selectedCourse.code.toLowerCase()}';
+                            hallCtrl.text =
+                                'https://zoom.us/j/eelu_acadmix_${selectedCourse.code.toLowerCase()}';
                           } else if (!val && hallCtrl.text.startsWith('http')) {
                             hallCtrl.text = 'مدرج 101 - مبنى الفراعنة';
                           }
@@ -421,18 +503,36 @@ class _SemesterTimetableManagerViewState
 
                 // 5. Hall or Zoom Link
                 Text(
-                  isOnline ? (ar ? 'رابط المحاضرة الإلكترونية:' : 'Meeting Link URL:') : (ar ? 'مكان القاعة / المدرج:' : 'Campus Hall / Room:'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  isOnline
+                      ? (ar
+                            ? 'رابط المحاضرة الإلكترونية:'
+                            : 'Meeting Link URL:')
+                      : (ar ? 'مكان القاعة / المدرج:' : 'Campus Hall / Room:'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 TextField(
                   controller: hallCtrl,
                   decoration: InputDecoration(
-                    prefixIcon: Icon(isOnline ? Icons.video_call_rounded : Icons.location_on_rounded, size: 20),
+                    prefixIcon: Icon(
+                      isOnline
+                          ? Icons.video_call_rounded
+                          : Icons.location_on_rounded,
+                      size: 20,
+                    ),
                     filled: true,
                     fillColor: const Color(0xFFF8FAFC),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -447,17 +547,30 @@ class _SemesterTimetableManagerViewState
                         children: [
                           Text(
                             ar ? 'أستاذ / معيد المقرر:' : 'Instructor Name:',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           TextField(
                             controller: instructorCtrl,
                             decoration: InputDecoration(
-                              hintText: isLab ? 'م. معيد السكشن' : 'أ.د. أستاذ المادة',
+                              hintText: isLab
+                                  ? 'م. معيد السكشن'
+                                  : 'أ.د. أستاذ المادة',
                               filled: true,
                               fillColor: const Color(0xFFF8FAFC),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -470,7 +583,10 @@ class _SemesterTimetableManagerViewState
                         children: [
                           Text(
                             ar ? 'الشعبة:' : 'Section:',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           TextField(
@@ -479,8 +595,16 @@ class _SemesterTimetableManagerViewState
                               hintText: 'الشعبة 1',
                               filled: true,
                               fillColor: const Color(0xFFF8FAFC),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -495,11 +619,15 @@ class _SemesterTimetableManagerViewState
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primaryRoyalBlue,
                     padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   onPressed: () async {
                     final newSlot = TimetableSlot(
-                      id: slotToEdit?.id ?? '${selectedCourse.code}_${selectedDay}_${startCtrl.text}_${isLab ? 'lab' : 'lec'}',
+                      id:
+                          slotToEdit?.id ??
+                          '${selectedCourse.code}_${selectedDay}_${startCtrl.text}_${isLab ? 'lab' : 'lec'}',
                       courseCode: selectedCourse.code,
                       dayNameAr: _daysAr[selectedDay],
                       dayNameEn: _daysEn[selectedDay],
@@ -515,18 +643,23 @@ class _SemesterTimetableManagerViewState
                     );
 
                     Navigator.pop(ctx);
-                    final publisher = widget.isAdvisor ? 'المرشد الأكاديمي' : 'إدارة الكلية (Admin)';
-                    await UniversityDatabaseService.instance.addOrUpdateTimetableSlot(
-                      newSlot,
-                      publisher: publisher,
-                    );
+                    final publisher = widget.isAdvisor
+                        ? 'المرشد الأكاديمي'
+                        : 'إدارة الكلية (Admin)';
+                    await UniversityDatabaseService.instance
+                        .addOrUpdateTimetableSlot(
+                          newSlot,
+                          publisher: publisher,
+                        );
                     await _loadData(showSpinner: false);
 
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            ar ? 'تم حفظ وتحديث موعد المقرر في الجدول الدراسي بنجاح ✅' : 'Timetable slot updated successfully ✅',
+                            ar
+                                ? 'تم حفظ وتحديث موعد المقرر في الجدول الدراسي بنجاح ✅'
+                                : 'Timetable slot updated successfully ✅',
                           ),
                           backgroundColor: AppColors.accentTeal,
                         ),
@@ -535,8 +668,13 @@ class _SemesterTimetableManagerViewState
                   },
                   icon: const Icon(Icons.check_circle_outline_rounded),
                   label: Text(
-                    isEditing ? (ar ? 'تحديث الموعد في الجدول' : 'Update Slot') : (ar ? 'إضافة الموعد للجدول' : 'Add Slot to Schedule'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                    isEditing
+                        ? (ar ? 'تحديث الموعد في الجدول' : 'Update Slot')
+                        : (ar ? 'إضافة الموعد للجدول' : 'Add Slot to Schedule'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                    ),
                   ),
                 ),
               ],
@@ -547,62 +685,58 @@ class _SemesterTimetableManagerViewState
     );
   }
 
-  void _confirmAutoPopulate() {
+  Future<void> _importTimetableCsv() async {
     final ar = AppStrings.of(context).isArabic;
-    showDialog(
+    await showCsvImportDialog<TimetableSlot>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            const Icon(Icons.auto_awesome, color: AppColors.primaryRoyalBlue),
-            const SizedBox(width: 8),
-            Text(ar ? 'توليد جدول متكامل للسميستر' : 'Auto-Generate Full Timetable'),
-          ],
-        ),
-        content: Text(
-          ar
-              ? 'سيتم توليد وتوزيع مواعيد المحاضرات والسكاشن تلقائياً لكافة مقررات الكلية لهذا الفصل مع تحديد القاعات وروابط الزووم والأساتذة. يمكنك تعديل أي محاضرة لاحقاً.'
-              : 'This will auto-generate and distribute lectures and labs for all college catalog courses with halls, Zoom links, and professors. You can freely edit any slot afterwards.',
-          style: const TextStyle(fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(ar ? 'إلغاء' : 'Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryRoyalBlue),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final publisher = widget.isAdvisor ? 'المرشد الأكاديمي' : 'إدارة الكلية (Admin)';
-              final full = UniversityDatabaseService.instance.generateDefaultFullSemesterSchedule(
-                semester: _selectedSemester,
-              );
-              await UniversityDatabaseService.instance.saveSemesterTimetable(
-                full,
-                publishedBy: publisher,
-                semester: _selectedSemester,
-                notifyStudents: true,
-              );
-              await _loadData();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      ar ? 'تم توليد وتعميم الجدول الأكاديمي الشامل (${full.length} جلسة) بنجاح 🟢' : 'Generated & published ${full.length} timetable slots successfully 🟢',
-                    ),
-                    backgroundColor: AppColors.accentTeal,
-                  ),
-                );
-              }
-            },
-            child: Text(
-              ar ? 'توليد واعتماد الآن' : 'Generate Now',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+      arabic: ar,
+      title: ar ? 'استيراد الجدول CSV' : 'Import timetable CSV',
+      formatHint: ar
+          ? 'الأعمدة المطلوبة: course_code,day,start,end ويمكن إضافة type,online,hall_or_link,instructor,semester,section. اليوم Sunday-Thursday أو الأحد-الخميس أو 0-4، والوقت بصيغة 09:00. هتشوف معاينة والأخطاء والتعارضات قبل الحفظ.'
+          : 'Required columns: course_code,day,start,end; optional type,online,hall_or_link,instructor,semester,section. Day is Sunday-Thursday, الأحد-الخميس, or 0-4; times are 09:00 style. Preview, errors and conflicts are shown before saving.',
+      parse: (source) =>
+          CsvImport.parseTimetable(source, defaultSemester: _selectedSemester),
+      describeRow: (slot) =>
+          '${slot.courseCode} • ${ar ? slot.dayNameAr : slot.dayNameEn} '
+          '${slot.startTime}-${slot.endTime}'
+          '${slot.isLab ? (ar ? ' • سكشن' : ' • lab') : ''}',
+      onConfirm: (rows) async {
+        final conflicts = TimetableConflicts.find([..._slots, ...rows]);
+        if (conflicts.isNotEmpty) {
+          throw FormatException(
+            ar
+                ? 'يوجد ${conflicts.length} تعارض مواعيد، أولها: ${conflicts.first.describe(arabic: true)}. لم يتم الحفظ.'
+                : '${conflicts.length} timetable conflict(s), first: ${conflicts.first.describe(arabic: false)}. Nothing was saved.',
+          );
+        }
+        final merged = <String, TimetableSlot>{
+          for (final slot in _slots) slot.id: slot,
+        };
+        for (final slot in rows) {
+          merged[slot.id] = slot;
+        }
+        final publisher = widget.isAdvisor
+            ? 'المرشد الأكاديمي'
+            : 'إدارة الكلية (Admin)';
+        await UniversityDatabaseService.instance.saveSemesterTimetable(
+          merged.values.toList(),
+          publishedBy: publisher,
+          semester: _selectedSemester,
+          notifyStudents: true,
+        );
+        await _loadData(showSpinner: false);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ar
+                  ? 'تم استيراد ${rows.length} موعد جدول 🟢'
+                  : 'Imported ${rows.length} timetable slot(s) 🟢',
             ),
+            backgroundColor: AppColors.accentTeal,
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -615,7 +749,9 @@ class _SemesterTimetableManagerViewState
           children: [
             const Icon(Icons.campaign_rounded, color: AppColors.emeraldGreen),
             const SizedBox(width: 8),
-            Text(ar ? 'نشر وتعميم الجدول للطلاب' : 'Publish Timetable to Students'),
+            Text(
+              ar ? 'نشر وتعميم الجدول للطلاب' : 'Publish Timetable to Students',
+            ),
           ],
         ),
         content: Text(
@@ -630,10 +766,14 @@ class _SemesterTimetableManagerViewState
             child: Text(ar ? 'إلغاء' : 'Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.emeraldGreen),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.emeraldGreen,
+            ),
             onPressed: () async {
               Navigator.pop(ctx);
-              final publisher = widget.isAdvisor ? 'المرشد الأكاديمي' : 'إدارة الكلية (Admin)';
+              final publisher = widget.isAdvisor
+                  ? 'المرشد الأكاديمي'
+                  : 'إدارة الكلية (Admin)';
               await UniversityDatabaseService.instance.saveSemesterTimetable(
                 _slots,
                 publishedBy: publisher,
@@ -645,7 +785,9 @@ class _SemesterTimetableManagerViewState
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      ar ? 'تم نشر وتحديث الجدول الدراسي لجميع الطلاب بنجاح 🚀' : 'Timetable officially published to all students 🚀',
+                      ar
+                          ? 'تم نشر وتحديث الجدول الدراسي لجميع الطلاب بنجاح 🚀'
+                          : 'Timetable officially published to all students 🚀',
                     ),
                     backgroundColor: AppColors.emeraldGreen,
                   ),
@@ -654,7 +796,10 @@ class _SemesterTimetableManagerViewState
             },
             child: Text(
               ar ? 'نشر فوري الآن' : 'Publish Live',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -664,14 +809,19 @@ class _SemesterTimetableManagerViewState
 
   Future<void> _showCalendarDeadlinesDialog() async {
     final ar = AppStrings.of(context).isArabic;
-    final current = await UniversityDatabaseService.instance.getAcademicCalendarDates();
+    final current = await UniversityDatabaseService.instance
+        .getAcademicCalendarDates();
     if (!mounted) return;
     final draft = Map<String, DateTime>.from(current);
 
     final labels = {
-      'dropAdd': ar ? 'انتهاء الحذف والإضافة (Drop & Add)' : 'Drop & Add Deadline',
+      'dropAdd': ar
+          ? 'انتهاء الحذف والإضافة (Drop & Add)'
+          : 'Drop & Add Deadline',
       'midterms': ar ? 'بدء امتحانات الميدتيرم' : 'Midterm Exams Start',
-      'withdrawal': ar ? 'آخر موعد للانسحاب بعذر' : 'Course Withdrawal Deadline',
+      'withdrawal': ar
+          ? 'آخر موعد للانسحاب بعذر'
+          : 'Course Withdrawal Deadline',
       'finals': ar ? 'بدء الامتحانات النهائية' : 'Final Exams Start',
     };
 
@@ -680,7 +830,9 @@ class _SemesterTimetableManagerViewState
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDState) => AlertDialog(
           title: Text(
-            ar ? 'تحديث تواريخ التقويم الأكاديمي' : 'Academic Calendar Deadlines',
+            ar
+                ? 'تحديث تواريخ التقويم الأكاديمي'
+                : 'Academic Calendar Deadlines',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
           content: SingleChildScrollView(
@@ -690,9 +842,25 @@ class _SemesterTimetableManagerViewState
                 final dt = draft[entry.key] ?? DateTime.now();
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(entry.value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  subtitle: Text('${dt.day}/${dt.month}/${dt.year}', style: const TextStyle(fontSize: 12, color: AppColors.primaryRoyalBlue)),
-                  trailing: const Icon(Icons.edit_calendar_rounded, size: 18, color: AppColors.primaryRoyalBlue),
+                  title: Text(
+                    entry.value,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${dt.day}/${dt.month}/${dt.year}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.primaryRoyalBlue,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.edit_calendar_rounded,
+                    size: 18,
+                    color: AppColors.primaryRoyalBlue,
+                  ),
                   onTap: () async {
                     final picked = await showDatePicker(
                       context: ctx,
@@ -714,15 +882,20 @@ class _SemesterTimetableManagerViewState
               child: Text(ar ? 'إلغاء' : 'Cancel'),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryRoyalBlue),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryRoyalBlue,
+              ),
               onPressed: () async {
                 Navigator.pop(ctx);
-                final publisher = widget.isAdvisor ? 'المرشد الأكاديمي' : 'إدارة الكلية (Admin)';
-                await UniversityDatabaseService.instance.saveAcademicCalendarDates(
-                  draft,
-                  publishedBy: publisher,
-                  notifyStudents: true,
-                );
+                final publisher = widget.isAdvisor
+                    ? 'المرشد الأكاديمي'
+                    : 'إدارة الكلية (Admin)';
+                await UniversityDatabaseService.instance
+                    .saveAcademicCalendarDates(
+                      draft,
+                      publishedBy: publisher,
+                      notifyStudents: true,
+                    );
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -736,7 +909,10 @@ class _SemesterTimetableManagerViewState
                   );
                 }
               },
-              child: Text(ar ? 'حفظ ونشر' : 'Save & Publish', style: const TextStyle(color: Colors.white)),
+              child: Text(
+                ar ? 'حفظ ونشر' : 'Save & Publish',
+                style: const TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -761,10 +937,14 @@ class _SemesterTimetableManagerViewState
             child: Text(ar ? 'إلغاء' : 'Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.destructiveRed),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.destructiveRed,
+            ),
             onPressed: () async {
               Navigator.pop(ctx);
-              final publisher = widget.isAdvisor ? 'المرشد الأكاديمي' : 'إدارة الكلية (Admin)';
+              final publisher = widget.isAdvisor
+                  ? 'المرشد الأكاديمي'
+                  : 'إدارة الكلية (Admin)';
               await UniversityDatabaseService.instance.deleteTimetableSlot(
                 slot.id,
                 publisher: publisher,
@@ -773,7 +953,11 @@ class _SemesterTimetableManagerViewState
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(ar ? 'تم حذف الجلسة من الجدول' : 'Slot removed from schedule'),
+                    content: Text(
+                      ar
+                          ? 'تم حذف الجلسة من الجدول'
+                          : 'Slot removed from schedule',
+                    ),
                   ),
                 );
               }
@@ -823,7 +1007,9 @@ class _SemesterTimetableManagerViewState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          ar ? 'الجدول الدراسي الفصلي ومواعيد القاعات' : 'Semester Timetable Management',
+                          ar
+                              ? 'الجدول الدراسي الفصلي ومواعيد القاعات'
+                              : 'Semester Timetable Management',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
@@ -833,9 +1019,11 @@ class _SemesterTimetableManagerViewState
                         Text(
                           _publishInfo != null
                               ? (ar
-                                  ? 'آخر نشر: ${_publishInfo!['publishedBy'] ?? ''}'
-                                  : 'Published by: ${_publishInfo!['publishedBy'] ?? ''}')
-                              : (ar ? 'جاهز للنشر والتحديث الفوري' : 'Ready to publish live'),
+                                    ? 'آخر نشر: ${_publishInfo!['publishedBy'] ?? ''}'
+                                    : 'Published by: ${_publishInfo!['publishedBy'] ?? ''}')
+                              : (ar
+                                    ? 'جاهز للنشر والتحديث الفوري'
+                                    : 'Ready to publish live'),
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textMuted,
@@ -846,7 +1034,10 @@ class _SemesterTimetableManagerViewState
                   ),
                   // Semester Dropdown
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(8),
@@ -858,7 +1049,13 @@ class _SemesterTimetableManagerViewState
                         items: _semesters.map((s) {
                           return DropdownMenuItem(
                             value: s,
-                            child: Text(s, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            child: Text(
+                              s,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           );
                         }).toList(),
                         onChanged: (val) {
@@ -882,13 +1079,23 @@ class _SemesterTimetableManagerViewState
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         side: const BorderSide(color: Color(0xFF93C5FD)),
                         backgroundColor: const Color(0xFFEFF6FF),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       onPressed: () => _showAddEditSlotModal(),
-                      icon: const Icon(Icons.add_rounded, size: 16, color: AppColors.primaryRoyalBlue),
+                      icon: const Icon(
+                        Icons.add_rounded,
+                        size: 16,
+                        color: AppColors.primaryRoyalBlue,
+                      ),
                       label: Text(
                         ar ? 'إضافة موعد' : 'Add Slot',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.primaryRoyalBlue),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryRoyalBlue,
+                        ),
                       ),
                     ),
                   ),
@@ -899,13 +1106,23 @@ class _SemesterTimetableManagerViewState
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         side: const BorderSide(color: Color(0xFFC7D2FE)),
                         backgroundColor: const Color(0xFFEEF2FF),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                      onPressed: _confirmAutoPopulate,
-                      icon: const Icon(Icons.auto_awesome, size: 16, color: Color(0xFF4F46E5)),
+                      onPressed: _importTimetableCsv,
+                      icon: const Icon(
+                        Icons.upload_file_outlined,
+                        size: 16,
+                        color: Color(0xFF4F46E5),
+                      ),
                       label: Text(
-                        ar ? 'توليد متكامل' : 'Auto Fill',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF4F46E5)),
+                        ar ? 'استيراد CSV' : 'Import CSV',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF4F46E5),
+                        ),
                       ),
                     ),
                   ),
@@ -915,13 +1132,18 @@ class _SemesterTimetableManagerViewState
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         backgroundColor: AppColors.emeraldGreen,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       onPressed: _confirmPublish,
                       icon: const Icon(Icons.campaign_rounded, size: 16),
                       label: Text(
                         ar ? 'نشر للطلاب' : 'Publish',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -935,13 +1157,25 @@ class _SemesterTimetableManagerViewState
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     side: const BorderSide(color: Color(0xFFFDE68A)),
                     backgroundColor: const Color(0xFFFFFBEB),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                   onPressed: _showCalendarDeadlinesDialog,
-                  icon: const Icon(Icons.event_note_rounded, size: 16, color: Color(0xFFD97706)),
+                  icon: const Icon(
+                    Icons.event_note_rounded,
+                    size: 16,
+                    color: Color(0xFFD97706),
+                  ),
                   label: Text(
-                    ar ? 'تعديل تواريخ التقويم الأكاديمي للفصل (الحذف / الميدتيرم / الفاينال)' : 'Edit Semester Calendar Deadlines',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                    ar
+                        ? 'تعديل تواريخ التقويم الأكاديمي للفصل (الحذف / الميدتيرم / الفاينال)'
+                        : 'Edit Semester Calendar Deadlines',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFB45309),
+                    ),
                   ),
                 ),
               ),
@@ -951,11 +1185,16 @@ class _SemesterTimetableManagerViewState
               TextField(
                 onChanged: (val) => setState(() => _searchQuery = val),
                 decoration: InputDecoration(
-                  hintText: ar ? 'بحث بكود المادة، اسم الدكتور، أو القاعة...' : 'Search course, instructor or hall...',
+                  hintText: ar
+                      ? 'بحث بكود المادة، اسم الدكتور، أو القاعة...'
+                      : 'Search course, instructor or hall...',
                   prefixIcon: const Icon(Icons.search, size: 18),
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -971,36 +1210,60 @@ class _SemesterTimetableManagerViewState
                   children: [
                     FilterChip(
                       selected: _dayFilter == -1,
-                      label: Text(ar ? 'كل الأيام' : 'All Days', style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        ar ? 'كل الأيام' : 'All Days',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       onSelected: (_) => setState(() => _dayFilter = -1),
                     ),
                     const SizedBox(width: 6),
                     for (int d = 0; d < 5; d++) ...[
                       FilterChip(
                         selected: _dayFilter == d,
-                        label: Text(ar ? _daysAr[d] : _daysEn[d], style: const TextStyle(fontSize: 11)),
+                        label: Text(
+                          ar ? _daysAr[d] : _daysEn[d],
+                          style: const TextStyle(fontSize: 11),
+                        ),
                         onSelected: (_) => setState(() => _dayFilter = d),
                       ),
                       const SizedBox(width: 6),
                     ],
                     const SizedBox(width: 10),
-                    Container(height: 20, width: 1, color: Colors.grey.shade300),
+                    Container(
+                      height: 20,
+                      width: 1,
+                      color: Colors.grey.shade300,
+                    ),
                     const SizedBox(width: 10),
                     FilterChip(
                       selected: _typeFilter == 'All',
-                      label: Text(ar ? 'الكل (${_slots.length})' : 'All (${_slots.length})', style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        ar
+                            ? 'الكل (${_slots.length})'
+                            : 'All (${_slots.length})',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       onSelected: (_) => setState(() => _typeFilter = 'All'),
                     ),
                     const SizedBox(width: 6),
                     FilterChip(
                       selected: _typeFilter == 'Lecture',
-                      label: Text(ar ? 'محاضرات ($totalLectures)' : 'Lectures ($totalLectures)', style: const TextStyle(fontSize: 11)),
-                      onSelected: (_) => setState(() => _typeFilter = 'Lecture'),
+                      label: Text(
+                        ar
+                            ? 'محاضرات ($totalLectures)'
+                            : 'Lectures ($totalLectures)',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      onSelected: (_) =>
+                          setState(() => _typeFilter = 'Lecture'),
                     ),
                     const SizedBox(width: 6),
                     FilterChip(
                       selected: _typeFilter == 'Lab',
-                      label: Text(ar ? 'سكاشن ($totalLabs)' : 'Labs ($totalLabs)', style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        ar ? 'سكاشن ($totalLabs)' : 'Labs ($totalLabs)',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       onSelected: (_) => setState(() => _typeFilter = 'Lab'),
                     ),
                   ],
@@ -1010,177 +1273,255 @@ class _SemesterTimetableManagerViewState
           ),
         ),
         const Divider(height: 1),
+        if (TimetableConflicts.find(_slots).isNotEmpty)
+          Container(
+            width: double.infinity,
+            color: const Color(0xFFFEF2F2),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(
+              ar
+                  ? '⚠️ يوجد ${TimetableConflicts.find(_slots).length} تعارض مواعيد: ${TimetableConflicts.find(_slots).first.describe(arabic: true)}'
+                  : '⚠️ ${TimetableConflicts.find(_slots).length} timetable conflict(s): ${TimetableConflicts.find(_slots).first.describe(arabic: false)}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.destructiveRed,
+              ),
+            ),
+          ),
 
         // 2. Timetable Slots List
         Expanded(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator(color: AppColors.primaryRoyalBlue))
+              ? const Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.primaryRoyalBlue,
+                  ),
+                )
               : filtered.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.event_busy_rounded, size: 48, color: Colors.grey.shade400),
-                          const SizedBox(height: 10),
-                          Text(
-                            ar ? 'لا توجد مواعيد مطابقة لهذا الفلتر' : 'No timetable slots found',
-                            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
-                          ),
-                          const SizedBox(height: 12),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryRoyalBlue),
-                            onPressed: _confirmAutoPopulate,
-                            icon: const Icon(Icons.auto_awesome, size: 16),
-                            label: Text(ar ? 'توليد جدول كامل تلقائياً' : 'Auto Fill Timetable'),
-                          ),
-                        ],
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.event_busy_rounded,
+                        size: 48,
+                        color: Colors.grey.shade400,
                       ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
-                      itemCount: filtered.length,
-                      itemBuilder: (ctx, idx) {
-                        final slot = filtered[idx];
-                        final course = EeluCoursesCatalog.allCourses.firstWhere(
-                          (c) => c.code == slot.courseCode,
-                          orElse: () => AcademicCourse(
-                            code: slot.courseCode,
-                            nameEn: slot.courseCode,
-                            nameAr: slot.courseCode,
-                            credits: 3,
-                            category: 'Major',
-                          ),
-                        );
+                      const SizedBox(height: 10),
+                      Text(
+                        ar
+                            ? 'لا توجد مواعيد مطابقة لهذا الفلتر'
+                            : 'No timetable slots found',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryRoyalBlue,
+                        ),
+                        onPressed: _importTimetableCsv,
+                        icon: const Icon(Icons.upload_file_outlined, size: 16),
+                        label: Text(
+                          ar ? 'استيراد جدول CSV' : 'Import timetable CSV',
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(
+                    AppDimensions.screenMarginHorizontal,
+                  ),
+                  itemCount: filtered.length,
+                  itemBuilder: (ctx, idx) {
+                    final slot = filtered[idx];
+                    final course = EeluCoursesCatalog.allCourses.firstWhere(
+                      (c) => c.code == slot.courseCode,
+                      orElse: () => AcademicCourse(
+                        code: slot.courseCode,
+                        nameEn: slot.courseCode,
+                        nameAr: slot.courseCode,
+                        credits: 3,
+                        category: 'Major',
+                      ),
+                    );
 
-                        return Card(
-                          elevation: 0.5,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(
-                              color: slot.isOnline ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
-                            ),
-                          ),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                    return Card(
+                      elevation: 0.5,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: slot.isOnline
+                              ? const Color(0xFF93C5FD)
+                              : const Color(0xFFE2E8F0),
+                        ),
+                      ),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: slot.isOnline
-                                                ? const Color(0xFFEFF6FF)
-                                                : slot.isLab
-                                                    ? const Color(0xFFF3E8FF)
-                                                    : const Color(0xFFF0FDF4),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            slot.isOnline
-                                                ? (ar ? 'أونلاين Zoom 🌐' : 'Online Zoom 🌐')
-                                                : slot.isLab
-                                                    ? (ar ? 'سكشن معمل 💻' : 'Lab Section 💻')
-                                                    : (ar ? 'محاضرة بالحرم 🏛️' : 'Campus Hall 🏛️'),
-                                            style: TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.bold,
-                                              color: slot.isOnline
-                                                  ? AppColors.primaryRoyalBlue
-                                                  : slot.isLab
-                                                      ? const Color(0xFF7C3AED)
-                                                      : const Color(0xFF166534),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFF1F5F9),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            ar ? slot.dayNameAr : slot.dayNameEn,
-                                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Row(
-                                      children: [
-                                        Text(
-                                          '${slot.startTime} - ${slot.endTime}',
-                                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        IconButton(
-                                          icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryRoyalBlue),
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () => _showAddEditSlotModal(slotToEdit: slot),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        IconButton(
-                                          icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.destructiveRed),
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () => _confirmDeleteSlot(slot),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  '${slot.courseCode} - ${course.localizedName(ar)}',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primaryNavyDeep,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Icon(
-                                      slot.isOnline ? Icons.video_call_outlined : Icons.location_on_outlined,
-                                      size: 14,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: slot.isOnline
+                                            ? const Color(0xFFEFF6FF)
+                                            : slot.isLab
+                                            ? const Color(0xFFF3E8FF)
+                                            : const Color(0xFFF0FDF4),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
                                       child: Text(
-                                        slot.hallOrLink,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        slot.isOnline
+                                            ? (ar
+                                                  ? 'أونلاين Zoom 🌐'
+                                                  : 'Online Zoom 🌐')
+                                            : slot.isLab
+                                            ? (ar
+                                                  ? 'سكشن معمل 💻'
+                                                  : 'Lab Section 💻')
+                                            : (ar
+                                                  ? 'محاضرة بالحرم 🏛️'
+                                                  : 'Campus Hall 🏛️'),
                                         style: TextStyle(
-                                          fontSize: 11,
-                                          color: slot.isOnline ? AppColors.primaryRoyalBlue : AppColors.textMuted,
-                                          decoration: slot.isOnline ? TextDecoration.underline : TextDecoration.none,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: slot.isOnline
+                                              ? AppColors.primaryRoyalBlue
+                                              : slot.isLab
+                                              ? const Color(0xFF7C3AED)
+                                              : const Color(0xFF166534),
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 10),
-                                    const Icon(Icons.person_outline, size: 14, color: AppColors.textMuted),
-                                    const SizedBox(width: 4),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        ar ? slot.dayNameAr : slot.dayNameEn,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
                                     Text(
-                                      slot.instructor,
-                                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                      '${slot.startTime} - ${slot.endTime}',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 18,
+                                        color: AppColors.primaryRoyalBlue,
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      onPressed: () => _showAddEditSlotModal(
+                                        slotToEdit: slot,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 18,
+                                        color: AppColors.destructiveRed,
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      onPressed: () => _confirmDeleteSlot(slot),
                                     ),
                                   ],
                                 ),
                               ],
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${slot.courseCode} - ${course.localizedName(ar)}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primaryNavyDeep,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  slot.isOnline
+                                      ? Icons.video_call_outlined
+                                      : Icons.location_on_outlined,
+                                  size: 14,
+                                  color: AppColors.textMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    slot.hallOrLink,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: slot.isOnline
+                                          ? AppColors.primaryRoyalBlue
+                                          : AppColors.textMuted,
+                                      decoration: slot.isOnline
+                                          ? TextDecoration.underline
+                                          : TextDecoration.none,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                const Icon(
+                                  Icons.person_outline,
+                                  size: 14,
+                                  color: AppColors.textMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  slot.instructor,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
         ),
       ],
     );

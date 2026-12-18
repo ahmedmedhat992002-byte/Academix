@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/logging/app_logger.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,16 +51,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _compactViewMode = prefs.getBool('pref_compact_view') ?? false;
         _isLoading = false;
       });
-    } catch (_) {
-      setState(() => _isLoading = false);
+    } catch (error, stack) {
+      AppLogger.warning('settings.load', error, stack);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _savePreference(String key, bool value) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(key, value);
-    } catch (_) {}
+      final ok = await prefs.setBool(key, value);
+      if (!ok) throw StateError('Could not save preference $key.');
+    } catch (error, stack) {
+      AppLogger.error('settings.save', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    }
   }
 
   void _showChangePasswordModal(BuildContext context, bool isArabic) {

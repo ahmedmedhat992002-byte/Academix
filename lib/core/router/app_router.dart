@@ -84,7 +84,7 @@ class AppRouter {
         builder: (context, state) => const SignInScreen(),
       ),
 
-      // Auth Deep Link Callback Route for Supabase OAuth (Google/Apple)
+      // Auth Deep Link Callback Route for Supabase OAuth (Google)
       GoRoute(
         path: '/login-callback',
         name: 'login-callback',

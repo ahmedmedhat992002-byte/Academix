@@ -192,8 +192,8 @@ class _AiAdvisingChatbotModalState extends State<AiAdvisingChatbotModal> {
                             children: [
                               Text(
                                 isArabic
-                                    ? 'مرشدك الأكاديمي الذكي (AI)'
-                                    : 'AI Academic Advisor',
+                                    ? 'مساعد استشاري (ليس جهة رسمية)'
+                                    : 'Advisory Assistant (not official)',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 15,

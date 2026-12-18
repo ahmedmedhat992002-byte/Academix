@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/config/supabase_config.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/registration/registration_policy.dart';
 import '../../../../core/services/shared_demo.dart';
 import 'package:equatable/equatable.dart';
@@ -42,12 +43,10 @@ class AcademicProfileState extends Equatable {
     this.registrationStatus = RegistrationStatus.draft,
   });
 
-  int get graduationCreditHours =>
-      RegistrationPolicy.graduationCreditHours;
+  int get graduationCreditHours => RegistrationPolicy.graduationCreditHours;
 
-  int get remainingCreditHours =>
-      (graduationCreditHours - completedCredits)
-          .clamp(0, graduationCreditHours);
+  int get remainingCreditHours => (graduationCreditHours - completedCredits)
+      .clamp(0, graduationCreditHours);
 
   bool get isFirstYear => numericYearLevel <= 1;
 
@@ -383,7 +382,8 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
                 ).reconcileTermCourses(),
         );
         return;
-      } catch (_) {
+      } catch (error, stack) {
+        AppLogger.warning('profile.loadRemote', error, stack);
         if (client.auth.currentUser?.id != user.id) return;
       }
     }
@@ -398,7 +398,9 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
           ).reconcileTermCourses(),
         );
       }
-    } catch (_) {}
+    } catch (error, stack) {
+      AppLogger.error('profile.loadLocal', error, stack);
+    }
   }
 
   void _persistState(AcademicProfileState profile) {
@@ -408,7 +410,9 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
         .then((prefs) async {
           await prefs.setString(key, jsonEncode(profile.toJson()));
         })
-        .catchError((Object _) {});
+        .catchError((Object error, StackTrace stack) {
+          AppLogger.error('profile.persist', error, stack);
+        });
   }
 
   @override
@@ -427,7 +431,9 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
           p.remove(key);
         }
       });
-    } catch (_) {}
+    } catch (error, stack) {
+      AppLogger.warning('profile.reset', error, stack);
+    }
   }
 
   Future<void> completeSetup() async {

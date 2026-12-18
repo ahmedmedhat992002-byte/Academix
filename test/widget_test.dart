@@ -76,13 +76,13 @@ void main() {
     expect(natureFinder, findsOneWidget);
 
     expect(find.text('AI Academic Copilot Suite'), findsOneWidget);
-    expect(find.text('Final Grade Predictor'), findsOneWidget);
+    expect(find.text('Final Grade Estimator'), findsOneWidget);
     expect(find.text('Lecture-to-Quiz AI'), findsOneWidget);
     expect(find.text('Drop Risk & Rescue'), findsOneWidget);
     expect(find.text('Prerequisite Gap'), findsOneWidget);
 
-    // Test Final Grade Predictor Modal
-    final finalGradeBtn = find.text('Final Grade Predictor');
+    // Test Final Grade Estimator Modal
+    final finalGradeBtn = find.text('Final Grade Estimator');
     await tester.ensureVisible(finalGradeBtn);
     await tester.pumpAndSettle();
     await tester.tap(finalGradeBtn);

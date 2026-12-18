@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../logging/app_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemeCubit extends Cubit<bool> {
@@ -13,7 +14,9 @@ class ThemeCubit extends Cubit<bool> {
       final prefs = await SharedPreferences.getInstance();
       final isDark = prefs.getBool(_kDarkModeKey) ?? false;
       emit(isDark);
-    } catch (_) {}
+    } catch (error, stack) {
+      AppLogger.warning('theme.load', error, stack);
+    }
   }
 
   Future<void> toggleTheme() async {
@@ -22,7 +25,9 @@ class ThemeCubit extends Cubit<bool> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kDarkModeKey, next);
-    } catch (_) {}
+    } catch (error, stack) {
+      AppLogger.error('theme.save', error, stack);
+    }
   }
 
   Future<void> setDarkMode(bool isDark) async {
@@ -30,7 +35,9 @@ class ThemeCubit extends Cubit<bool> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kDarkModeKey, isDark);
-    } catch (_) {}
+    } catch (error, stack) {
+      AppLogger.error('theme.save', error, stack);
+    }
   }
 }
 

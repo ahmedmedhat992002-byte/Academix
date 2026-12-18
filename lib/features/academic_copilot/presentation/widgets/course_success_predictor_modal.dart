@@ -120,7 +120,7 @@ class _CourseSuccessPredictorModalState
                     children: [
                       Text(
                         isArabic
-                            ? 'مؤشر تنبؤ النجاح الذكي (ML Predictor)'
+                            ? 'مؤشر استشاري تقديري للنجاح'
                             : 'ML Course Success Predictor',
                         style: const TextStyle(
                           fontSize: 15.5,
@@ -130,7 +130,7 @@ class _CourseSuccessPredictorModalState
                       ),
                       Text(
                         isArabic
-                            ? 'تحليل احتمالية التفوق وتقدير الدرجة المتوقعة'
+                            ? 'تقدير استرشادي فقط — ليس نتيجة رسمية ولا ضمانًا للدرجة'
                             : 'Predicts course mastery based on prior prerequisite performance',
                         style: const TextStyle(
                           fontSize: 11,
@@ -262,8 +262,8 @@ class _CourseSuccessPredictorModalState
                         ),
                         child: Text(
                           isArabic
-                              ? 'دقة التنبؤ: ${prediction.confidenceLevel}'
-                              : 'Model Confidence: ${prediction.confidenceLevel}',
+                              ? 'مستوى الثقة التقديري: ${prediction.confidenceLevel}'
+                              : 'Estimated confidence: ${prediction.confidenceLevel}',
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textMuted,
