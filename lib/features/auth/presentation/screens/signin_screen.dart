@@ -12,6 +12,7 @@ import '../../../../core/localization/locale_cubit.dart';
 import '../../../../shared/widgets/acadmix_logo.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../data/auth_service.dart';
+import 'staff_google_login.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -26,6 +27,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
   bool _keepMeSignedIn = true;
   bool _isLoading = false;
   bool _isSignUp = false;
+  bool _handlingAuth = false;
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _studentIdController = TextEditingController();
@@ -62,7 +64,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
         final AuthChangeEvent event = data.event;
         final Session? session = data.session;
 
-        if ((event == AuthChangeEvent.signedIn || event == AuthChangeEvent.tokenRefreshed) && session != null) {
+        if ((event == AuthChangeEvent.signedIn) && session != null) {
           final user = session.user;
           final name = user.userMetadata?['full_name'] as String? ??
               user.userMetadata?['name'] as String? ??
@@ -75,21 +77,6 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
           }
         }
       });
-    }
-  }
-
-  Future<bool> _isAccountRegistered(String email) async {
-    final hasLocalProfile = mounted
-        ? context.read<AcademicProfileCubit>().state.studentId.trim().isNotEmpty
-        : false;
-    try {
-      final clean = email.trim().toLowerCase();
-      final prefs = await SharedPreferences.getInstance();
-      final registeredList = prefs.getStringList('registered_students_emails') ?? [];
-      final isFlagged = prefs.getBool('is_registered_$clean') ?? false;
-      return registeredList.contains(clean) || isFlagged || hasLocalProfile;
-    } catch (_) {
-      return hasLocalProfile;
     }
   }
 
@@ -106,87 +93,60 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     } catch (_) {}
   }
 
+  Future<void> _routeByRole(String role) async {
+    if (!mounted) return;
+    final normalized = SupabaseConfig.normalizeRole(role);
+    if (normalized == 'Admin' || normalized == 'Advisor') {
+      final ok = await StaffGoogleLogin.challenge(context, normalized);
+      if (!mounted) return;
+      if (!ok) {
+        await AuthService().signOut();
+        return;
+      }
+      final user = SupabaseConfig.client?.auth.currentUser;
+      if (user != null) {
+        StaffGoogleLogin.verifiedSession = '${user.id}/${user.lastSignInAt}';
+      }
+      context.go(normalized == 'Admin' ? '/admin-dashboard' : '/advisor-dashboard');
+      return;
+    }
+    final profile = context.read<AcademicProfileCubit>().state;
+    context.go(profile.hasCompletedSetup ? '/analytics' : '/academic-setup');
+  }
+
   Future<void> _onAuthenticated({
     required String email,
     String? initialName,
+    String? role,
   }) async {
-    if (!mounted) return;
-    final cubit = context.read<AcademicProfileCubit>();
-    final currentProfile = cubit.state;
-    final s = AppStrings.of(context);
-    final isArabic = s.isArabic;
-
-    final isRegistered = await _isAccountRegistered(email);
-    if (!mounted) return;
-
-    // REJECTION RULE:
-    // If user clicked Google in Sign In mode (!_isSignUp) and account was NOT registered before:
-    if (!_isSignUp && !isRegistered) {
-      // Reject and sign out immediately from Supabase session
-      await AuthService().signOut();
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  isArabic
-                      ? 'عفواً، لا يوجد حساب مسجل مسبقاً بهذا البريد! يرجى إنشاء حساب أولاً من تبويب (إنشاء حساب).'
-                      : 'Sign in rejected: No registered account found. Please switch to (Sign Up) first.',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: AppColors.destructiveRed,
-          duration: const Duration(seconds: 4),
-        ),
-      );
-
-      // Switch automatically to Sign Up tab to guide the student
-      setState(() {
-        _isSignUp = true;
-      });
-      return;
-    }
-
-    final resolvedName = (initialName != null && initialName.isNotEmpty)
-        ? initialName
-        : (currentProfile.studentName.isNotEmpty
-            ? currentProfile.studentName
-            : email.split('@').first);
-
-    // If student ID is missing (first time Google user in Sign Up mode):
-    if (currentProfile.studentId.trim().isEmpty) {
-      _showGoogleStudentIdModal(
-        context,
-        initialName: resolvedName,
-        email: email,
-      );
-    } else {
-      // Returning registered student with saved profile data restored
+    if (!mounted || _handlingAuth) return;
+    _handlingAuth = true;
+    try {
+      final cubit = context.read<AcademicProfileCubit>();
+      final currentProfile = cubit.state;
+      // A live Supabase session is proof of registration; never reject a
+      // signed-in user based on local flags (that broke Google sign-up).
       await _markAccountAsRegistered(email);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'مرحباً بك مجدداً، تم تسجيل الدخول بنجاح! 🟢'
-                : 'Welcome back! Signed in successfully 🟢',
-          ),
-          backgroundColor: AppColors.accentTeal,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-      if (!currentProfile.hasCompletedSetup) {
-        context.go('/academic-setup');
-      } else {
-        context.go('/analytics');
+      final resolvedRole = SupabaseConfig.normalizeRole(
+          role ?? SupabaseConfig.role);
+      // Staff go straight to their dashboard (after access-code check).
+      if (resolvedRole != 'Student') {
+        await _routeByRole(resolvedRole);
+        return;
       }
+      final resolvedName = (initialName != null && initialName.isNotEmpty)
+          ? initialName
+          : (currentProfile.studentName.isNotEmpty
+              ? currentProfile.studentName
+              : email.split('@').first);
+      if (currentProfile.studentId.trim().isEmpty) {
+        _showGoogleStudentIdModal(context, initialName: resolvedName, email: email);
+      } else {
+        await _routeByRole('Student');
+      }
+    } finally {
+      _handlingAuth = false;
     }
   }
 
@@ -218,12 +178,12 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       if (result.displayName != null && result.displayName!.isNotEmpty) {
         context.read<AcademicProfileCubit>().updateStudentName(result.displayName!);
       }
-      final profile = context.read<AcademicProfileCubit>().state;
-      if (!profile.hasCompletedSetup) {
-        context.go('/academic-setup');
-      } else {
-        context.go('/analytics');
-      }
+      await _markAccountAsRegistered(email);
+      if (!mounted) return;
+      // Prefer the account's stored role; fall back to selected tab only
+      // for staff accounts created before role metadata existed.
+      final role = result.role != 'Student' ? result.role : _selectedRole;
+      await _routeByRole(role);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -253,7 +213,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       return;
     }
 
-    if (studentId.isEmpty) {
+    if (_selectedRole == 'Student' && studentId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isArabic ? 'يرجى إدخال كود الطالب الجامعي' : 'Please enter your student ID'),
@@ -300,12 +260,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
           backgroundColor: AppColors.accentTeal,
         ),
       );
-      final profile = context.read<AcademicProfileCubit>().state;
-      if (!profile.hasCompletedSetup) {
-        context.go('/academic-setup');
-      } else {
-        context.go('/analytics');
-      }
+      await _routeByRole(_selectedRole);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -317,6 +272,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
   }
 
   void _handleGoogleSignIn() async {
+    await StaffGoogleLogin.remember(_selectedRole);
     setState(() => _isLoading = true);
     final result = await AuthService().signInWithGoogle();
     if (!mounted) return;
@@ -326,6 +282,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       _onAuthenticated(
         email: result.email ?? 'student@eelu.edu.eg',
         initialName: result.displayName,
+        role: _selectedRole,
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -542,7 +499,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     final isArabic = s.isArabic;
 
     return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
+      backgroundColor: const Color(0xFFEEF2FF),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -572,7 +529,16 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x1A1E3A8A), blurRadius: 28, offset: Offset(0, 12)),
+                  ],
+                ),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // 1. Logo & App Title
@@ -712,6 +678,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                         hintText: isArabic ? 'مثال: أحمد محمد علي' : 'e.g. Ahmed Mohamed Ali',
                       ),
                     ),
+                    if (_selectedRole == 'Student') ...[
                     const SizedBox(height: 14),
                     Text(
                       isArabic ? 'كود الطالب الجامعي (Student ID)' : 'Student ID',
@@ -730,6 +697,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                         hintText: isArabic ? 'مثال: 20230145' : 'e.g. 20230145',
                       ),
                     ),
+                    ],
                     const SizedBox(height: 14),
                   ],
 
@@ -1123,6 +1091,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                   ),
                   const SizedBox(height: 12),
                 ],
+                ),
               ),
             ),
           ),
@@ -1133,9 +1102,9 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
 
   Widget _buildRoleSelector(AppStrings s) {
     final roles = [
-      {'key': 'Student', 'label': s.student},
-      {'key': 'Advisor', 'label': s.advisor},
-      {'key': 'Admin', 'label': s.admin},
+      {'key': 'Student', 'label': s.student, 'icon': Icons.school_rounded},
+      {'key': 'Advisor', 'label': s.advisor, 'icon': Icons.supervisor_account_rounded},
+      {'key': 'Admin', 'label': s.admin, 'icon': Icons.admin_panel_settings_rounded},
     ];
 
     return Container(
@@ -1151,7 +1120,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
             child: GestureDetector(
               onTap: () {
                 setState(() {
-                  _selectedRole = r['key']!;
+                  _selectedRole = r['key']! as String;
                 });
               },
               child: AnimatedContainer(
@@ -1170,14 +1139,22 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                         ]
                       : null,
                 ),
-                child: Text(
-                  r['label']!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? AppColors.textMain : AppColors.textMuted,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(r['icon']! as IconData, size: 20,
+                        color: isSelected ? AppColors.primaryRoyalBlue : AppColors.textMuted),
+                    const SizedBox(height: 4),
+                    Text(
+                      r['label']! as String,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color: isSelected ? AppColors.textMain : AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

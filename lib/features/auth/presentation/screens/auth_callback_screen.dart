@@ -2,11 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/config/supabase_config.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
+import 'staff_google_login.dart';
 
 class AuthCallbackHandlerScreen extends StatefulWidget {
   const AuthCallbackHandlerScreen({super.key});
@@ -48,12 +48,7 @@ class _AuthCallbackHandlerScreenState
       if (user != null) {
         _navigateWithUser(user);
       } else {
-        final profile = context.read<AcademicProfileCubit>().state;
-        if (!profile.hasCompletedSetup) {
-          context.go('/academic-setup');
-        } else {
-          context.go('/analytics');
-        }
+        context.go('/login');
       }
     });
   }
@@ -61,38 +56,29 @@ class _AuthCallbackHandlerScreenState
   Future<void> _navigateWithUser(User user) async {
     _sub?.cancel();
     if (!mounted) return;
-
-    final email = user.email ?? 'student@eelu.edu.eg';
     final name = user.userMetadata?['full_name'] as String? ??
         user.userMetadata?['name'] as String? ??
-        user.email?.split('@').first ??
-        'Student';
-
+        user.email?.split('@').first ?? 'Student';
     final cubit = context.read<AcademicProfileCubit>();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final registeredList = prefs.getStringList('registered_students_emails') ?? [];
-      final isFlagged = prefs.getBool('is_registered_${email.toLowerCase()}') ?? false;
-      final isRegistered = registeredList.contains(email.toLowerCase()) ||
-          isFlagged ||
-          cubit.state.studentId.trim().isNotEmpty;
-
-      if (!isRegistered) {
-        if (!mounted) return;
-        context.go('/signin');
-        return;
-      }
-    } catch (_) {}
-
-    if (!mounted) return;
     cubit.updateStudentName(name);
-
-    final profile = cubit.state;
-    if (!profile.hasCompletedSetup) {
-      context.go('/academic-setup');
-    } else {
-      context.go('/analytics');
+    // Role: account metadata first, then the role tab chosen before Google.
+    var role = SupabaseConfig.normalizeRole(
+        user.appMetadata['role']?.toString() ??
+            user.userMetadata?['role']?.toString());
+    if (role == 'Student') {
+      role = SupabaseConfig.normalizeRole(await StaffGoogleLogin.requested());
     }
+    if (!mounted) return;
+    if (role == 'Admin' || role == 'Advisor') {
+      final ok = await StaffGoogleLogin.challenge(context, role);
+      if (!mounted) return;
+      if (!ok) { context.go('/login'); return; }
+      StaffGoogleLogin.verifiedSession = '${user.id}/${user.lastSignInAt}';
+      context.go(role == 'Admin' ? '/admin-dashboard' : '/advisor-dashboard');
+      return;
+    }
+    final profile = cubit.state;
+    context.go(profile.hasCompletedSetup ? '/analytics' : '/academic-setup');
   }
 
   @override

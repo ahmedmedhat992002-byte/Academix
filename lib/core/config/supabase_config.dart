@@ -19,8 +19,26 @@ class SupabaseConfig {
     defaultValue: 'sb_publishable_32tWyW8ty7jYKRbQ7m_HYA_MKIedN4x',
   );
 
-  static String get role =>
-      client?.auth.currentUser?.appMetadata['role']?.toString() ?? 'Student';
+  static String get role {
+    final user = client?.auth.currentUser;
+    final raw = user?.appMetadata['role']?.toString() ??
+        user?.userMetadata?['role']?.toString() ??
+        'Student';
+    return normalizeRole(raw);
+  }
+
+  static String normalizeRole(String? raw) {
+    switch ((raw ?? '').trim().toLowerCase()) {
+      case 'admin':
+      case 'administrator':
+        return 'Admin';
+      case 'advisor':
+      case 'adviser':
+        return 'Advisor';
+      default:
+        return 'Student';
+    }
+  }
 
   static bool? _forceDemo;
   static bool get demo =>

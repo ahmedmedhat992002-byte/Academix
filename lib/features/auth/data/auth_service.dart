@@ -8,6 +8,7 @@ class AuthResult {
   final String? email;
   final String? displayName;
   final String? userId;
+  final String role;
 
   const AuthResult({
     required this.isSuccess,
@@ -15,18 +16,21 @@ class AuthResult {
     this.email,
     this.displayName,
     this.userId,
+    this.role = 'Student',
   });
 
   factory AuthResult.success({
     required String email,
     String? displayName,
     String? userId,
+    String role = 'Student',
   }) {
     return AuthResult(
       isSuccess: true,
       email: email,
       displayName: displayName,
       userId: userId,
+      role: SupabaseConfig.normalizeRole(role),
     );
   }
 
@@ -68,6 +72,9 @@ class AuthService {
             email: user.email ?? cleanEmail,
             displayName: name,
             userId: user.id,
+            role: user.appMetadata['role']?.toString() ??
+                user.userMetadata?['role']?.toString() ??
+                'Student',
           );
         }
         return AuthResult.failure('User session not created.');
@@ -142,6 +149,7 @@ class AuthService {
             email: user.email ?? cleanEmail,
             displayName: fullName ?? cleanEmail.split('@').first,
             userId: user.id,
+            role: role,
           );
         }
         return AuthResult.failure('Failed to complete registration.');
