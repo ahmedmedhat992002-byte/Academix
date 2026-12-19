@@ -121,16 +121,10 @@ class AuthService {
     String role = 'Student',
   }) async {
     final cleanEmail = email.trim().toLowerCase();
-    final isGoogleDomain =
-        cleanEmail.endsWith('@gmail.com') ||
-        cleanEmail.endsWith('@googlemail.com') ||
-        cleanEmail.endsWith('@eelu.edu.eg') ||
-        cleanEmail.endsWith('.eelu.edu.eg');
-
-    if (!isGoogleDomain) {
-      return AuthResult.failure(
-        'Registration rejected: Only authentic Google accounts (@gmail.com) are accepted.',
-      );
+    // Accept any valid email address; restricting sign-up to Gmail/EELU
+    // domains rejected legitimate registrations outright.
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleanEmail)) {
+      return AuthResult.failure('Please enter a valid email address.');
     }
 
     if (isLiveSupabase) {
@@ -147,6 +141,28 @@ class AuthService {
         );
         final user = response.user;
         if (user != null) {
+          // signUp can return a user WITHOUT a session (email already
+          // registered, or confirmation pending). Reporting success then
+          // routed into the app with no session and the router bounced
+          // straight back to login before registration could complete.
+          // Establish a real session first; only then succeed.
+          if (response.session == null) {
+            try {
+              final signIn = await _client!.auth.signInWithPassword(
+                email: cleanEmail,
+                password: password,
+              );
+              if (signIn.session == null) {
+                return AuthResult.failure(
+                  'Account created but no session started. Please sign in.',
+                );
+              }
+            } on AuthException {
+              return AuthResult.failure(
+                'This email is already registered. Please sign in instead.',
+              );
+            }
+          }
           return AuthResult.success(
             email: user.email ?? cleanEmail,
             displayName: fullName ?? cleanEmail.split('@').first,

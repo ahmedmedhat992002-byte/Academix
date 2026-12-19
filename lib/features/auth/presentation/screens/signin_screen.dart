@@ -202,8 +202,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       email: email,
       password: password,
     );
-    _emailAuthInProgress = false;
-    if (!mounted) return;
+    if (!mounted) { _emailAuthInProgress = false; return; }
     setState(() => _isLoading = false);
 
     if (result.isSuccess) {
@@ -216,7 +215,9 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       // for staff accounts created before role metadata existed.
       final role = result.role != 'Student' ? result.role : _selectedRole;
       await _routeByRole(role);
+      _emailAuthInProgress = false;
     } else {
+      _emailAuthInProgress = false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result.errorMessage ?? 'Authentication failed'),
@@ -273,8 +274,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       fullName: name,
       role: _selectedRole,
     );
-    _emailAuthInProgress = false;
-    if (!mounted) return;
+    if (!mounted) { _emailAuthInProgress = false; return; }
     setState(() => _isLoading = false);
 
     if (result.isSuccess) {
@@ -295,7 +295,9 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
         ),
       );
       await _routeByRole(_selectedRole);
+      _emailAuthInProgress = false;
     } else {
+      _emailAuthInProgress = false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result.errorMessage ?? 'Sign up failed'),
