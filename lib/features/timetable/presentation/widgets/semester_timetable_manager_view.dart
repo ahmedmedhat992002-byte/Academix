@@ -10,6 +10,7 @@ import '../../../../shared/widgets/csv_import_dialog.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class SemesterTimetableManagerView extends StatefulWidget {
   final bool isAdvisor;
@@ -95,7 +96,7 @@ class _SemesterTimetableManagerViewState
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: Text(friendlyError(error))));
       }
     }
   }

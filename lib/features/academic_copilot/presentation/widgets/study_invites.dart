@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/config/supabase_config.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class StudyInvites extends StatefulWidget {
   const StudyInvites({super.key});
@@ -38,7 +39,7 @@ class _StudyInvitesState extends State<StudyInvites> {
       if (mounted) setState(refresh);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }

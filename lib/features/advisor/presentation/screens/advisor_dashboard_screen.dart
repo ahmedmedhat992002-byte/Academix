@@ -20,6 +20,7 @@ import '../../../../shared/widgets/csv_import_dialog.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../../auth/data/auth_service.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class AdvisorDashboardScreen extends StatefulWidget {
   const AdvisorDashboardScreen({super.key});
@@ -140,7 +141,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: Text(friendlyError(error))));
       }
       return;
     }
@@ -253,7 +254,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
+        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }
@@ -723,7 +724,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                 AppLogger.error('adviser.exportStudents', error, stack);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(error.toString())),
+                    SnackBar(content: Text(friendlyError(error))),
                   );
                 }
               }

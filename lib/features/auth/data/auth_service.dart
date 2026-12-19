@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/supabase_config.dart';
+import '../../../core/utils/friendly_error.dart';
 
 class AuthResult {
   final bool isSuccess;
@@ -81,7 +82,7 @@ class AuthService {
       } on AuthException catch (e) {
         return AuthResult.failure(e.message);
       } catch (e) {
-        return AuthResult.failure('Authentication error: $e');
+        return AuthResult.failure(friendlyError(e));
       }
     } else {
       if (!SupabaseConfig.demo) {
@@ -156,7 +157,7 @@ class AuthService {
       } on AuthException catch (e) {
         return AuthResult.failure(e.message);
       } catch (e) {
-        return AuthResult.failure('Registration error: $e');
+        return AuthResult.failure(friendlyError(e));
       }
     } else {
       if (!SupabaseConfig.demo) {
@@ -192,7 +193,7 @@ class AuthService {
       } on AuthException catch (e) {
         return AuthResult.failure(e.message);
       } catch (e) {
-        return AuthResult.failure('Google sign-in error: $e');
+        return AuthResult.failure(friendlyError(e));
       }
     } else {
       if (!SupabaseConfig.demo) {
@@ -222,7 +223,7 @@ class AuthService {
       } on AuthException catch (e) {
         return AuthResult.failure(e.message);
       } catch (e) {
-        return AuthResult.failure('Password reset error: $e');
+        return AuthResult.failure(friendlyError(e));
       }
     }
     return AuthResult.failure('Authentication service unavailable.');
@@ -242,7 +243,7 @@ class AuthService {
       } on AuthException catch (e) {
         return AuthResult.failure(e.message);
       } catch (e) {
-        return AuthResult.failure('Error updating password: $e');
+        return AuthResult.failure(friendlyError(e));
       }
     }
     return AuthResult.failure('Authentication service unavailable.');

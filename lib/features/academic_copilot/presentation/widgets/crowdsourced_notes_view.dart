@@ -9,6 +9,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../data/academic_copilot_data.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class CrowdsourcedNotesView extends StatefulWidget {
   const CrowdsourcedNotesView({super.key});
@@ -648,7 +649,7 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
                                 await Printing.sharePdf(bytes: await doc.save(), filename: 'study-note.pdf');
                               } catch (error) {
                                 if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
                                 setSheetState(() => isDownloading = false);
                                 return;
                               }

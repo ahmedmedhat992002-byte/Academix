@@ -150,6 +150,11 @@ void main() {
     expect(find.text('General Requirements'), findsOneWidget);
     expect(find.text('College Requirements'), findsOneWidget);
     expect(find.text('Major Requirements (BIS)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('2. Academic Departments'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('2. Academic Departments'), findsOneWidget);
 
     // Close Bylaws Bottom Sheet

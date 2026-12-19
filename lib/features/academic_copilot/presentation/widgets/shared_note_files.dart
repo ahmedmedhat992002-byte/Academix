@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import '../../../../core/config/supabase_config.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class SharedNoteFiles extends StatefulWidget {
   const SharedNoteFiles({super.key});
@@ -48,7 +49,7 @@ class _SharedNoteFilesState extends State<SharedNoteFiles> {
       await action();
       if (mounted) setState(refresh);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
     } finally {
       if (mounted) setState(() => busy = false);
     }
