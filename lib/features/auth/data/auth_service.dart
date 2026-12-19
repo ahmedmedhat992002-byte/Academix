@@ -282,14 +282,11 @@ class AuthService {
     StaffGoogleLogin.verifiedSession = null;
     if (isLiveSupabase) {
       try {
-        await _client!.auth.signOut(scope: SignOutScope.local);
+        await _client!.auth
+            .signOut(scope: SignOutScope.local)
+            .timeout(const Duration(seconds: 5));
       } catch (e) {
         debugPrint('[AuthService] Local sign out error: $e');
-      }
-      try {
-        await _client!.auth.signOut();
-      } catch (e) {
-        debugPrint('[AuthService] Global sign out error: $e');
       }
     }
   }

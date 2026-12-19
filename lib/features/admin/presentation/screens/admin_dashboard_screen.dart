@@ -230,13 +230,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ),
             ),
           ),
-          IconButton(
+          TextButton.icon(
             icon: const Icon(
               Icons.logout_rounded,
               color: AppColors.destructiveRed,
-              size: 20,
+              size: 18,
             ),
-            tooltip: isArabic ? 'تسجيل الخروج' : 'Sign Out',
+            label: Text(
+              isArabic ? 'تسجيل الخروج' : 'Sign Out',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.destructiveRed,
+              ),
+            ),
             onPressed: () async {
               await AuthService().signOut();
               if (!context.mounted) return;

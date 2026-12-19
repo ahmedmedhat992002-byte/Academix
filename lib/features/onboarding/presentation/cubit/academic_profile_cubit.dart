@@ -529,6 +529,25 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
             next.currentTermCourseCodes.isEmpty &&
             (e.code == 'P0001' ||
                 e.message.toLowerCase().contains('term courses'));
+        if (noCoursesYet) {
+          // Server profile RPC rejects course-less first-years, but the
+          // student must still appear for Admin/Advisor: save the record
+          // row directly (verified against live Supabase).
+          try {
+            await client.from('student_records').upsert({
+              'owner': user.id,
+              'id': next.studentId,
+              'name': next.studentName,
+              'email': user.email ?? '',
+              'major': next.majorDepartment,
+              'level': next.academicYear,
+              'courses': <String>[],
+              'gpa': next.cumulativeGpa,
+            });
+          } catch (error, stack) {
+            AppLogger.warning('profile.firstYearRecord', error, stack);
+          }
+        }
         if (!noCoursesYet) {
           throw FormatException(
             'تعذّر حفظ التسجيل على الخادم. راجع بياناتك وحاول مرة أخرى. '

@@ -7,6 +7,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/locale_cubit.dart';
 import '../../../academic_copilot/presentation/widgets/auto_portfolio_cv_modal.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
+import '../../../auth/data/auth_service.dart';
 
 class ProfileAndSignOutScreen extends StatelessWidget {
   const ProfileAndSignOutScreen({super.key});
@@ -192,9 +193,12 @@ class ProfileAndSignOutScreen extends StatelessWidget {
                   child: SizedBox(
                     height: 46,
                     child: ElevatedButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.pop(ctx);
-                        context.go('/login');
+                        await AuthService().signOut();
+                        if (!context.mounted) return;
+                        context.read<AcademicProfileCubit>().resetProfile();
+                        if (context.mounted) context.go('/login');
                       },
                       icon: const Icon(Icons.logout, size: 16, color: Colors.white),
                       label: Text(

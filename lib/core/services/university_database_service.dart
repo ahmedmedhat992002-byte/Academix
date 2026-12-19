@@ -381,7 +381,7 @@ class UniversityDatabaseService {
                 );
             if (group != null) query = query.inFilter('owner', group);
             return query.order('owner').range(start, end);
-          });
+          }).timeout(const Duration(seconds: 20));
           final attendance = await _scopedPages(owners, (group, start, end) {
             var query = client.from('course_attendance').select();
             if (group != null) query = query.inFilter('owner', group);

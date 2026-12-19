@@ -3,7 +3,6 @@ import '../widgets/official_advisor_report_generator.dart';
 import '../../../timetable/presentation/widgets/semester_timetable_manager_view.dart';
 import '../../../../core/models/academic_petition.dart';
 import '../../../../core/services/academic_petitions_service.dart';
-import '../../../../core/config/supabase_config.dart';
 import '../../../staff/presentation/staff_student_directory.dart';
 import 'package:flutter/material.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
@@ -58,30 +57,12 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
     if (mounted) setState(() => _petitions = list);
   }
 
-  Future<Set<String>?> _assignedOwners() async {
-    final client = SupabaseConfig.client;
-    final user = client?.auth.currentUser;
-    if (SupabaseConfig.demo || client == null || user == null) return null;
-    final advisor = user.id;
-    final owners = <String>{};
-    for (var start = 0; ; start += 200) {
-      final rows = await client
-          .from('advisor_assignments')
-          .select('student')
-          .eq('advisor', advisor)
-          .order('student')
-          .range(start, start + 199);
-      owners.addAll(rows.map((r) => r['student'] as String));
-      if (rows.length < 200) return owners;
-    }
-  }
-
   Future<void> _loadRealStudents() async {
     setState(() => _isLoading = true);
     try {
-      final students = await UniversityDatabaseService.instance.getAllStudents(
-        owners: await _assignedOwners(),
-      );
+      // Show every registered student; assignment only scopes reviews,
+      // a newly registered student must not be invisible to the Advisor.
+      final students = await UniversityDatabaseService.instance.getAllStudents();
       if (mounted) setState(() => _realStudents = students);
     } catch (error, stack) {
       AppLogger.warning('adviser.loadStudents', error, stack);
@@ -770,13 +751,20 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
               ),
             ),
           ),
-          IconButton(
+          TextButton.icon(
             icon: const Icon(
               Icons.logout_rounded,
               color: AppColors.destructiveRed,
-              size: 20,
+              size: 18,
             ),
-            tooltip: isArabic ? 'تسجيل الخروج' : 'Sign Out',
+            label: Text(
+              isArabic ? 'تسجيل الخروج' : 'Sign Out',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.destructiveRed,
+              ),
+            ),
             onPressed: () async {
               await AuthService().signOut();
               if (!context.mounted) return;
