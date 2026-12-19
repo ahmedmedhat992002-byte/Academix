@@ -370,6 +370,23 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
       return;
     }
     final key = _storageKey;
+    // Local copy first: first-year profiles may exist only locally (the
+    // server profile RPC rejects course-less first-years), and a
+    // returning student must not refill setup after sign-out/in.
+    AcademicProfileState? local;
+    if (key != null) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final saved = prefs.getString(key);
+        if (saved != null) {
+          local = AcademicProfileState.fromJson(
+            jsonDecode(saved) as Map<String, dynamic>,
+          );
+        }
+      } catch (error, stack) {
+        AppLogger.error('profile.loadLocal', error, stack);
+      }
+    }
     final client = SupabaseConfig.client;
     final user = client?.auth.currentUser;
     if (!SupabaseConfig.demo && user != null && client != null) {
@@ -381,34 +398,71 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
             .maybeSingle();
         if (client.auth.currentUser?.id != user.id) return;
         final profile = row?['profile'];
-        emit(
-          profile == null
-              ? AcademicProfileState(
-                  studentName: user.userMetadata?['full_name'] as String? ?? '',
-                )
-              : AcademicProfileState.fromJson(
-                  Map<String, dynamic>.from(profile),
-                ).reconcileTermCourses(),
-        );
+        var merged = profile == null
+            ? (local ??
+                  AcademicProfileState(
+                    studentName:
+                        user.userMetadata?['full_name'] as String? ?? '',
+                  ))
+            : AcademicProfileState.fromJson(
+                Map<String, dynamic>.from(profile),
+              );
+        // Admin-registered courses live on student_records; merge them
+        // (and the review status) so the student actually sees them.
+        try {
+          final record = await client
+              .from('student_records')
+              .select()
+              .eq('owner', user.id)
+              .maybeSingle();
+          if (record != null) {
+            final courses = (record['courses'] as List? ?? const [])
+                .map((e) => e.toString())
+                .where((e) => e.isNotEmpty)
+                .toSet();
+            var status = merged.registrationStatus;
+            try {
+              final review = await client
+                  .from('student_reviews')
+                  .select('status')
+                  .eq('owner', user.id)
+                  .maybeSingle();
+              if (review?['status'] != null) {
+                status = RegistrationPolicy.statusFromText(review!['status']);
+              }
+            } catch (_) {}
+            merged = merged.copyWith(
+              studentName: merged.studentName.isNotEmpty
+                  ? merged.studentName
+                  : record['name']?.toString() ?? '',
+              studentId: merged.studentId.isNotEmpty
+                  ? merged.studentId
+                  : record['id']?.toString() ?? '',
+              hasCompletedSetup: true,
+              currentTermCourseCodes: courses.isNotEmpty
+                  ? courses
+                  : merged.currentTermCourseCodes,
+              registrationStatus: courses.isNotEmpty &&
+                      status == RegistrationStatus.draft
+                  ? RegistrationStatus.adminRegistered
+                  : status,
+            );
+          }
+        } catch (error, stack) {
+          AppLogger.warning('profile.loadRecord', error, stack);
+        }
+        if (local != null && local.hasCompletedSetup) {
+          merged = merged.copyWith(hasCompletedSetup: true);
+        }
+        emit(merged.reconcileTermCourses());
         return;
       } catch (error, stack) {
         AppLogger.warning('profile.loadRemote', error, stack);
         if (client.auth.currentUser?.id != user.id) return;
       }
     }
-    if (key == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(key);
-      if (saved != null && _storageKey == key) {
-        emit(
-          AcademicProfileState.fromJson(
-            jsonDecode(saved) as Map<String, dynamic>,
-          ).reconcileTermCourses(),
-        );
-      }
-    } catch (error, stack) {
-      AppLogger.error('profile.loadLocal', error, stack);
+    if (local != null && _storageKey == key) {
+      emit(local.reconcileTermCourses());
     }
   }
 
@@ -431,18 +485,9 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
   }
 
   void resetProfile() {
+    // Clear in-memory state on sign-out, but keep the per-account saved
+    // profile so signing back in goes straight home without refilling.
     emit(const AcademicProfileState());
-    try {
-      final key = _storageKey;
-      SharedPreferences.getInstance().then((p) {
-        p.remove('saved_academic_profile');
-        if (key != null) {
-          p.remove(key);
-        }
-      });
-    } catch (error, stack) {
-      AppLogger.warning('profile.reset', error, stack);
-    }
   }
 
   Future<void> completeSetup() async {

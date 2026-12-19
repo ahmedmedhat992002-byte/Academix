@@ -149,6 +149,10 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       return;
     }
     SupabaseConfig.sessionRole = 'Student';
+    // Reload the saved profile (local + server record) so a returning
+    // student goes straight home instead of refilling setup.
+    await context.read<AcademicProfileCubit>().loadSavedProfile();
+    if (!mounted) return;
     final profile = context.read<AcademicProfileCubit>().state;
     context.go(profile.hasCompletedSetup ? '/analytics' : '/academic-setup');
   }
@@ -1149,7 +1153,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Center(child: Text('v1.0.11', style: TextStyle(fontSize: 11, color: AppColors.textLight))),
+                  const Center(child: Text('v1.0.12', style: TextStyle(fontSize: 11, color: AppColors.textLight))),
                   const SizedBox(height: 12),
                 ],
                 ),

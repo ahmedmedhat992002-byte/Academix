@@ -96,15 +96,20 @@ class UniversityDatabaseService {
     // Same-device demo: reflect the Admin registration in the saved
     // student profile so the student sees it as locked/view-only.
     try {
-      final saved = prefs.getString('saved_academic_profile');
-      if (saved != null) {
+      // Profiles are stored per account: saved_academic_profile_<uid>.
+      for (final key in prefs.getKeys().where(
+        (k) => k.startsWith('saved_academic_profile'),
+      )) {
+        final saved = prefs.getString(key);
+        if (saved == null) continue;
         final profile = Map<String, dynamic>.from(jsonDecode(saved) as Map);
         if (id != null && profile['studentId']?.toString() == id) {
           profile['currentTermCourseCodes'] = courseCodes;
+          profile['hasCompletedSetup'] = true;
           profile['registrationStatus'] = RegistrationPolicy.statusValue(
             newStatus,
           );
-          await prefs.setString('saved_academic_profile', jsonEncode(profile));
+          await prefs.setString(key, jsonEncode(profile));
         }
       }
     } catch (error, stack) {
