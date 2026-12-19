@@ -6,6 +6,33 @@ class StaffGoogleLogin {
   static const _key = 'google_login_requested_role';
   static String? verifiedSession;
 
+  /// Normalizes staff-code input before comparison.
+  ///
+  /// Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) and Eastern Arabic/Persian digits
+  /// (۰۱۲۳۴۵۶۷۸۹) become ASCII digits, so the keyboard layout used to type
+  /// a numeric code does not change whether it is accepted.
+  static String normalizeAccessCode(String input) {
+    final buffer = StringBuffer();
+    for (final rune in input.trim().runes) {
+      if (rune >= 0x0660 && rune <= 0x0669) {
+        buffer.writeCharCode(0x30 + rune - 0x0660);
+      } else if (rune >= 0x06F0 && rune <= 0x06F9) {
+        buffer.writeCharCode(0x30 + rune - 0x06F0);
+      } else {
+        buffer.writeCharCode(rune);
+      }
+    }
+    return buffer.toString().toUpperCase();
+  }
+
+  static bool isAcceptedAccessCode(String input, {required bool admin}) {
+    final prefix = admin ? 'ADM' : 'ADV';
+    final value = normalizeAccessCode(input);
+    return value == (admin ? '112233' : '445566') ||
+        value == 'EELU-$prefix-2026' ||
+        value == '${prefix}2026';
+  }
+
   static Future<void> remember(String role) async {
     verifiedSession = null;
     await (await SharedPreferences.getInstance()).setString(_key, role);
@@ -43,12 +70,9 @@ class StaffGoogleLogin {
                   error = null;
                 });
                 try {
-                  final prefix = admin ? 'ADM' : 'ADV';
-                  final value = code.trim().toUpperCase();
+                  final value = normalizeAccessCode(code);
                   final accepted = verify == null
-                      ? value == (admin ? '112233' : '445566') ||
-                          value == 'EELU-$prefix-2026' ||
-                          value == '${prefix}2026'
+                      ? isAcceptedAccessCode(value, admin: admin)
                       : await verify(value);
                   if (!ctx.mounted) return;
                   if (accepted) {
