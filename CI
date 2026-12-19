@@ -40,3 +40,44 @@ jobs:
       - run: flutter pub get
       - run: flutter build web --debug
       - run: flutter build apk --debug
+
+  publish-android-release:
+    name: Publish Android APK release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - analyze-and-test
+      - debug-builds
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: true
+      - run: flutter pub get
+      - name: Build Android release APK
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.1.apk
+          sha256sum academix-v1.0.1.apk
+      - name: Publish or update v1.0.1 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Academix v1.0.1 built from commit ${GITHUB_SHA}. Includes the current staff access-code verification and Arabic-Indic/Persian digit normalization. If Android refuses to update the old v1.0.0 installation because of a signing mismatch, uninstall the old app first, then install this APK."
+          if gh release view v1.0.1 >/dev/null 2>&1; then
+            gh release upload v1.0.1 academix-v1.0.1.apk --clobber
+            gh release edit v1.0.1 --title "Academix v1.0.1 (Android APK)" --notes "$notes"
+          else
+            gh release create v1.0.1 academix-v1.0.1.apk \
+              --target "$GITHUB_SHA" \
+              --title "Academix v1.0.1 (Android APK)" \
+              --notes "$notes"
+          fi
