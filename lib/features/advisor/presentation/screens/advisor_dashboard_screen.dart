@@ -620,6 +620,49 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
     );
   }
 
+  Future<void> _exportPdf(bool isArabic) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic
+              ? 'جاري إعداد وتصدير تقرير الإرشاد الأكاديمي الرسمي...'
+              : 'Generating official academic advising report PDF...',
+        ),
+      ),
+    );
+    await OfficialAdvisorReportGenerator.generateAndExportPdf(
+      students: _realStudents,
+      isArabic: isArabic,
+    );
+  }
+
+  Future<void> _exportCsv(bool isArabic) async {
+    try {
+      final saved = await saveCsvFile(
+        fileName: 'academix-adviser-students.csv',
+        csv: CsvExport.studentsReport(_realStudents),
+      );
+      if (!mounted || !saved) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم تصدير تقرير الطلاب CSV 🟢'
+                : 'Students CSV exported 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (error, stack) {
+      AppLogger.error('adviser.exportStudents', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyError(error))),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
@@ -643,12 +686,15 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              isArabic ? 'بوابة المرشد الأكاديمي' : 'Academic Advisor Portal',
+            Flexible(
+              child: Text(
+                isArabic ? 'بوابة المرشد الأكاديمي' : 'Academic Advisor Portal',
+                overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textMain,
+                ),
               ),
             ),
           ],
@@ -658,98 +704,11 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
         actions: [
           IconButton(
             icon: const Icon(
-              Icons.picture_as_pdf_rounded,
-              color: AppColors.primaryRoyalBlue,
-            ),
-            tooltip: isArabic ? 'تصدير التقرير الرسمي PDF' : 'Official PDF Report',
-            onPressed: () async {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    isArabic
-                        ? 'جاري إعداد وتصدير تقرير الإرشاد الأكاديمي الرسمي...'
-                        : 'Generating official academic advising report PDF...',
-                  ),
-                ),
-              );
-              await OfficialAdvisorReportGenerator.generateAndExportPdf(
-                students: _realStudents,
-                isArabic: isArabic,
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.download_outlined,
-              color: AppColors.primaryRoyalBlue,
-            ),
-            tooltip: isArabic ? 'تصدير تقرير الطلاب CSV' : 'Export students CSV',
-            onPressed: () async {
-              try {
-                final saved = await saveCsvFile(
-                  fileName: 'academix-adviser-students.csv',
-                  csv: CsvExport.studentsReport(_realStudents),
-                );
-                if (!context.mounted || !saved) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isArabic
-                          ? 'تم تصدير تقرير الطلاب CSV 🟢'
-                          : 'Students CSV exported 🟢',
-                    ),
-                    backgroundColor: AppColors.accentTeal,
-                  ),
-                );
-              } catch (error, stack) {
-                AppLogger.error('adviser.exportStudents', error, stack);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(friendlyError(error))),
-                  );
-                }
-              }
-            },
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.person_add_alt_1_rounded,
-              color: AppColors.primaryRoyalBlue,
-            ),
-            tooltip: isArabic ? 'إضافة طالب جديد' : 'Add Student',
-            onPressed: () => _showAddStudentModal(isArabic),
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.calendar_month_rounded,
-              color: AppColors.primaryRoyalBlue,
-            ),
-            tooltip: isArabic ? 'الجدول الدراسي الفصلي' : 'Semester Timetable',
-            onPressed: () => _tabController.animateTo(3),
-          ),
-          IconButton(
-            icon: const Icon(
               Icons.refresh_rounded,
               color: AppColors.primaryRoyalBlue,
             ),
             tooltip: isArabic ? 'تحديث البيانات' : 'Refresh',
             onPressed: _loadRealStudents,
-          ),
-          TextButton.icon(
-            onPressed: () => context.go('/analytics'),
-            icon: const Icon(
-              Icons.person_search_rounded,
-              size: 16,
-              color: AppColors.primaryRoyalBlue,
-            ),
-            label: Text(
-              isArabic ? 'واجهة الطالب' : 'Student View',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryRoyalBlue,
-              ),
-            ),
           ),
           TextButton.icon(
             icon: const Icon(
@@ -771,6 +730,55 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
               context.read<AcademicProfileCubit>().resetProfile();
               if (context.mounted) context.go('/login');
             },
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.more_vert_rounded,
+              color: AppColors.primaryRoyalBlue,
+            ),
+            onSelected: (value) {
+              if (value == 'pdf') {
+                _exportPdf(isArabic);
+              } else if (value == 'csv') {
+                _exportCsv(isArabic);
+              } else if (value == 'add') {
+                _showAddStudentModal(isArabic);
+              } else if (value == 'timetable') {
+                _tabController.animateTo(3);
+              } else if (value == 'student') {
+                context.go('/analytics');
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'add',
+                child: Text(
+                  isArabic ? 'إضافة طالب جديد' : 'Add Student',
+                ),
+              ),
+              PopupMenuItem(
+                value: 'timetable',
+                child: Text(
+                  isArabic ? 'الجدول الدراسي الفصلي' : 'Semester Timetable',
+                ),
+              ),
+              PopupMenuItem(
+                value: 'pdf',
+                child: Text(
+                  isArabic ? 'تصدير التقرير الرسمي PDF' : 'Official PDF Report',
+                ),
+              ),
+              PopupMenuItem(
+                value: 'csv',
+                child: Text(
+                  isArabic ? 'تصدير تقرير الطلاب CSV' : 'Export students CSV',
+                ),
+              ),
+              PopupMenuItem(
+                value: 'student',
+                child: Text(isArabic ? 'واجهة الطالب' : 'Student View'),
+              ),
+            ],
           ),
           const SizedBox(width: 8),
         ],

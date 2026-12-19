@@ -175,12 +175,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              isArabic ? 'لوحة تحكم الكلية (Admin)' : 'Admin College Control',
+            Flexible(
+              child: Text(
+                isArabic ? 'لوحة تحكم الكلية (Admin)' : 'Admin College Control',
+                overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textMain,
+                ),
               ),
             ),
           ],
@@ -196,39 +199,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
             tooltip: isArabic ? 'تحديث' : 'Refresh',
             onPressed: _loadData,
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.calendar_month_rounded,
-              color: AppColors.primaryRoyalBlue,
-            ),
-            tooltip: isArabic ? 'الجدول الدراسي الفصلي' : 'Semester Timetable',
-            onPressed: () => _tabController.animateTo(4),
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.delete_sweep_rounded,
-              color: AppColors.destructiveRed,
-            ),
-            tooltip: isArabic ? 'تصفير كافة البيانات' : 'Zero Data',
-            onPressed: () => _confirmResetData(isArabic),
-          ),
-          // Switch to Student View Button
-          TextButton.icon(
-            onPressed: () => context.go('/analytics'),
-            icon: const Icon(
-              Icons.person_search_rounded,
-              size: 16,
-              color: AppColors.primaryRoyalBlue,
-            ),
-            label: Text(
-              isArabic ? 'واجهة الطالب' : 'Student View',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryRoyalBlue,
-              ),
-            ),
           ),
           TextButton.icon(
             icon: const Icon(
@@ -250,6 +220,40 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               context.read<AcademicProfileCubit>().resetProfile();
               if (context.mounted) context.go('/login');
             },
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.more_vert_rounded,
+              color: AppColors.primaryRoyalBlue,
+            ),
+            onSelected: (value) {
+              if (value == 'timetable') {
+                _tabController.animateTo(4);
+              } else if (value == 'zero') {
+                _confirmResetData(isArabic);
+              } else if (value == 'student') {
+                context.go('/analytics');
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'timetable',
+                child: Text(
+                  isArabic ? 'الجدول الدراسي الفصلي' : 'Semester Timetable',
+                ),
+              ),
+              PopupMenuItem(
+                value: 'student',
+                child: Text(isArabic ? 'واجهة الطالب' : 'Student View'),
+              ),
+              PopupMenuItem(
+                value: 'zero',
+                child: Text(
+                  isArabic ? 'تصفير كافة البيانات' : 'Zero Data',
+                  style: const TextStyle(color: AppColors.destructiveRed),
+                ),
+              ),
+            ],
           ),
           const SizedBox(width: 8),
         ],
