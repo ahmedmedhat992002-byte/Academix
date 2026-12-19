@@ -558,42 +558,54 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
       if (client == null || user == null) {
         throw StateError('Sign in again to save your registration.');
       }
-      try {
-        await client.rpc(
-          'submit_profile',
-          params: {
-            'payload': next.toJson(),
-            'grade_average': next.cumulativeGpa,
-          },
-        );
-      } on PostgrestException catch (e) {
-        // The server requires term courses, but first-year students
-        // complete their profile with none (Admin registers them).
-        // Keep the profile locally instead of failing with a raw error.
-        final noCoursesYet = next.isFirstYear &&
-            next.currentTermCourseCodes.isEmpty &&
-            (e.code == 'P0001' ||
-                e.message.toLowerCase().contains('term courses'));
-        if (noCoursesYet) {
-          // Server profile RPC rejects course-less first-years, but the
-          // student must still appear for Admin/Advisor: save the record
-          // row directly (verified against live Supabase).
+      if (next.isFirstYear) {
+        // The server profile RPC/trigger rejects course-less profiles
+        // (P0001), and a reused student ID raises 23505 before that.
+        // First-years complete setup with no courses (Admin registers
+        // them), so never block setup on the server: save the record
+        // row directly so Admin/Advisor can see the student, and keep
+        // the profile locally. Verified against live Supabase.
+        final record = {
+          'owner': user.id,
+          'id': next.studentId,
+          'name': next.studentName,
+          'email': user.email ?? '',
+          'major': next.majorDepartment,
+          'level': next.academicYear,
+          'courses': <String>[],
+          'gpa': next.cumulativeGpa,
+        };
+        try {
+          await client.from('student_records').upsert(record);
+        } catch (error, stack) {
+          // Same account re-saving, or the ID already exists: update
+          // this account's own row; if another account owns the ID,
+          // RLS hides it and setup still completes locally.
           try {
-            await client.from('student_records').upsert({
-              'owner': user.id,
-              'id': next.studentId,
-              'name': next.studentName,
-              'email': user.email ?? '',
-              'major': next.majorDepartment,
-              'level': next.academicYear,
-              'courses': <String>[],
-              'gpa': next.cumulativeGpa,
-            });
-          } catch (error, stack) {
+            await client
+                .from('student_records')
+                .update(record)
+                .eq('owner', user.id);
+          } catch (_) {
             AppLogger.warning('profile.firstYearRecord', error, stack);
           }
         }
-        if (!noCoursesYet) {
+      } else {
+        try {
+          await client.rpc(
+            'submit_profile',
+            params: {
+              'payload': next.toJson(),
+              'grade_average': next.cumulativeGpa,
+            },
+          );
+        } on PostgrestException catch (e) {
+          if (e.code == '23505') {
+            throw const FormatException(
+              'كود الطالب ده مسجل قبل كده. راجع الكود وحاول مرة أخرى. '
+              '(This student ID is already registered.)',
+            );
+          }
           throw FormatException(
             'تعذّر حفظ التسجيل على الخادم. راجع بياناتك وحاول مرة أخرى. '
             '(Could not save your registration. Please review and retry.)',
