@@ -73,7 +73,13 @@ class _AuthCallbackHandlerScreenState
       final ok = await StaffGoogleLogin.challenge(context, role);
       if (!mounted) return;
       if (!ok) { context.go('/login'); return; }
+      SupabaseConfig.sessionRole = role;
       StaffGoogleLogin.verifiedSession = '${user.id}/${user.lastSignInAt}';
+      await StaffGoogleLogin.clear();
+      if (!mounted) return;
+      SupabaseConfig.client?.auth
+          .updateUser(UserAttributes(data: {'role': role}))
+          .then((_) {}, onError: (_) {});
       context.go(role == 'Admin' ? '/admin-dashboard' : '/advisor-dashboard');
       return;
     }

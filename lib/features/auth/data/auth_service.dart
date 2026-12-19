@@ -250,6 +250,7 @@ class AuthService {
 
   /// Sign Out
   Future<void> signOut() async {
+    SupabaseConfig.sessionRole = null;
     if (isLiveSupabase) {
       try {
         await _client!.auth.signOut(scope: SignOutScope.local);

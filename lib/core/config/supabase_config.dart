@@ -19,7 +19,13 @@ class SupabaseConfig {
     defaultValue: 'sb_publishable_32tWyW8ty7jYKRbQ7m_HYA_MKIedN4x',
   );
 
+  /// Role verified this session (staff access code passed). Google and
+  /// older accounts carry no role metadata, so without this the router
+  /// guard bounced Admin/Advisor back to the student login flow.
+  static String? sessionRole;
+
   static String get role {
+    if (sessionRole != null) return normalizeRole(sessionRole);
     final user = client?.auth.currentUser;
     final raw = user?.appMetadata['role']?.toString() ??
         user?.userMetadata?['role']?.toString() ??

@@ -28,6 +28,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
   bool _isLoading = false;
   bool _isSignUp = false;
   bool _handlingAuth = false;
+  bool _emailAuthInProgress = false;
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _studentIdController = TextEditingController();
@@ -39,6 +40,9 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    StaffGoogleLogin.requested().then((r) {
+      if (mounted && r != null) setState(() => _selectedRole = SupabaseConfig.normalizeRole(r));
+    });
     _listenToAuthChanges();
   }
 
@@ -103,9 +107,14 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
         await AuthService().signOut();
         return;
       }
+      SupabaseConfig.sessionRole = normalized;
       final user = SupabaseConfig.client?.auth.currentUser;
       if (user != null) {
         StaffGoogleLogin.verifiedSession = '${user.id}/${user.lastSignInAt}';
+        // Persist role on the account so future logins route correctly.
+        SupabaseConfig.client?.auth
+            .updateUser(UserAttributes(data: {'role': normalized}))
+            .then((_) {}, onError: (_) {});
       }
       context.go(normalized == 'Admin' ? '/admin-dashboard' : '/advisor-dashboard');
       return;
@@ -119,7 +128,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     String? initialName,
     String? role,
   }) async {
-    if (!mounted || _handlingAuth) return;
+    if (!mounted || _handlingAuth || _emailAuthInProgress) return;
     _handlingAuth = true;
     try {
       final cubit = context.read<AcademicProfileCubit>();
@@ -181,10 +190,12 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     final password = _passwordController.text;
 
     setState(() => _isLoading = true);
+    _emailAuthInProgress = true;
     final result = await AuthService().signInWithEmailPassword(
       email: email,
       password: password,
     );
+    _emailAuthInProgress = false;
     if (!mounted) return;
     setState(() => _isLoading = false);
 
@@ -248,12 +259,14 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     }
 
     setState(() => _isLoading = true);
+    _emailAuthInProgress = true;
     final result = await AuthService().signUpWithEmailPassword(
       email: email,
       password: password,
       fullName: name,
       role: _selectedRole,
     );
+    _emailAuthInProgress = false;
     if (!mounted) return;
     setState(() => _isLoading = false);
 
@@ -293,11 +306,16 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     setState(() => _isLoading = false);
 
     if (result.isSuccess) {
-      _onAuthenticated(
-        email: result.email ?? 'student@eelu.edu.eg',
-        initialName: result.displayName,
-        role: _selectedRole,
-      );
+      // OAuth opens the browser; routing happens in the callback/listener
+      // once a real session exists. Routing now would challenge/route
+      // before Google sign-in even happened.
+      if (SupabaseConfig.client?.auth.currentUser != null) {
+        _onAuthenticated(
+          email: result.email ?? 'student@eelu.edu.eg',
+          initialName: result.displayName,
+          role: _selectedRole,
+        );
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1136,6 +1154,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                 setState(() {
                   _selectedRole = r['key']! as String;
                 });
+                StaffGoogleLogin.remember(_selectedRole);
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
