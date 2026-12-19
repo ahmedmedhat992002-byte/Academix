@@ -1153,7 +1153,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Center(child: Text('v1.0.12', style: TextStyle(fontSize: 11, color: AppColors.textLight))),
+                  const Center(child: Text('v1.0.14', style: TextStyle(fontSize: 11, color: AppColors.textLight))),
                   const SizedBox(height: 12),
                 ],
                 ),

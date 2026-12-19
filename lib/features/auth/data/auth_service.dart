@@ -67,10 +67,14 @@ class AuthService {
         );
         final user = response.user;
         if (user != null && response.session != null) {
-          SupabaseConfig.sessionRole =
-              user.appMetadata['role']?.toString() ??
-                  user.userMetadata?['role']?.toString() ??
-                  'Student';
+          // Only adopt a role the account actually carries. Defaulting
+          // to Student here clobbered a persisted verified staff role
+          // before the sign-in screen could resolve the chosen role.
+          final metadataRole = user.appMetadata['role']?.toString() ??
+              user.userMetadata?['role']?.toString();
+          if (metadataRole != null) {
+            SupabaseConfig.sessionRole = metadataRole;
+          }
           final name =
               user.userMetadata?['full_name'] as String? ??
               cleanEmail.split('@').first;
@@ -85,7 +89,7 @@ class AuthService {
         }
         return AuthResult.failure('User session not created.');
       } on AuthException catch (e) {
-        return AuthResult.failure(e.message);
+        return AuthResult.failure(friendlyError(e));
       } catch (e) {
         return AuthResult.failure(friendlyError(e));
       }
@@ -182,7 +186,7 @@ class AuthService {
         }
         return AuthResult.failure('Failed to complete registration.');
       } on AuthException catch (e) {
-        return AuthResult.failure(e.message);
+        return AuthResult.failure(friendlyError(e));
       } catch (e) {
         return AuthResult.failure(friendlyError(e));
       }
@@ -218,7 +222,7 @@ class AuthService {
         }
         return AuthResult.failure('Google OAuth sign-in flow was cancelled.');
       } on AuthException catch (e) {
-        return AuthResult.failure(e.message);
+        return AuthResult.failure(friendlyError(e));
       } catch (e) {
         return AuthResult.failure(friendlyError(e));
       }
@@ -248,7 +252,7 @@ class AuthService {
         );
         return AuthResult.success(email: cleanEmail);
       } on AuthException catch (e) {
-        return AuthResult.failure(e.message);
+        return AuthResult.failure(friendlyError(e));
       } catch (e) {
         return AuthResult.failure(friendlyError(e));
       }
@@ -268,7 +272,7 @@ class AuthService {
         }
         return AuthResult.failure('Failed to update password.');
       } on AuthException catch (e) {
-        return AuthResult.failure(e.message);
+        return AuthResult.failure(friendlyError(e));
       } catch (e) {
         return AuthResult.failure(friendlyError(e));
       }

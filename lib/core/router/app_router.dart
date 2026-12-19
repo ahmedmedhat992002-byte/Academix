@@ -67,11 +67,13 @@ class AppRouter {
         return _signedIn ? _home : (path == '/' ? '/login' : null);
       }
       if (!_signedIn) return '/login';
+      // Wrong-role dashboard: send the user to their own home, not to
+      // login (which bounced straight back and looked like a logout).
       if (path == '/admin-dashboard' && SupabaseConfig.role != 'Admin') {
-        return '/login';
+        return _home;
       }
       if (path == '/advisor-dashboard' && SupabaseConfig.role != 'Advisor') {
-        return '/login';
+        return _home;
       }
       final user = SupabaseConfig.client?.auth.currentUser;
       if ((path == '/admin-dashboard' || path == '/advisor-dashboard') &&
