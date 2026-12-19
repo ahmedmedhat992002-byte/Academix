@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../services/shared_demo.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Configuration and initialization manager for Supabase Backend.
@@ -22,7 +23,42 @@ class SupabaseConfig {
   /// Role verified this session (staff access code passed). Google and
   /// older accounts carry no role metadata, so without this the router
   /// guard bounced Admin/Advisor back to the student login flow.
-  static String? sessionRole;
+  /// Persisted (tied to the user id) so closing and reopening the app
+  /// keeps the user signed in on their role's home screen; only an
+  /// explicit sign-out clears it.
+  static const _sessionRoleKey = 'persisted_session_role';
+  static const _sessionRoleUserKey = 'persisted_session_role_user';
+  static String? _sessionRole;
+  static String? get sessionRole => _sessionRole;
+  static set sessionRole(String? value) {
+    _sessionRole = value;
+    _persistSessionRole(value);
+  }
+
+  static Future<void> _persistSessionRole(String? value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = client?.auth.currentUser?.id;
+      if (value == null || userId == null) {
+        await prefs.remove(_sessionRoleKey);
+        await prefs.remove(_sessionRoleUserKey);
+      } else {
+        await prefs.setString(_sessionRoleKey, normalizeRole(value));
+        await prefs.setString(_sessionRoleUserKey, userId);
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> _restoreSessionRole() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = client?.auth.currentUser?.id;
+      if (userId != null &&
+          prefs.getString(_sessionRoleUserKey) == userId) {
+        _sessionRole = prefs.getString(_sessionRoleKey);
+      }
+    } catch (_) {}
+  }
 
   static String get role {
     if (sessionRole != null) return normalizeRole(sessionRole);
@@ -84,6 +120,7 @@ class SupabaseConfig {
         publishableKey: supabaseAnonKey,
       );
       _initialized = true;
+      await _restoreSessionRole();
       debugPrint(
         '[SupabaseConfig] Supabase successfully initialized with URL: $supabaseUrl',
       );

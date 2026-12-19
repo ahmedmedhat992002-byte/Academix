@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/config/supabase_config.dart';
+import '../../data/auth_service.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import 'staff_google_login.dart';
 
@@ -72,7 +73,7 @@ class _AuthCallbackHandlerScreenState
     if (role == 'Admin' || role == 'Advisor') {
       final ok = await StaffGoogleLogin.challenge(context, role);
       if (!mounted) return;
-      if (!ok) { context.go('/login'); return; }
+      if (!ok) { await AuthService().signOut(); if (mounted) context.go('/login'); return; }
       SupabaseConfig.sessionRole = role;
       StaffGoogleLogin.verifiedSession = '${user.id}/${user.lastSignInAt}';
       await StaffGoogleLogin.clear();
@@ -83,6 +84,8 @@ class _AuthCallbackHandlerScreenState
       context.go(role == 'Admin' ? '/admin-dashboard' : '/advisor-dashboard');
       return;
     }
+    await cubit.loadSavedProfile();
+    if (!mounted) return;
     final profile = cubit.state;
     context.go(profile.hasCompletedSetup ? '/analytics' : '/academic-setup');
   }

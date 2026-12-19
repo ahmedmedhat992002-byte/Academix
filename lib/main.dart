@@ -8,24 +8,33 @@ import 'core/localization/locale_cubit.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
+import 'features/auth/presentation/screens/staff_google_login.dart';
 import 'features/onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AdminOverridesService.load();
   await SupabaseConfig.init();
-  runApp(const AcadmixApp());
+  await StaffGoogleLogin.restoreVerifiedSession();
+  // Preload the saved profile so a returning student lands on their
+  // dashboard instead of being gated to setup by an empty profile.
+  final profileCubit = AcademicProfileCubit();
+  try {
+    await profileCubit.loadSavedProfile().timeout(const Duration(seconds: 5));
+  } catch (_) {}
+  runApp(AcadmixApp(profileCubit: profileCubit));
 }
 
 class AcadmixApp extends StatelessWidget {
-  const AcadmixApp({super.key});
+  final AcademicProfileCubit? profileCubit;
+  const AcadmixApp({super.key, this.profileCubit});
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
         BlocProvider<LocaleCubit>(create: (_) => LocaleCubit()),
-        BlocProvider<AcademicProfileCubit>(create: (_) => AcademicProfileCubit()),
+        BlocProvider<AcademicProfileCubit>.value(value: profileCubit ?? AcademicProfileCubit()),
         BlocProvider<ThemeCubit>(create: (_) => ThemeCubit()),
       ],
       child: BlocBuilder<ThemeCubit, bool>(

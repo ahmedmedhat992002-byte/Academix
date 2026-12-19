@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/utils/friendly_error.dart';
+import '../presentation/screens/staff_google_login.dart';
 
 class AuthResult {
   final bool isSuccess;
@@ -252,6 +253,7 @@ class AuthService {
   /// Sign Out
   Future<void> signOut() async {
     SupabaseConfig.sessionRole = null;
+    StaffGoogleLogin.verifiedSession = null;
     if (isLiveSupabase) {
       try {
         await _client!.auth.signOut(scope: SignOutScope.local);

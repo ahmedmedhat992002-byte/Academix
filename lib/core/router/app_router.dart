@@ -22,6 +22,18 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
 class AppRouter {
   AppRouter._();
 
+  /// Where a signed-in user lands, by role. Students go to analytics;
+  /// the shell gates incomplete profiles to academic setup.
+  static String homeForRole(String role) => switch (role) {
+        'Admin' => '/admin-dashboard',
+        'Advisor' => '/advisor-dashboard',
+        _ => '/analytics',
+      };
+
+  static String get _home => homeForRole(SupabaseConfig.role);
+  static bool get _signedIn =>
+      SupabaseConfig.client?.auth.currentSession != null;
+
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     redirect: (context, state) {
@@ -42,12 +54,17 @@ class AppRouter {
         return null;
       }
       if (SupabaseConfig.demo) return null;
-      if (path == '/login' ||
-          path.contains('callback') ||
+      if (path.contains('callback') ||
           state.uri.host.contains('callback')) {
         return null;
       }
-      if (SupabaseConfig.client?.auth.currentSession == null) return '/login';
+      // A persisted session survives closing the app: never send a
+      // signed-in user back to the login screen. Only explicit
+      // sign-out ends the session.
+      if (path == '/login' || path == '/') {
+        return _signedIn ? _home : (path == '/' ? '/login' : null);
+      }
+      if (!_signedIn) return '/login';
       if (path == '/admin-dashboard' && SupabaseConfig.role != 'Admin') {
         return '/login';
       }
@@ -62,7 +79,7 @@ class AppRouter {
       }
       return null;
     },
-    initialLocation: '/login',
+    initialLocation: _signedIn ? _home : '/login',
     errorBuilder: (context, state) {
       final uriString = state.uri.toString();
       if (uriString.contains('login-callback') ||
@@ -75,7 +92,7 @@ class AppRouter {
     },
     routes: [
       // Root Route redirect
-      GoRoute(path: '/', name: 'root', redirect: (context, state) => '/login'),
+      GoRoute(path: '/', name: 'root', redirect: (context, state) => _signedIn ? _home : '/login'),
 
       // Auth Screen (Standalone)
       GoRoute(

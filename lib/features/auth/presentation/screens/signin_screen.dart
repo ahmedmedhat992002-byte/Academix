@@ -68,7 +68,9 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
         final AuthChangeEvent event = data.event;
         final Session? session = data.session;
 
-        if ((event == AuthChangeEvent.signedIn) && session != null) {
+        if ((event == AuthChangeEvent.signedIn ||
+              event == AuthChangeEvent.initialSession) &&
+          session != null) {
           final user = session.user;
           final name = user.userMetadata?['full_name'] as String? ??
               user.userMetadata?['name'] as String? ??
@@ -101,7 +103,12 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     if (!mounted) return;
     final normalized = SupabaseConfig.normalizeRole(role);
     if (normalized == 'Admin' || normalized == 'Advisor') {
-      final ok = await StaffGoogleLogin.challenge(context, normalized);
+      final user0 = SupabaseConfig.client?.auth.currentUser;
+      final alreadyVerified = user0 != null &&
+          StaffGoogleLogin.verifiedSession ==
+              '${user0.id}/${user0.lastSignInAt}';
+      final ok = alreadyVerified ||
+          await StaffGoogleLogin.challenge(context, normalized);
       if (!mounted) return;
       if (!ok) {
         await AuthService().signOut();

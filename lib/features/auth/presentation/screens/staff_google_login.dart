@@ -4,7 +4,35 @@ import '../../../../core/localization/app_localizations.dart';
 
 class StaffGoogleLogin {
   static const _key = 'google_login_requested_role';
-  static String? verifiedSession;
+  static const _verifiedKey = 'staff_verified_session';
+  static String? _verifiedSession;
+
+  /// Staff access-code verification for the current Supabase session.
+  /// Persisted so reopening the app does not ask for the code again;
+  /// cleared on explicit sign-out and when a new Google login starts.
+  static String? get verifiedSession => _verifiedSession;
+  static set verifiedSession(String? value) {
+    _verifiedSession = value;
+    _persistVerified(value);
+  }
+
+  static Future<void> _persistVerified(String? value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value == null) {
+        await prefs.remove(_verifiedKey);
+      } else {
+        await prefs.setString(_verifiedKey, value);
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> restoreVerifiedSession() async {
+    try {
+      _verifiedSession =
+          (await SharedPreferences.getInstance()).getString(_verifiedKey);
+    } catch (_) {}
+  }
 
   /// Normalizes staff-code input before comparison.
   ///
