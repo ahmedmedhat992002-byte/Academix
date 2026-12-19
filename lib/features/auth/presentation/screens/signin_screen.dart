@@ -128,8 +128,21 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       // signed-in user based on local flags (that broke Google sign-up).
       await _markAccountAsRegistered(email);
       if (!mounted) return;
+      // Google accounts carry no role metadata, so the auth listener and
+      // app-resume paths arrive here with no role. Fall back to the role
+      // the user picked before Google sign-in (remembered), then to the
+      // currently selected tab, so Admin/Advisor never land in the
+      // student registration flow.
+      final storedRole = SupabaseConfig.role;
+      final requestedRole = await StaffGoogleLogin.requested();
+      if (!mounted) return;
       final resolvedRole = SupabaseConfig.normalizeRole(
-          role ?? SupabaseConfig.role);
+        role ??
+            (storedRole != 'Student'
+                ? storedRole
+                : (requestedRole ?? _selectedRole)),
+      );
+      await StaffGoogleLogin.clear();
       // Staff go straight to their dashboard (after access-code check).
       if (resolvedRole != 'Student') {
         await _routeByRole(resolvedRole);
@@ -140,6 +153,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
           : (currentProfile.studentName.isNotEmpty
               ? currentProfile.studentName
               : email.split('@').first);
+      if (!mounted) return;
       if (currentProfile.studentId.trim().isEmpty) {
         _showGoogleStudentIdModal(context, initialName: resolvedName, email: email);
       } else {

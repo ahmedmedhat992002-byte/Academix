@@ -6,6 +6,7 @@ import '../../../../core/registration/registration_policy.dart';
 import '../../../../core/services/shared_demo.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../../data/eelu_courses_catalog.dart';
 import '../../data/models/academic_course.dart';
 
@@ -512,10 +513,29 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
       if (client == null || user == null) {
         throw StateError('Sign in again to save your registration.');
       }
-      await client.rpc(
-        'submit_profile',
-        params: {'payload': next.toJson(), 'grade_average': next.cumulativeGpa},
-      );
+      try {
+        await client.rpc(
+          'submit_profile',
+          params: {
+            'payload': next.toJson(),
+            'grade_average': next.cumulativeGpa,
+          },
+        );
+      } on PostgrestException catch (e) {
+        // The server requires term courses, but first-year students
+        // complete their profile with none (Admin registers them).
+        // Keep the profile locally instead of failing with a raw error.
+        final noCoursesYet = next.isFirstYear &&
+            next.currentTermCourseCodes.isEmpty &&
+            (e.code == 'P0001' ||
+                e.message.toLowerCase().contains('term courses'));
+        if (!noCoursesYet) {
+          throw FormatException(
+            'تعذّر حفظ التسجيل على الخادم. راجع بياناتك وحاول مرة أخرى. '
+            '(Could not save your registration. Please review and retry.)',
+          );
+        }
+      }
     }
     emit(next);
     _persistState(next);

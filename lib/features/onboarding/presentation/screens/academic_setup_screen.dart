@@ -32,7 +32,15 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
+        ).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is FormatException
+                  ? e.message
+                  : 'حدث خطأ أثناء الحفظ. حاول مرة أخرى.',
+            ),
+          ),
+        );
       }
     } finally {
       _saving = false;
