@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/config/supabase_config.dart';
 import '../../../../core/localization/app_localizations.dart';
 
 class StaffGoogleLogin {
@@ -104,6 +105,17 @@ class StaffGoogleLogin {
                       : await verify(value);
                   if (!ctx.mounted) return;
                   if (accepted) {
+                    // Claim the staff role on the server so RLS lets
+                    // Admin/Adviser see and manage student records.
+                    // Ignored until the server migration is applied.
+                    try {
+                      await SupabaseConfig.client?.rpc(
+                        'claim_staff_role',
+                        params: {'code': value, 'role': role},
+                      );
+                      await SupabaseConfig.client?.auth.refreshSession();
+                    } catch (_) {}
+                    if (!ctx.mounted) return;
                     Navigator.pop(ctx, true);
                   } else {
                     update(() {

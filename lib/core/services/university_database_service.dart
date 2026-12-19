@@ -116,6 +116,68 @@ class UniversityDatabaseService {
 
   /// Admin registers a first-year student's term courses. The record
   /// becomes admin_registered (final/view-only for student and Adviser).
+  Future<bool> _isLocalStudent(Map<String, dynamic> student) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final id = student['id']?.toString();
+      final owner = student['owner']?.toString();
+      return _getLocalStudents(prefs).any(
+        (s) =>
+            (id != null && s['id']?.toString() == id) ||
+            (owner != null && s['owner']?.toString() == owner),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Try to persist an Admin registration on the server. Returns true
+  /// when the student's server record was actually updated.
+  Future<bool> _syncAdminRegistrationToServer({
+    required Map<String, dynamic> student,
+    required List<String> courseCodes,
+    required RegistrationStatus newStatus,
+    String? reason,
+  }) async {
+    if (SupabaseConfig.demo || SupabaseConfig.client == null) return false;
+    final client = SupabaseConfig.client!;
+    final owner = student['owner']?.toString();
+    // Preferred: security-definer RPC (see supabase migration).
+    try {
+      await client.rpc(
+        newStatus == RegistrationStatus.adminRegistered && reason == null
+            ? 'admin_register_first_year'
+            : 'admin_override_registration',
+        params: {
+          'student': owner ?? student['id'],
+          'courses': courseCodes,
+          'reason': ?reason,
+        },
+      );
+      return true;
+    } catch (error, stack) {
+      AppLogger.warning('adminRegistration.rpc', error, stack);
+    }
+    // Fallback: direct update (works once staff RLS policies exist).
+    if (owner == null || owner.isEmpty) return false;
+    try {
+      final updated = await client
+          .from('student_records')
+          .update({'courses': courseCodes})
+          .eq('owner', owner)
+          .select('owner');
+      if (updated.isEmpty) return false;
+      await client.from('student_reviews').upsert({
+        'owner': owner,
+        'status': RegistrationPolicy.statusValue(newStatus),
+      }, defaultToNull: false);
+      return true;
+    } catch (error, stack) {
+      AppLogger.warning('adminRegistration.directUpdate', error, stack);
+      return false;
+    }
+  }
+
   Future<void> adminRegisterFirstYear({
     required Map<String, dynamic> student,
     required List<String> courseCodes,
@@ -134,20 +196,16 @@ class UniversityDatabaseService {
         'Registration is locked; use the documented Admin override.',
       );
     }
-    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
-      try {
-        await SupabaseConfig.client!.rpc(
-          'admin_register_first_year',
-          params: {
-            'student': student['owner'] ?? student['id'],
-            'courses': courseCodes,
-          },
-        );
-      } catch (error, stack) {
-        // Server enforcement is blocked; keep the local record + audit and
-        // make the failed sync visible in logs instead of silent.
-        AppLogger.warning('adminRegistration.sync', error, stack);
-      }
+    final synced = await _syncAdminRegistrationToServer(
+      student: student,
+      courseCodes: courseCodes,
+      newStatus: RegistrationStatus.adminRegistered,
+    );
+    if (!synced && !await _isLocalStudent(student)) {
+      throw StateError(
+        'Could not save the registration on the server. '
+        'Staff server access is not enabled yet.',
+      );
     }
     await _applyAdminRegistrationLocally(
       student: student,
@@ -183,21 +241,17 @@ class UniversityDatabaseService {
     final newStatus = _yearOf(student) <= 1
         ? RegistrationStatus.adminRegistered
         : RegistrationStatus.approved;
-    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
-      try {
-        await SupabaseConfig.client!.rpc(
-          'admin_override_registration',
-          params: {
-            'student': student['owner'] ?? student['id'],
-            'courses': courseCodes,
-            'reason': reason.trim(),
-          },
-        );
-      } catch (error, stack) {
-        // Server enforcement is blocked; keep the local record + audit and
-        // make the failed sync visible in logs instead of silent.
-        AppLogger.warning('adminRegistration.sync', error, stack);
-      }
+    final synced = await _syncAdminRegistrationToServer(
+      student: student,
+      courseCodes: courseCodes,
+      newStatus: newStatus,
+      reason: reason.trim(),
+    );
+    if (!synced && !await _isLocalStudent(student)) {
+      throw StateError(
+        'Could not save the override on the server. '
+        'Staff server access is not enabled yet.',
+      );
     }
     await _applyAdminRegistrationLocally(
       student: student,
@@ -433,6 +487,27 @@ class UniversityDatabaseService {
               'courseAttendance': sessions,
             };
           }).toList();
+          // Merge students saved on this device (e.g. registered here
+          // before staff server access was granted) so Admin/Adviser
+          // always see every registered student, not only rows the
+          // server returns for the current account.
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            final local = _getLocalStudents(prefs);
+            final seen = <String>{
+              for (final r in list) '${r['owner']}|${r['id']}',
+              for (final r in list) '${r['id']}',
+            };
+            for (final student in local) {
+              final key = '${student['owner']}|${student['id']}';
+              if (!seen.contains(key) &&
+                  !seen.contains('${student['id']}')) {
+                list.add(student);
+              }
+            }
+          } catch (error, stack) {
+            AppLogger.warning('universityDatabase.mergeLocal', error, stack);
+          }
           return list;
         }
       } catch (error, stack) {

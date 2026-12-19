@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../../core/config/supabase_config.dart';
-import '../../../core/logging/app_logger.dart';
 import '../../../core/registration/registration_policy.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/services/university_database_service.dart';
@@ -37,32 +35,8 @@ class _StaffStudentDirectoryState extends State<StaffStudentDirectory> {
   late Future<List<Map<String, dynamic>>> _results = _fetch();
 
   Future<List<Map<String, dynamic>>> _fetch() async {
-    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
-      try {
-        var query = SupabaseConfig.client!
-            .from('student_records')
-            .select('owner,id,name,email,level,major,gpa,courses');
-        if (_filter.isNotEmpty) {
-          final term = _filter
-              .replaceAll(r'\', r'\\')
-              .replaceAll('%', r'\%')
-              .replaceAll('_', r'\_');
-          final pattern =
-              '"%${term.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}%"';
-          query = query.or(
-            'name.ilike.$pattern,id.ilike.$pattern,email.ilike.$pattern',
-          );
-        }
-        final list = await query
-            .order('name')
-            .order('owner')
-            .range(_page * pageSize, (_page + 1) * pageSize);
-        if (list.isNotEmpty) return list;
-      } catch (error, stack) {
-        AppLogger.warning('studentDirectory.load', error, stack);
-      }
-    }
-
+    // Single source of truth: server students merged with students
+    // registered on this device, so Admin/Adviser see everyone.
     final all = await UniversityDatabaseService.instance.getAllStudents();
     final filtered = _filter.isEmpty
         ? all
@@ -73,9 +47,14 @@ class _StaffStudentDirectoryState extends State<StaffStudentDirectory> {
                 (s['email']?.toString().toLowerCase().contains(q) ?? false) ||
                 (s['major']?.toString().toLowerCase().contains(q) ?? false);
           }).toList();
+    filtered.sort(
+      (a, b) => (a['name'] ?? '').toString().compareTo(
+        (b['name'] ?? '').toString(),
+      ),
+    );
     final start = _page * pageSize;
     if (start >= filtered.length) return [];
-    final end = (start + pageSize).clamp(0, filtered.length);
+    final end = (start + pageSize + 1).clamp(0, filtered.length);
     return filtered.sublist(start, end);
   }
 
