@@ -1,3 +1,4 @@
+import '../../../core/admin/admin_overrides_service.dart';
 import 'models/academic_course.dart';
 
 /// Complete, authentic course catalog for the Faculty of Business Studies
@@ -1924,6 +1925,9 @@ class EeluCoursesCatalog {
     required String major,
     String? minor,
   }) {
+    final override =
+        AdminOverridesService.planOverrideCodes(major, year, semester);
+    if (override != null) return override;
     final index = (year - 1) * 2 + (semester - 1);
     if (index < 0 || index >= 8) return const [];
     if (major == 'Accounting' ||
@@ -1945,13 +1949,21 @@ class EeluCoursesCatalog {
     AcademicCourse? fallback;
     for (final course in allCourses) {
       if (course.code != code) continue;
-      if (major != null && course.department == major) return course;
+      if (major != null && course.department == major) {
+        return AdminOverridesService.applyCourseOverride(course);
+      }
       fallback ??= course;
       if (course.department == 'College' || course.department == 'General') {
         fallback = course;
       }
     }
-    return fallback;
+    if (fallback != null) {
+      return AdminOverridesService.applyCourseOverride(fallback);
+    }
+    for (final course in AdminOverridesService.addedCourses) {
+      if (course.code == code) return course;
+    }
+    return null;
   }
 
   /// Ordered, de-duplicated courses in a new-regulation major plan.
@@ -2006,6 +2018,15 @@ class EeluCoursesCatalog {
     required String major,
     String? minor,
   }) {
+    final planOverride =
+        AdminOverridesService.planOverrideCodes(major, year, semester);
+    if (planOverride != null) {
+      return [
+        for (final code in planOverride)
+          if (courseByCode(code, major: major) != null)
+            courseByCode(code, major: major)!,
+      ];
+    }
     if (isNewRegulationMajor(major)) {
       return [
         for (final code in semesterCodes(
@@ -2119,13 +2140,11 @@ class EeluCoursesCatalog {
       }
     }
 
-    final result = <AcademicCourse>[];
-    for (final code in codes) {
-      try {
-        result.add(allCourses.firstWhere((c) => c.code == code));
-      } catch (_) {}
-    }
-    return result;
+    return [
+      for (final code in codes)
+        if (courseByCode(code, major: major) != null)
+          courseByCode(code, major: major)!,
+    ];
   }
 
   /// Returns all previous courses that the student was supposed to take
