@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../features/auth/presentation/screens/staff_google_login.dart';
 import '../config/supabase_config.dart';
@@ -36,6 +37,7 @@ class AppRouter {
 
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
+    refreshListenable: _AuthRefresh(),
     redirect: (context, state) {
       final path = state.uri.path;
       if (state.uri.scheme == 'io.supabase.acadmix' &&
@@ -194,4 +196,22 @@ class AppRouter {
       ),
     ],
   );
+}
+
+
+/// Re-evaluates redirects whenever the auth session changes, so a
+/// restored/refreshed session is honoured immediately instead of the
+/// router keeping a stale signed-out decision.
+class _AuthRefresh extends ChangeNotifier {
+  _AuthRefresh() {
+    _sub = SupabaseConfig.client?.auth.onAuthStateChange.listen((_) {
+      notifyListeners();
+    });
+  }
+  StreamSubscription<dynamic>? _sub;
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
 }

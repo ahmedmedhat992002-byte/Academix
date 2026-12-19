@@ -66,7 +66,11 @@ class AuthService {
           password: password,
         );
         final user = response.user;
-        if (user != null) {
+        if (user != null && response.session != null) {
+          SupabaseConfig.sessionRole =
+              user.appMetadata['role']?.toString() ??
+                  user.userMetadata?['role']?.toString() ??
+                  'Student';
           final name =
               user.userMetadata?['full_name'] as String? ??
               cleanEmail.split('@').first;
@@ -163,6 +167,12 @@ class AuthService {
               );
             }
           }
+          if (_client!.auth.currentSession == null) {
+            return AuthResult.failure(
+              'Account created but no session started. Please sign in.',
+            );
+          }
+          SupabaseConfig.sessionRole = role;
           return AuthResult.success(
             email: user.email ?? cleanEmail,
             displayName: fullName ?? cleanEmail.split('@').first,

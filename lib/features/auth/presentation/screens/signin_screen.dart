@@ -43,6 +43,14 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     StaffGoogleLogin.requested().then((r) {
       if (mounted && r != null) setState(() => _selectedRole = SupabaseConfig.normalizeRole(r));
     });
+    SharedPreferences.getInstance().then((prefs) {
+      if (!mounted) return;
+      setState(() {
+        _isSignUp = prefs.getBool('auth_signup_tab') ?? _isSignUp;
+        final savedRole = prefs.getString('auth_selected_role');
+        if (savedRole != null) _selectedRole = SupabaseConfig.normalizeRole(savedRole);
+      });
+    });
     _listenToAuthChanges();
   }
 
@@ -86,6 +94,13 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     }
   }
 
+  void _saveAuthTab() {
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setBool('auth_signup_tab', _isSignUp);
+      prefs.setString('auth_selected_role', _selectedRole);
+    });
+  }
+
   Future<void> _markAccountAsRegistered(String email) async {
     try {
       final clean = email.trim().toLowerCase();
@@ -111,7 +126,14 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
           await StaffGoogleLogin.challenge(context, normalized);
       if (!mounted) return;
       if (!ok) {
-        await AuthService().signOut();
+        // Never destroy the session for a cancelled/wrong access code:
+        // that bounced users back to login mid-registration. Stay signed
+        // in on this screen so they can retry the code.
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Access code not confirmed. You are still signed in; tap your role and try again.'),
+          ));
+        }
         return;
       }
       SupabaseConfig.sessionRole = normalized;
@@ -126,6 +148,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       context.go(normalized == 'Admin' ? '/admin-dashboard' : '/advisor-dashboard');
       return;
     }
+    SupabaseConfig.sessionRole = 'Student';
     final profile = context.read<AcademicProfileCubit>().state;
     context.go(profile.hasCompletedSetup ? '/analytics' : '/academic-setup');
   }
@@ -308,7 +331,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
   }
 
   void _handleGoogleSignIn() async {
-    await StaffGoogleLogin.remember(_selectedRole);
+    await StaffGoogleLogin.remember(_selectedRole); _saveAuthTab();
     setState(() => _isLoading = true);
     final result = await AuthService().signInWithGoogle();
     if (!mounted) return;
@@ -625,9 +648,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                         Expanded(
                           child: GestureDetector(
                             onTap: () {
-                              setState(() {
-                                _isSignUp = false;
-                              });
+                              setState(() => _isSignUp = false); _saveAuthTab();
                             },
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 200),
@@ -660,9 +681,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                         Expanded(
                           child: GestureDetector(
                             onTap: () {
-                              setState(() {
-                                _isSignUp = true;
-                              });
+                              setState(() => _isSignUp = true); _saveAuthTab();
                             },
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 200),
@@ -1008,9 +1027,8 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                   Center(
                     child: TextButton(
                       onPressed: () {
-                        setState(() {
-                          _isSignUp = !_isSignUp;
-                        });
+                        setState(() => _isSignUp = !_isSignUp);
+                        _saveAuthTab();
                       },
                       child: Text(
                         _isSignUp
@@ -1130,6 +1148,8 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  const Center(child: Text('v1.0.8', style: TextStyle(fontSize: 11, color: AppColors.textLight))),
                   const SizedBox(height: 12),
                 ],
                 ),
