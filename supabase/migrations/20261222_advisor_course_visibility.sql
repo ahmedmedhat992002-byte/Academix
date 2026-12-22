@@ -16,6 +16,9 @@ declare
   graduating boolean;
   year_text text := coalesce(p->>'academicYear', '');
 begin
+  if public.is_admin() then
+    return new;
+  end if;
   registered := array(select jsonb_array_elements_text(coalesce(p->'currentTermCourseCodes', '[]'::jsonb)));
   if (year_text ~* '(^1$|year\s*1|freshman)') and coalesce(cardinality(registered), 0) = 0 then
     return new;

@@ -637,13 +637,13 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
         nextAdvisor == state.academicAdvisor) {
       return;
     }
-    emit(
-      state.copyWith(
-        registrationStatus: nextStatus,
-        currentTermCourseCodes: nextCourses,
-        academicAdvisor: nextAdvisor,
-      ),
+    final nextState = state.copyWith(
+      registrationStatus: nextStatus,
+      currentTermCourseCodes: nextCourses,
+      academicAdvisor: nextAdvisor,
     );
+    emit(nextState);
+    _persistState(nextState);
   }
 
   void updateStudentName(String name) {

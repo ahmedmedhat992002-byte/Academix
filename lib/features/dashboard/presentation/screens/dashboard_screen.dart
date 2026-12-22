@@ -99,18 +99,22 @@ class _AcademicAnalyticsDashboardScreenState
     context.push(uri.toString());
   }
 
-  void _applyDecision(Map<String,dynamic>? decision) {
-    final status=decision?['status'] as String? ?? 'pending_adviser';
-    final needsEdit=
-        RegistrationPolicy.statusFromText(status) ==
-        RegistrationStatus.revisionRequested;
+  void _applyDecision(
+    Map<String, dynamic>? decision, {
+    RegistrationStatus? fallbackStatus,
+  }) {
+    final rawStatus = decision?['status']?.toString();
+    final resolvedStatus = rawStatus != null && rawStatus.trim().isNotEmpty
+        ? RegistrationPolicy.statusFromText(rawStatus)
+        : (fallbackStatus ?? RegistrationStatus.pendingAdviser);
+    final needsEdit = resolvedStatus == RegistrationStatus.revisionRequested;
     final revision = needsEdit ? decision : null;
     final reason = revision?['revision_reason'] as String?;
     revisionCourse=revision?['revision_course'] as String?;
     replacementCourse=revision?['replacement_course'] as String?;
     revisionReason=reason;
     final ar = mounted && Localizations.localeOf(context).languageCode == 'ar';
-    final statusLabel = switch (RegistrationPolicy.statusFromText(status)) {
+    final statusLabel = switch (resolvedStatus) {
       RegistrationStatus.approved => ar ? 'تم اعتماد التسجيل ✅' : 'Approved ✅',
       RegistrationStatus.adminRegistered =>
         ar ? 'مسجل بواسطة الإدارة 🔒' : 'Registered by Admin 🔒',
@@ -164,24 +168,40 @@ class _AcademicAnalyticsDashboardScreenState
         return;
       }
       if(user==null) return;
-      final row = await client!.from('attendance_totals').select().eq('owner',user.id).maybeSingle();
-      final attendance=await client.from('course_attendance').select().eq('owner',user.id).order('course');
-      final decision = await client.from('student_reviews').select().eq('owner',user.id).maybeSingle();
+      Map<String, dynamic>? row;
+      List<Map<String, dynamic>> attendance = const [];
+      try {
+        row = await client!.from('attendance_totals').select().eq('owner',user.id).maybeSingle();
+        attendance = await client.from('course_attendance').select().eq('owner',user.id).order('course');
+      } catch (_) {}
+      final decision = await client!.from('student_reviews').select().eq('owner',user.id).maybeSingle();
       final record = await client.from('student_records').select('courses').eq('owner',user.id).maybeSingle();
       final profRow = await client.from('academic_profiles').select('profile').eq('owner',user.id).maybeSingle();
-      await AdminOverridesService.syncFromServer();
-      await _loadUnreadCount();
+      try {
+        await AdminOverridesService.syncFromServer();
+      } catch (_) {}
+      try {
+        await _loadUnreadCount();
+      } catch (_) {}
       if (!mounted) return;
-      final remoteCourses = (record?['courses'] as List?)
+      final profMap = profRow?['profile'] as Map?;
+      final recordCourses = (record?['courses'] as List?)
           ?.map((e) => e.toString())
           .where((e) => e.isNotEmpty)
           .toSet();
+      final profCourses = (profMap?['currentTermCourseCodes'] as List?)
+          ?.map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      final remoteCourses = (recordCourses != null && recordCourses.isNotEmpty)
+          ? recordCourses
+          : (profCourses != null && profCourses.isNotEmpty ? profCourses : null);
       final remoteStatus = decision?['status'] != null
           ? RegistrationPolicy.statusFromText(decision!['status'])
           : (remoteCourses != null && remoteCourses.isNotEmpty
               ? RegistrationStatus.adminRegistered
               : null);
-      final remoteAdvisor = (profRow?['profile'] as Map?)?['academicAdvisor']?.toString();
+      final remoteAdvisor = profMap?['academicAdvisor']?.toString();
       context.read<AcademicProfileCubit>().syncRemoteRegistrationState(
         status: remoteStatus,
         courses: remoteCourses,
@@ -191,7 +211,7 @@ class _AcademicAnalyticsDashboardScreenState
         attended = row?['attended'] as int? ?? attendance.fold<int>(0,(n,r)=>n+(r['attended'] as int));
         totalLectures = row?['total'] as int? ?? attendance.fold<int>(0,(n,r)=>n+(r['held'] as int));
         courseAttendance=attendance;
-        _applyDecision(decision);
+        _applyDecision(decision, fallbackStatus: remoteStatus);
       });
     } catch (error) {
       if (mounted && review.isEmpty) setState(() => review = 'تعذر تحميل بيانات المتابعة');
