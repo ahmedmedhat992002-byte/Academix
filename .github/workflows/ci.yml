@@ -75,19 +75,19 @@ jobs:
             echo "Gradle build failed (attempt $attempt), retrying after backoff..."
             sleep $((attempt * 15))
           done
-          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.17.apk
-          sha256sum academix-v1.0.17.apk
-      - name: Publish or update v1.0.17 GitHub Release
+          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.18.apk
+          sha256sum academix-v1.0.18.apk
+      - name: Publish or update v1.0.18 GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Academix v1.0.17 built from commit ${GITHUB_SHA}. Includes Admin-registered first-year course visibility fix on Student Dashboard. If Android refuses to update the old installation because of a signing mismatch, uninstall the old app first, then install this APK."
-          if gh release view v1.0.17 >/dev/null 2>&1; then
-            gh release upload v1.0.17 academix-v1.0.17.apk --clobber
-            gh release edit v1.0.17 --title "Academix v1.0.17 (Android APK)" --notes "$notes"
+          notes="Academix v1.0.18 built from commit ${GITHUB_SHA}. Places Enrolled Courses directly under Advisor decision on Student Analytics. If Android refuses to update the old installation because of a signing mismatch, uninstall the old app first, then install this APK."
+          if gh release view v1.0.18 >/dev/null 2>&1; then
+            gh release upload v1.0.18 academix-v1.0.18.apk --clobber
+            gh release edit v1.0.18 --title "Academix v1.0.18 (Android APK)" --notes "$notes"
           else
-            gh release create v1.0.17 academix-v1.0.17.apk \
+            gh release create v1.0.18 academix-v1.0.18.apk \
               --target "$GITHUB_SHA" \
-              --title "Academix v1.0.17 (Android APK)" \
+              --title "Academix v1.0.18 (Android APK)" \
               --notes "$notes"
           fi

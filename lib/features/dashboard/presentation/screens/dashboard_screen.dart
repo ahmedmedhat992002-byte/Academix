@@ -392,6 +392,9 @@ class _AcademicAnalyticsDashboardScreenState
                 ),
                 if (review.isNotEmpty) ListTile(title: Text(isArabic ? "قرار المرشد" : "Advisor decision"), subtitle: Text(review), trailing: IconButton(icon: const Icon(Icons.refresh), onPressed: _loadAcademicStatus)),
                 if(revisionCourse!=null) OutlinedButton.icon(onPressed:_editRevision,icon:const Icon(Icons.edit),label:Text(isArabic?'تعديل التسجيل وإعادة إرساله':'Edit and resubmit registration')),
+                const SizedBox(height: 10),
+                _buildEnrolledCoursesCard(context, s, profileState, isArabic),
+                const SizedBox(height: 14),
                 _buildAttendanceCard(s, profileState, isArabic),
                 CourseAttendanceList(rows:courseAttendance,ar:isArabic),
                 const SizedBox(height: 14),
@@ -442,11 +445,7 @@ class _AcademicAnalyticsDashboardScreenState
                 _buildAiAcademicCopilotTools(context, s, profileState, isArabic),
                 const SizedBox(height: 14),
 
-                // 8. Enrolled Semester Courses (Synced live with current registration & retakes)
-                _buildEnrolledCoursesCard(context, s, profileState, isArabic),
-                const SizedBox(height: 14),
-
-                // 9. Smart AI Curricular Insight Banner
+                // 8. Smart AI Curricular Insight Banner
                 _buildSmartAiInsightBanner(context, s, isArabic, profileState),
                 const SizedBox(height: 20),
               ],
@@ -1156,23 +1155,32 @@ class _AcademicAnalyticsDashboardScreenState
                 child: Column(
                   children: [
                     Text(
-                      isArabic ? 'لم تسجل أي مواد لهذا الترم بعد.' : 'No courses enrolled yet.',
+                      profileState.isFirstYear
+                          ? (isArabic
+                              ? 'تقوم إدارة الكلية بتسجيل مقررات الفرقة الأولى. اضغط تحديث بعد التسجيل.'
+                              : 'First-year courses are registered by College Administration. Tap refresh after registration.')
+                          : (isArabic
+                              ? 'لم تسجل أي مواد لهذا الترم بعد.'
+                              : 'No courses enrolled yet.'),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                     ),
-                    const SizedBox(height: 8),
-                    ElevatedButton.icon(
-                      onPressed: () => context.push('/academic-setup'),
-                      icon: const Icon(Icons.app_registration, size: 16),
-                      label: Text(
-                        isArabic ? 'ابدأ إعداد المواد والفرقة الدراسية' : 'Start Academic Setup',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    if (!profileState.isFirstYear) ...[
+                      const SizedBox(height: 8),
+                      ElevatedButton.icon(
+                        onPressed: () => context.push('/academic-setup'),
+                        icon: const Icon(Icons.app_registration, size: 16),
+                        label: Text(
+                          isArabic ? 'ابدأ إعداد المواد والفرقة الدراسية' : 'Start Academic Setup',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryRoyalBlue,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        ),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryRoyalBlue,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
