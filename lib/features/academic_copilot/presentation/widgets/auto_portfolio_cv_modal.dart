@@ -166,8 +166,8 @@ class AutoPortfolioCvModal extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   Text(
                                     isArabic
-                                        ? 'الجامعة المصرية للتعلم الإلكتروني الأهلية (EELU)'
-                                        : 'Egyptian E-Learning University (EELU)',
+                                        ? 'منصة أكادمكس (Academix)'
+                                        : 'Academix Platform',
                                     style: const TextStyle(color: Colors.white70, fontSize: 11),
                                   ),
                                   Text(
@@ -483,7 +483,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
                   SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'eelu.edu.eg/verify/cv/bis-2024-8842',
+                      'academix.app/verify/cv/bis-2024-8842',
                       style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.primaryRoyalBlue),
                       overflow: TextOverflow.ellipsis,
                     ),

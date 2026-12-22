@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/admin/admin_overrides_service.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../../timetable/data/official_exam_schedule.dart';
 
-/// Shows the official EELU BA final exam schedule (Fall 2026/2027),
+/// Shows the BA final exam schedule (Fall 2026/2027),
 /// highlighting exams that match the student's registered courses.
 class OfficialExamScheduleModal extends StatefulWidget {
   final AcademicProfileState profileState;
@@ -55,13 +54,6 @@ class _OfficialExamScheduleModalState extends State<OfficialExamScheduleModal> {
         .toSet();
   }
 
-  Future<void> _open(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final ar = widget.isArabic;
@@ -107,15 +99,6 @@ class _OfficialExamScheduleModalState extends State<OfficialExamScheduleModal> {
                   label: Text(ar ? 'امتحاناتي المسجلة' : 'My registered exams'),
                   selected: _mineOnly,
                   onSelected: (v) => setState(() => _mineOnly = v),
-                ),
-                ActionChip(
-                  label: Text(ar ? 'المصدر الرسمي PDF' : 'Official PDF'),
-                  onPressed: () => _open(OfficialExamSchedule.sourceUrl),
-                ),
-                ActionChip(
-                  label: Text(ar ? 'الاستعلام عن اللجنة' : 'Committee lookup'),
-                  onPressed: () =>
-                      _open(OfficialExamSchedule.committeeLookupUrl),
                 ),
               ],
             ),

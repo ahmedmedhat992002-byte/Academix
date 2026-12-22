@@ -111,7 +111,7 @@ class AuthService {
           .join(' ');
       return AuthResult.success(
         email: cleanEmail,
-        displayName: formattedName.isNotEmpty ? formattedName : 'EELU Student',
+        displayName: formattedName.isNotEmpty ? formattedName : 'Academix Student',
         userId: 'usr_${cleanEmail.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_')}',
       );
     }
@@ -195,7 +195,7 @@ class AuthService {
       await Future.delayed(const Duration(milliseconds: 100));
       return AuthResult.success(
         email: cleanEmail,
-        displayName: fullName ?? 'EELU Student',
+        displayName: fullName ?? 'Academix Student',
         userId: 'demo_user_${DateTime.now().millisecondsSinceEpoch}',
       );
     }
@@ -212,7 +212,7 @@ class AuthService {
         if (success) {
           final user = _client!.auth.currentUser;
           return AuthResult.success(
-            email: user?.email ?? 'student@eelu.edu.eg',
+            email: user?.email ?? 'student@academix.app',
             displayName:
                 user?.userMetadata?['full_name'] as String? ?? 'Google Student',
             userId: user?.id,
@@ -230,9 +230,9 @@ class AuthService {
       }
       await Future.delayed(const Duration(milliseconds: 100));
       return AuthResult.success(
-        email: 'student@eelu.edu.eg',
+        email: 'student@academix.app',
         displayName: 'Google Student',
-        userId: 'g_eelu_student',
+        userId: 'g_academix_student',
       );
     }
   }

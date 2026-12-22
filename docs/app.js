@@ -203,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="mini-stat-box">
             <span class="caption-4" style="color: var(--text-secondary);">Allowed Credits</span>
             <span class="heading-5 font-mono" style="color: #93C5FD;">${t.enrolled} / ${t.cap}h</span>
-            <span class="caption-5" style="color: var(--text-secondary);">EELU Credit Rule</span>
+            <span class="caption-5" style="color: var(--text-secondary);">Academix Credit Rule</span>
           </div>
         </div>
 
@@ -352,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="mini-stat-box">
             <span class="caption-4" style="color: var(--text-secondary);">Catalog Size</span>
             <span class="heading-5 font-mono">120</span>
-            <span class="caption-5" style="color: var(--text-secondary);">EELU Courses</span>
+            <span class="caption-5" style="color: var(--text-secondary);">Academix Courses</span>
           </div>
           <div class="mini-stat-box">
             <span class="caption-4" style="color: var(--text-secondary);">Section State</span>

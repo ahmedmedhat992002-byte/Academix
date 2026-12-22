@@ -10,8 +10,8 @@ const DATA_DIR = path.join(ROOT, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 
 const STAFF_CODES = {
-  Advisor: 'EELU-ADV-2026',
-  Admin: 'EELU-ADM-2026'
+  Advisor: 'ACADEMIX-ADV-2026',
+  Admin: 'ACADEMIX-ADM-2026'
 };
 
 const MIME = {
@@ -39,11 +39,11 @@ function createInitialDb() {
         role: 'Student',
         name: 'أحمد محمد علي',
         studentId: '20230145',
-        email: 'ahmed.20230145@eelu.edu.eg',
+        email: 'ahmed.20230145@academix.app',
         passwordHash: defaultHash,
         profile: {
           studentName: 'أحمد محمد علي',
-          studentEmail: 'ahmed.20230145@eelu.edu.eg',
+          studentEmail: 'ahmed.20230145@academix.app',
           studentId: '20230145',
           academicYear: 'Junior (Year 3)',
           currentSemesterNumber: 1,
@@ -67,7 +67,7 @@ function createInitialDb() {
         role: 'Advisor',
         name: 'د. سارة محمود حسن',
         studentId: 'ADV-101',
-        email: 'sara.advisor@eelu.edu.eg',
+        email: 'sara.advisor@academix.app',
         passwordHash: defaultHash
       },
       {
@@ -75,7 +75,7 @@ function createInitialDb() {
         role: 'Admin',
         name: 'إدارة كلية الدراسات التجارية',
         studentId: 'ADM-001',
-        email: 'admin@eelu.edu.eg',
+        email: 'admin@academix.app',
         passwordHash: defaultHash
       }
     ],

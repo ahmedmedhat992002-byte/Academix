@@ -2,7 +2,7 @@ import '../../../core/admin/admin_overrides_service.dart';
 import 'models/academic_course.dart';
 
 /// Complete, authentic course catalog for the Faculty of Business Studies
-/// and Administration at The Egyptian E-Learning University (EELU).
+/// and Administration at Academix Platform.
 /// Accounting and Management follow the new-regulation Detailed Study Plan
 /// (130 credit hours each); other departments retain their legacy course tables, while their graduation target is also 130 credits.
 /// Legacy tables:
@@ -1891,7 +1891,7 @@ class EeluCoursesCatalog {
   };
 
   /// Faculty structure: Management is the main specialisation; the
-  /// following are sub-specialisations chosen within it (EELU faculty
+  /// following are sub-specialisations chosen within it (Academix faculty
   /// page), not independent majors. 'MIS' is the legacy profile value
   /// for MIS/BIS and 'Finance' for Finance and Investment.
   static const String mainSpecialization = 'Management';
@@ -2011,7 +2011,7 @@ class EeluCoursesCatalog {
       ).fold(0, (sum, course) => sum + course.credits);
 
   /// Official Study Plan mapping each Academic Year (1-4), Semester (1 or 2),
-  /// and Major Department to the exact designated 5 to 6 courses prescribed by EELU bylaws.
+  /// and Major Department to the exact designated 5 to 6 courses prescribed by Academix bylaws.
   static List<AcademicCourse> getCoursesForSemester({
     required int year,
     required int semester,

@@ -158,7 +158,7 @@ class CrowdsourcedNoteItem {
 }
 
 class AcademicCopilotRepository {
-  // Pre-configured Lecture Quiz Simulator (EELU curriculum questions)
+  // Pre-configured Lecture Quiz Simulator (Academix curriculum questions)
   static final Map<String, List<QuizQuestion>> courseQuizzes = {
     'MIS303': [
       const QuizQuestion(
@@ -804,7 +804,7 @@ class AcademicCopilotRepository {
       department: 'MIS',
       courseCode: 'MIS304',
       courseName: 'E-Business Systems',
-      authorName: 'EELU Faculty Study Group',
+      authorName: 'Academix Study Group',
       title: 'مراجعة نماذج الأعمال الإلكترونية B2B و B2C والبنية التحتية السحابية',
       pages: 12,
       upvotes: 165,

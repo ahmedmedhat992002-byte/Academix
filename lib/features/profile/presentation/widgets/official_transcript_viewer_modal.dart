@@ -30,7 +30,7 @@ class OfficialTranscriptViewerModal extends StatelessWidget {
     final isArabic = s.isArabic;
     final cgpa = profileState.cumulativeGpa;
     final standing = PassedCourseRecord.standingFromGpa(cgpa, isArabic);
-    final validationCode = 'EELU-${profileState.studentId.isNotEmpty ? profileState.studentId : "2026"}-SUMMARY';
+    final validationCode = 'ACADEMIX-${profileState.studentId.isNotEmpty ? profileState.studentId : "2026"}-SUMMARY';
 
     return Container(
       decoration: const BoxDecoration(
@@ -128,7 +128,7 @@ class OfficialTranscriptViewerModal extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  isArabic ? 'الجامعة المصرية للتعلم الإلكتروني' : 'Egyptian E-Learning Univ.',
+                                  isArabic ? 'منصة أكادمكس (Academix)' : 'Academix',
                                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.primaryNavyDeep),
                                 ),
                                 Text(

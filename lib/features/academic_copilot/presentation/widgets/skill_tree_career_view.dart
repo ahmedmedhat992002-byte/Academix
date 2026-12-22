@@ -245,7 +245,7 @@ class _SkillTreeCareerViewState extends State<SkillTreeCareerView> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            s.isArabic ? 'تغطيه موادك في EELU' : 'Covered in EELU',
+                            s.isArabic ? 'تغطيه موادك في Academix' : 'Covered in Academix',
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,

@@ -1,5 +1,5 @@
 // Auto-extracted from lib/features/onboarding/data/eelu_courses_catalog.dart
-window.EELU_COURSES = [
+window.ACADEMIX_COURSES = [
   {
     "code": "HUM101",
     "nameEn": "English Language (1)",

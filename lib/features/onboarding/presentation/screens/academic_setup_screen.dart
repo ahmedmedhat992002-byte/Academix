@@ -1222,7 +1222,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                 ),
               ),
             ),
-          // Registration Rule Card (Extracted from EELU Bylaws image 3)
+          // Registration Rule Card (Extracted from Academix Bylaws image 3)
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(

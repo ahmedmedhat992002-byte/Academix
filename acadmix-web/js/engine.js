@@ -50,7 +50,7 @@
   }
 
   function findCourse(code) {
-    return (window.EELU_COURSES || []).find(c => c.code === code) || {
+    return (window.ACADEMIX_COURSES || []).find(c => c.code === code) || {
       code, nameEn: code, nameAr: code, credits: 3, category: 'Major', department: 'MIS',
       isMandatory: true, prerequisites: [], lectureHours: 3, exerciseHours: 1, labHours: 0
     };
@@ -268,7 +268,7 @@
         'E-Commerce': new Set(['ECM301', 'ECM302', 'ECM305', 'ECM304'])
       };
       this.coursesMap = new Map();
-      for (const c of (window.EELU_COURSES || [])) {
+      for (const c of (window.ACADEMIX_COURSES || [])) {
         const old = this.coursesMap.get(c.code);
         if (!old || this.priority(c) > this.priority(old)) {
           this.coursesMap.set(c.code, c);
@@ -358,7 +358,7 @@
       route: 'signin', // 'signin' | 'setup' | 'analytics' | 'hub' | 'about' | 'profile' | 'advisor' | 'admin'
       profile: {
         studentName: 'أحمد محمد علي',
-        studentEmail: 'ahmed.20230145@eelu.edu.eg',
+        studentEmail: 'ahmed.20230145@academix.app',
         studentId: '20230145',
         academicYear: 'Junior (Year 3)',
         currentSemesterNumber: 1,

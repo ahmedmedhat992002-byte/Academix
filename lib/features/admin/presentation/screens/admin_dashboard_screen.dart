@@ -1043,7 +1043,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 children: [
                   Text(
                     isArabic
-                        ? 'كلية الإدارة ونظم المعلومات (EELU)'
+                        ? 'كلية الإدارة ونظم المعلومات (Academix)'
                         : 'Faculty of Management & BIS',
                     style: const TextStyle(
                       color: Colors.white,

@@ -66,7 +66,7 @@
     footerEl.innerHTML = `
       <div class="site-footer-inner">
         <div>
-          <strong>Acadmix 2026</strong> — ${t('Academic Performance Analysis & Recommendation System (EELU)', 'نظام تحليل الأداء الأكاديمي والتوصية بالمقررات - الجامعة المصرية للتعلم الإلكتروني')}
+          <strong>Acadmix 2026</strong> — ${t('Academic Performance Analysis & Recommendation System (Academix)', 'نظام تحليل الأداء الأكاديمي والتوصية بالمقررات - منصة أكادمكس (Academix)')}
         </div>
         <div class="footer-links">
           <a href="index.html">${t('Home', 'الرئيسية')}</a>
@@ -103,7 +103,7 @@
       ctx.fillRect(32, 32, 576, 68);
       ctx.fillStyle = '#FFFFFF';
       ctx.font = 'bold 24px sans-serif';
-      ctx.fillText('Acadmix — EELU Academic Advising & DSS', 50, 74);
+      ctx.fillText('Acadmix — Academix Academic Advising & DSS', 50, 74);
 
       const cards = [
         { title: 'Cumulative GPA', val: '3.31 / 4.00', x: 32, col: '#10B981' },
@@ -132,7 +132,7 @@
       ctx.fillRect(32, 276, Math.max(40, 576 * pct), 16);
       ctx.fillStyle = '#CCFBF1';
       ctx.font = '13px sans-serif';
-      ctx.fillText('Live Demo Preview • 120 EELU Courses • Student / Advisor / Admin Portals', 32, 322);
+      ctx.fillText('Live Demo Preview • 120 Academix Courses • Student / Advisor / Admin Portals', 32, 322);
 
       requestAnimationFrame(draw);
     }
@@ -262,8 +262,8 @@
       }
       window.speechSynthesis.cancel();
       const text = isAr()
-        ? 'مرحباً بكم في منصة أكادميكس، نظام تحليل الأداء الأكاديمي والتوصية بالمقررات لكلية الدراسات التجارية بالجامعة المصرية للتعلم الإلكتروني. يربط النظام بين الطالب والمرشد الأكاديمي وإدارة الكلية، مع تطبيق لائحة الـ 144 ساعة معتمدة و120 مقرر رسمي وحساب المعدل التراكمي.'
-        : 'Welcome to Acadmix, the Academic Performance Analysis and Recommendation System for EELU Faculty of Business Administration. Acadmix connects students, academic advisors, and administrators with encoded 144 credit hour bylaws and 120 official courses.';
+        ? 'مرحباً بكم في منصة أكادميكس، نظام تحليل الأداء الأكاديمي والتوصية بالمقررات لكلية الدراسات التجارية بمنصة أكادمكس (Academix). يربط النظام بين الطالب والمرشد الأكاديمي وإدارة الكلية، مع تطبيق لائحة الـ 144 ساعة معتمدة و120 مقرر رسمي وحساب المعدل التراكمي.'
+        : 'Welcome to Acadmix, the Academic Performance Analysis and Recommendation System for Faculty of Business & Management (Academix). Acadmix connects students, academic advisors, and administrators with encoded 144 credit hour bylaws and 120 official courses.';
       const u = new SpeechSynthesisUtterance(text);
       u.lang = isAr() ? 'ar-EG' : 'en-US';
       window.speechSynthesis.speak(u);

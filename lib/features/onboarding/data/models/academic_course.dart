@@ -1,6 +1,6 @@
 import '../../../academic_copilot/data/academic_copilot_data.dart';
 
-/// Represents an academic course under the EELU Faculty of Business Studies bylaws.
+/// Represents an academic course under the Faculty of Business & Management (Academix) bylaws.
 class AcademicCourse {
   final String code;
   final String nameEn;
@@ -235,7 +235,7 @@ class PassedCourseRecord {
 
   const PassedCourseRecord({required this.course, required this.grade});
 
-  /// Official EELU grade point conversion based on faculty bylaws
+  /// Official Academix grade point conversion based on faculty bylaws
   double get gradePoints {
     switch (grade) {
       case 'A+':
@@ -260,7 +260,7 @@ class PassedCourseRecord {
     }
   }
 
-  /// Official EELU Standing descriptor
+  /// Official Academix Standing descriptor
   static String standingFromGpa(double gpa, bool isArabic) {
     if (gpa >= 3.6) {
       return isArabic ? 'ممتاز (مرتبة شرف)' : 'Excellent (High Standing)';

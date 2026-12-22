@@ -55,7 +55,7 @@
             <div class="hero-meta">
               <span>${t('Advisor:', 'المرشد:')} ${Store.state.profile.academicAdvisor}</span>
               <span>•</span>
-              <span>${t('EELU Faculty of Business Studies', 'كلية الدراسات التجارية - EELU')}</span>
+              <span>${t('Faculty of Business & Management (Academix)', 'كلية الدراسات التجارية - Academix')}</span>
             </div>
           </div>
           <button class="btn btn-emerald" onclick="window.print()">
@@ -117,7 +117,7 @@
       return `<span class="badge badge-blue mono">${code} — ${isAr() ? c.nameAr : c.nameEn} (${c.credits}h)</span>`;
     }).join('');
 
-    const allOptions = (window.EELU_COURSES || []).slice(0, 40).map(c =>
+    const allOptions = (window.ACADEMIX_COURSES || []).slice(0, 40).map(c =>
       `<option value="${c.code}">${c.code} - ${isAr() ? c.nameAr : c.nameEn}</option>`
     ).join('');
 
@@ -285,7 +285,7 @@
           <div>
             <h2><i class="ph-fill ph-buildings"></i> ${t('College Admin & DSS Portal', 'بوابة إدارة الكلية ودعم القرار')}</h2>
             <div class="hero-meta">
-              <span>${t('EELU Faculty of Business Administration', 'كلية الدراسات التجارية وإدارة الأعمال')}</span>
+              <span>${t('Faculty of Business & Management (Academix)', 'كلية الدراسات التجارية وإدارة الأعمال')}</span>
             </div>
           </div>
           <button class="btn btn-emerald" onclick="window.AcadmixPortals.openAddSlotModal()">
@@ -296,7 +296,7 @@
         <div class="grid-4">
           <div class="kpi-card"><div class="kpi-top"><span>${t('Total Students', 'إجمالي الطلاب')}</span></div><div class="kpi-value">${students.length}</div></div>
           <div class="kpi-card"><div class="kpi-top"><span>${t('College Avg GPA', 'متوسط معدل الكلية')}</span></div><div class="kpi-value" style="color:var(--teal)">${avgGpa}</div></div>
-          <div class="kpi-card"><div class="kpi-top"><span>${t('Active Catalog Courses', 'مقررات اللائحة')}</span></div><div class="kpi-value">${(window.EELU_COURSES || []).length}</div></div>
+          <div class="kpi-card"><div class="kpi-top"><span>${t('Active Catalog Courses', 'مقررات اللائحة')}</span></div><div class="kpi-value">${(window.ACADEMIX_COURSES || []).length}</div></div>
           <div class="kpi-card"><div class="kpi-top"><span>${t('Open Petitions', 'الالتماسات')}</span></div><div class="kpi-value">${petitions.filter(p => p.status === 'Pending').length}</div></div>
         </div>
 
@@ -377,7 +377,7 @@
 
   function openAddSlotModal() {
     const { Store, t, toast, isAr } = E();
-    const opts = (window.EELU_COURSES || []).slice(0, 50).map(c =>
+    const opts = (window.ACADEMIX_COURSES || []).slice(0, 50).map(c =>
       `<option value="${c.code}">${c.code} - ${isAr() ? c.nameAr : c.nameEn}</option>`
     ).join('');
     C().openModal(

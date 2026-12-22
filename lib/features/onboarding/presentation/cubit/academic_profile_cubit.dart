@@ -129,7 +129,7 @@ class AcademicProfileState extends Equatable {
     return sum;
   }
 
-  // Check EELU bylaws registration limits (6 to 19 hours)
+  // Check Academix bylaws registration limits (6 to 19 hours)
   bool get isSummer => currentSemesterNumber == 3;
   int get regularLimit => isSummer ? 9 : 19;
   int get graduationLimit => isSummer ? 11 : 21;

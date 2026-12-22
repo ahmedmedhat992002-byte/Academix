@@ -49,7 +49,7 @@ class _FinalGradeCalculatorModalState extends State<FinalGradeCalculatorModal> {
 
     final currentTotalYearWork = _midtermScore + _quizzesScore + _attendanceScore; // out of 50
     final targetPercent = _targets[_targetGrade] ?? 85;
-    final finalExamTotal = 50.0; // EELU bylaw: 50% year work, 50% final exam
+    final finalExamTotal = 50.0; // Academix bylaw: 50% year work, 50% final exam
     final requiredInFinal = targetPercent - currentTotalYearWork;
     final isAchievable = requiredInFinal <= finalExamTotal;
     final isAlreadySecured = requiredInFinal <= 0;

@@ -4,8 +4,8 @@
   const USERS_KEY = 'acadmix_users_v1';
   const SESSION_KEY = 'acadmix_session_v1';
   const STAFF_CODES = {
-    Advisor: 'EELU-ADV-2026',
-    Admin: 'EELU-ADM-2026'
+    Advisor: 'ACADEMIX-ADV-2026',
+    Admin: 'ACADEMIX-ADM-2026'
   };
 
   function isServerMode() {

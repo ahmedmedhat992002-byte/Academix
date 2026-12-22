@@ -117,7 +117,7 @@ class ProfileAndSignOutScreen extends StatelessWidget {
                       Flexible(
                         child: Text(
                           profileState.studentName.isNotEmpty
-                              ? '${profileState.studentName} (${profileState.studentId.isNotEmpty ? profileState.studentId : "student"}@eelu.edu.eg)'
+                              ? '${profileState.studentName} (${profileState.studentId.isNotEmpty ? profileState.studentId : "student"}@academix.app)'
                               : (s.isArabic ? 'طالب مستجد (طالب جديد)' : 'New Student (Fresh Record)'),
                           style: const TextStyle(
                             fontSize: 11,
@@ -286,8 +286,8 @@ class ProfileAndSignOutScreen extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         profileState.studentId.isNotEmpty
-                            ? '${profileState.studentId}@eelu.edu.eg'
-                            : 'student@eelu.edu.eg',
+                            ? '${profileState.studentId}@academix.app'
+                            : 'student@academix.app',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textMuted,

@@ -1051,8 +1051,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Center(
                   child: Text(
                     isArabic
-                        ? 'منظومة Acadmix الأكاديمية الذكية • إصدار v2.5.0\nكلية الدراسات التجارية ونظم المعلومات - EELU'
-                        : 'Acadmix Academic Intelligence System • v2.5.0\nFaculty of Business Studies - EELU',
+                        ? 'منظومة Acadmix الأكاديمية الذكية • إصدار v2.5.0\nكلية الدراسات التجارية ونظم المعلومات - Academix'
+                        : 'Acadmix Academic Intelligence System • v2.5.0\nFaculty of Business Studies - Academix',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 11, color: AppColors.textLight, height: 1.5),
                   ),

@@ -141,7 +141,7 @@ class _SemesterTimetableManagerViewState
       text:
           slotToEdit?.hallOrLink ??
           (isOnline
-              ? 'https://zoom.us/j/eelu_class'
+              ? 'https://zoom.us/j/academix_class'
               : 'مدرج 101 - مبنى الفراعنة'),
     );
     final instructorCtrl = TextEditingController(
@@ -491,7 +491,7 @@ class _SemesterTimetableManagerViewState
                           isOnline = val;
                           if (val && !hallCtrl.text.startsWith('http')) {
                             hallCtrl.text =
-                                'https://zoom.us/j/eelu_acadmix_${selectedCourse.code.toLowerCase()}';
+                                'https://zoom.us/j/academix_${selectedCourse.code.toLowerCase()}';
                           } else if (!val && hallCtrl.text.startsWith('http')) {
                             hallCtrl.text = 'مدرج 101 - مبنى الفراعنة';
                           }

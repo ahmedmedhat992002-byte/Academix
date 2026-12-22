@@ -588,7 +588,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                       return;
                     }
                     final gpa = double.tryParse(gpaCtrl.text.trim()) ?? 3.0;
-                    final email = emailCtrl.text.trim().isNotEmpty ? emailCtrl.text.trim() : '$id@eelu.edu.eg';
+                    final email = emailCtrl.text.trim().isNotEmpty ? emailCtrl.text.trim() : '$id@academix.app';
                     await UniversityDatabaseService.instance.saveOrUpdateStudent(
                       studentId: id,
                       name: name,

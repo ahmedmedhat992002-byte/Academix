@@ -146,7 +146,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify EELU bylaws content (Page 22 & Page 3 extracted from files)
-    expect(find.text('EELU Faculty of Business Studies Bylaws Guide'), findsOneWidget);
+    expect(find.text('Faculty of Business & Management (Academix) Bylaws Guide'), findsOneWidget);
     expect(find.text('1. Graduation Credit Hours Distribution'), findsOneWidget);
     expect(find.text('General Requirements'), findsOneWidget);
     expect(find.text('College Requirements'), findsOneWidget);
@@ -167,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Screen 5: Profile & Digital ID Card
-    expect(find.text('Egyptian E-Learning University'), findsOneWidget);
+    expect(find.text('Academix'), findsWidgets);
     expect(find.text('STUDENT ID'), findsOneWidget);
 
     // Test Auto-Portfolio CV Modal
@@ -228,7 +228,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Arabic Localization
-    expect(find.text('الجامعة المصرية للتعلم الإلكتروني'), findsOneWidget);
+    expect(find.text('منصة أكادمكس (Academix)'), findsWidgets);
     expect(find.text('تحديث السجل الأكاديمي والمقررات'), findsOneWidget);
   });
 }

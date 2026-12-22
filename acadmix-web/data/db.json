@@ -5,11 +5,11 @@
       "role": "Student",
       "name": "أحمد محمد علي",
       "studentId": "20230145",
-      "email": "ahmed.20230145@eelu.edu.eg",
+      "email": "ahmed.20230145@academix.app",
       "passwordHash": "e0165623ec30fcf4b262f22f710d50fce6bc306154e82dd37bbec6367ae6e298",
       "profile": {
         "studentName": "أحمد محمد علي",
-        "studentEmail": "ahmed.20230145@eelu.edu.eg",
+        "studentEmail": "ahmed.20230145@academix.app",
         "studentId": "20230145",
         "academicYear": "Junior (Year 3)",
         "currentSemesterNumber": 1,
@@ -59,7 +59,7 @@
       "role": "Advisor",
       "name": "د. سارة محمود حسن",
       "studentId": "ADV-101",
-      "email": "sara.advisor@eelu.edu.eg",
+      "email": "sara.advisor@academix.app",
       "passwordHash": "e0165623ec30fcf4b262f22f710d50fce6bc306154e82dd37bbec6367ae6e298"
     },
     {
@@ -67,7 +67,7 @@
       "role": "Admin",
       "name": "إدارة كلية الدراسات التجارية",
       "studentId": "ADM-001",
-      "email": "admin@eelu.edu.eg",
+      "email": "admin@academix.app",
       "passwordHash": "e0165623ec30fcf4b262f22f710d50fce6bc306154e82dd37bbec6367ae6e298"
     }
   ],

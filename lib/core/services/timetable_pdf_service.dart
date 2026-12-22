@@ -74,7 +74,7 @@ class TimetablePdfService {
                         : pw.CrossAxisAlignment.end,
                     children: [
                       pw.Text(
-                        'الجامعة المصرية للتعلم الإلكتروني الأهلية (EELU)',
+                        'منصة أكادمكس (Academix)',
                         style: pw.TextStyle(
                           font: fontBold,
                           fontSize: 12,
@@ -422,7 +422,7 @@ class TimetablePdfService {
                         borderRadius: pw.BorderRadius.circular(4),
                       ),
                       alignment: pw.Alignment.center,
-                      child: pw.Text('EELU SEAL', style: pw.TextStyle(font: fontBold, fontSize: 7, color: PdfColors.blue900)),
+                      child: pw.Text('ACADEMIX', style: pw.TextStyle(font: fontBold, fontSize: 7, color: PdfColors.blue900)),
                     ),
                   ],
                 ),
@@ -458,7 +458,7 @@ class TimetablePdfService {
     );
 
     await Printing.layoutPdf(
-      name: 'EELU_Timetable_${profileState.studentId.isNotEmpty ? profileState.studentId : "Student"}.pdf',
+      name: 'Academix_Timetable_${profileState.studentId.isNotEmpty ? profileState.studentId : "Student"}.pdf',
       onLayout: (PdfPageFormat format) async => bytes,
     );
   }

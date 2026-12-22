@@ -215,7 +215,7 @@ class _SignInScreenState extends State<SignInScreen> {
               TextField(
                 decoration: InputDecoration(
                   labelText: 'University Email',
-                  hintText: 'student@eelu.edu.eg',
+                  hintText: 'student@academix.app',
                   prefixIcon: const Icon(Icons.email_outlined),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

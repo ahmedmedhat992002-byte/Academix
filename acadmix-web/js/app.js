@@ -66,7 +66,7 @@
               ${logoSvg(44)}
               <div>
                 <div style="font-size:21px;font-weight:800;letter-spacing:-0.4px">Acadmix</div>
-                <div style="font-size:12px;color:var(--text-muted)">${t('EELU Academic Advising & DSS', 'نظام الإرشاد الأكاديمي ودعم القرار - EELU')}</div>
+                <div style="font-size:12px;color:var(--text-muted)">${t('Academix Academic Advising & DSS', 'نظام الإرشاد الأكاديمي ودعم القرار - Academix')}</div>
               </div>
             </div>
             <div class="row-wrap">
@@ -95,7 +95,7 @@
 
             <div class="field">
               <label>${t('University Email', 'البريد الجامعي')}</label>
-              <input id="authEmail" type="email" class="input" value="${selectedAuthRole === 'Student' ? 'ahmed.20230145@eelu.edu.eg' : selectedAuthRole === 'Advisor' ? 'sara.advisor@eelu.edu.eg' : 'admin@eelu.edu.eg'}" required />
+              <input id="authEmail" type="email" class="input" value="${selectedAuthRole === 'Student' ? 'ahmed.20230145@academix.app' : selectedAuthRole === 'Advisor' ? 'sara.advisor@academix.app' : 'admin@academix.app'}" required />
             </div>
 
             <div class="field">
@@ -106,7 +106,7 @@
             ${selectedAuthRole !== 'Student' ? `
               <div class="field">
                 <label>${t('Staff Role Access Code', 'كود صلاحية الهيئة المعاونة / الإدارة')}</label>
-                <input id="authCode" class="input mono" value="EELU-STAFF-2026" required />
+                <input id="authCode" class="input mono" value="ACADEMIX-STAFF-2026" required />
               </div>
             ` : ''}
 
@@ -191,7 +191,7 @@
       const grades = Object.keys(GRADE_POINTS);
       const yNum = E().getNumericYearLevel(p.academicYear);
       const prevCourses = E().getPreviousExpectedCourses(yNum, p.currentSemesterNumber, p.majorDepartment);
-      const showCourses = prevCourses.length ? prevCourses : (window.EELU_COURSES || []).slice(0, 24);
+      const showCourses = prevCourses.length ? prevCourses : (window.ACADEMIX_COURSES || []).slice(0, 24);
       const listHtml = showCourses.map(c => {
         const curG = p.passedCoursesWithGrades[c.code] || '';
         return `
@@ -368,7 +368,7 @@
           <div class="kpi-card">
             <div class="kpi-top"><span>${t('Remaining to Graduate', 'المتبقي للتخرج')}</span><span class="kpi-icon badge-amber"><i class="ph-fill ph-graduation-cap"></i></span></div>
             <div class="kpi-value">${rem} <span style="font-size:14px;color:var(--text-muted)">${t('hrs', 'ساعة')}</span></div>
-            <div class="kpi-sub">${t('EELU 144 C.H. Plan', 'خطة 144 ساعة معتمدة')}</div>
+            <div class="kpi-sub">${t('Academix 144 C.H. Plan', 'خطة 144 ساعة معتمدة')}</div>
           </div>
         </div>
 
@@ -584,7 +584,7 @@
     `;
   }
 
-  // ==================== STUDENT TAB 3: ABOUT & EELU BYLAWS ====================
+  // ==================== STUDENT TAB 3: ABOUT & Academix BYLAWS ====================
   function renderAbout() {
     const { t, GRADE_POINTS } = E();
     const team = [
@@ -603,7 +603,7 @@
       <div class="stack-16">
         <div class="hero-banner">
           <div>
-            <h2>${t('About Acadmix & EELU Bylaws', 'عن نظام Acadmix ولائحة الكلية')}</h2>
+            <h2>${t('About Acadmix & Academix Bylaws', 'عن نظام Acadmix ولائحة الكلية')}</h2>
             <div class="hero-meta">
               <span>${t('Academic Performance Analysis & Decision Support System', 'نظام تحليل الأداء الأكاديمي ودعم القرار')}</span>
             </div>
@@ -641,7 +641,7 @@
 
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><span class="card-title"><i class="ph-fill ph-scales"></i> ${t('EELU Credit Hour Bylaws', 'ضوابط الساعات المعتمدة')}</span></div>
+            <div class="card-header"><span class="card-title"><i class="ph-fill ph-scales"></i> ${t('Academix Credit Hour Bylaws', 'ضوابط الساعات المعتمدة')}</span></div>
             <ul style="padding-inline-start:18px;font-size:13.5px;display:flex;flex-direction:column;gap:8px">
               <li><strong>${t('Total Graduation Credits:', 'إجمالي ساعات التخرج:')}</strong> 144 ${t('Credit Hours', 'ساعة معتمدة')}</li>
               <li><strong>${t('Regular Semester Load:', 'عبء الترم العادي:')}</strong> 6 – 19 ${t('Credit Hours (21 for Graduating)', 'ساعة (21 للخريجين)')}</li>
@@ -674,7 +674,7 @@
         <div class="student-id-card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
             <div>
-              <div style="font-size:12px;letter-spacing:1px;opacity:0.8;text-transform:uppercase">${t('EELU Digital Student ID', 'البطاقة الجامعية الرقمية - EELU')}</div>
+              <div style="font-size:12px;letter-spacing:1px;opacity:0.8;text-transform:uppercase">${t('Academix Digital Student ID', 'البطاقة الجامعية الرقمية - Academix')}</div>
               <h2 style="font-size:24px;font-weight:800;margin:6px 0">${p.studentName}</h2>
               <div class="mono" style="font-size:14px;opacity:0.9">${p.studentId} • ${p.studentEmail}</div>
               <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">

@@ -1,16 +1,6 @@
-/// Official EELU Faculty of Commercial Studies and Business Administration
-/// final exam schedule, Fall 2026/2027 (first semester).
+/// BA final exam schedule, Fall 2026/2027 (first semester).
 ///
-/// Source (official university PDF, announced 14/12/2026):
-/// https://eelu.edu.eg/api/pdf/1797258311982-BA_Final_Exam_Schedule_Fall_26-27_12-10.pdf
-/// Announcement:
-/// https://eelu.edu.eg/News/Announcement%20of%20end-of-first%20semester%20exam%20schedules%20for%20the%20academic%20year%202026-2027
-///
-/// Session 1 runs 09:00-11:00 and session 3 runs 14:00-16:00, as printed
-/// in the official PDF. The PDF gives no exam venue: each student's
-/// committee/venue is available only through the individual exam-committee
-/// lookup at https://services.eelu.edu.eg/ExamCommittee . No submission
-/// deadlines are published, so none are shown here.
+/// Session 1 runs 09:00-11:00 and session 3 runs 14:00-16:00.
 class OfficialExam {
   final DateTime date;
 
@@ -36,12 +26,6 @@ class OfficialExam {
 }
 
 class OfficialExamSchedule {
-  static const String sourceUrl =
-      'https://eelu.edu.eg/api/pdf/1797258311982-BA_Final_Exam_Schedule_Fall_26-27_12-10.pdf';
-  static const String announcementUrl =
-      'https://eelu.edu.eg/News/Announcement%20of%20end-of-first%20semester%20exam%20schedules%20for%20the%20academic%20year%202026-2027';
-  static const String committeeLookupUrl =
-      'https://services.eelu.edu.eg/ExamCommittee';
   static const String termLabelAr = 'نهاية الفصل الدراسي الأول 2026/2027';
   static const String termLabelEn = 'Fall 2026/2027 finals';
 

@@ -52,7 +52,7 @@ class TranscriptPdfService {
                         : pw.CrossAxisAlignment.end,
                     children: [
                       pw.Text(
-                        'الجامعة المصرية للتعلم الإلكتروني الأهلية (EELU)',
+                        'منصة أكادمكس (Academix)',
                         style: pw.TextStyle(
                           font: fontBold,
                           fontSize: 12,
@@ -299,7 +299,7 @@ class TranscriptPdfService {
     );
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => bytes,
-      name: 'EELU_Transcript_${profileState.studentId}.pdf',
+      name: 'Academix_Transcript_${profileState.studentId}.pdf',
     );
   }
 }

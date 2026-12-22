@@ -15,8 +15,8 @@ void main() {
 
     test('trims whitespace and uppercases legacy codes', () {
       expect(
-        StaffGoogleLogin.normalizeAccessCode('  eelu-adm-٢٠٢٦  '),
-        'EELU-ADM-2026',
+        StaffGoogleLogin.normalizeAccessCode('  adm-٢٠٢٦  '),
+        'ADM-2026',
       );
     });
   });

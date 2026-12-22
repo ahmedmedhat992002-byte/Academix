@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:printing/printing.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -39,39 +37,6 @@ class AboutUsProjectScreen extends StatelessWidget {
           children: [
             // 1. Hero Card (Navy Blue Banner)
             _buildHeroCard(s),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf),
-              title: Text(
-                s.isArabic
-                    ? 'الهيكل التنظيمي للجامعة والكلية'
-                    : 'University and faculty structure',
-              ),
-              onTap: () async {
-                try {
-                  final file = await rootBundle.load(
-                    'assets/university_structure.pdf',
-                  );
-                  await Printing.sharePdf(
-                    bytes: file.buffer.asUint8List(
-                      file.offsetInBytes,
-                      file.lengthInBytes,
-                    ),
-                    filename: 'university_structure.pdf',
-                  );
-                } catch (_) {
-                  if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          s.isArabic
-                              ? 'تعذّر فتح الملف'
-                              : 'Could not open the PDF',
-                        ),
-                      ),
-                    );
-                }
-              },
-            ),
             const SizedBox(height: 18),
 
             // 2. Academic Supervision

@@ -45,7 +45,7 @@
     const rem = plan.remaining(plan.passedSet);
 
     const welcome = t(
-      `Hello ${p.studentName}! Your GPA is ${gpa.toFixed(2)} (${getStanding(gpa, false)}), with ${done} completed credits and ${rem} credits remaining. Ask me anything about courses to register, prerequisites, GPA, graduation, or EELU bylaws.`,
+      `Hello ${p.studentName}! Your GPA is ${gpa.toFixed(2)} (${getStanding(gpa, false)}), with ${done} completed credits and ${rem} credits remaining. Ask me anything about courses to register, prerequisites, GPA, graduation, or Academix bylaws.`,
       `أهلاً يا ${p.studentName}! معدلك التراكمي ${gpa.toFixed(2)} (${getStanding(gpa, true)})، وأنهيت ${done} ساعة معتمدة ومتبقي ${rem} ساعة. اسألني عن المواد المتاحة للتسجيل، المتطلبات السابقة، المعدل، التخرج، أو لائحة الكلية.`
     );
 
@@ -150,7 +150,7 @@
       // 5. Credit limits & bylaws
       if (/(credit|limit|hour|bylaw|overload|ساع|حد|لائح|أقصى)/.test(lower)) {
         return say(
-          `Under EELU Business bylaws, regular semesters allow <strong>6 to 19</strong> credit hours (21 for graduating students). Summer allows up to <strong>9</strong> hours (11 for graduating). You currently have <strong>${curTermC} / ${limits.maxAllowed}</strong> hours selected.`,
+          `Under Academix Business bylaws, regular semesters allow <strong>6 to 19</strong> credit hours (21 for graduating students). Summer allows up to <strong>9</strong> hours (11 for graduating). You currently have <strong>${curTermC} / ${limits.maxAllowed}</strong> hours selected.`,
           `وفقاً للائحة كلية الدراسات التجارية، الحد المسموح في الترم العادي من <strong>6 إلى 19 ساعة</strong> (21 للخريجين)، وفي الصيفي حتى <strong>9 ساعات</strong> (11 للخريج). أنت مسجل حالياً <strong>${curTermC} / ${limits.maxAllowed}</strong> ساعة.`
         );
       }
@@ -205,7 +205,7 @@
 
       // Smart fallback
       return say(
-        `I can help with your EELU plan (${curP.majorDepartment}, ${curDone}/144 credits, GPA ${curGpa.toFixed(2)}). Try asking: "What courses should I register?", "What is my credit limit?", "How many credits left?", or type a course code like "MIS302".`,
+        `I can help with your Academix plan (${curP.majorDepartment}, ${curDone}/144 credits, GPA ${curGpa.toFixed(2)}). Try asking: "What courses should I register?", "What is my credit limit?", "How many credits left?", or type a course code like "MIS302".`,
         `أقدر أساعدك في خطتك الدراسية (${curP.majorDepartment}، ${curDone}/144 ساعة، المعدل ${curGpa.toFixed(2)}). جرب تسألني: "أسجل مواد إيه؟"، "الحد الأقصى للساعات؟"، "فاضل كام ساعة على التخرج؟"، أو اكتب كود مادة مثل "MIS302".`
       );
     };

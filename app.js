@@ -280,14 +280,14 @@ function selectRole(buttonEl, roleName) {
   const emailInput = form?.querySelector('#univ-email');
   if (emailInput) {
     if (roleName === 'Student') {
-      emailInput.value = 'student@eelu.edu.eg';
-      emailInput.placeholder = 'student@eelu.edu.eg';
+      emailInput.value = 'student@academix.app';
+      emailInput.placeholder = 'student@academix.app';
     } else if (roleName === 'Advisor') {
-      emailInput.value = 'advisor@eelu.edu.eg';
-      emailInput.placeholder = 'advisor@eelu.edu.eg';
+      emailInput.value = 'advisor@academix.app';
+      emailInput.placeholder = 'advisor@academix.app';
     } else {
-      emailInput.value = 'admin@eelu.edu.eg';
-      emailInput.placeholder = 'admin@eelu.edu.eg';
+      emailInput.value = 'admin@academix.app';
+      emailInput.placeholder = 'admin@academix.app';
     }
   }
 }

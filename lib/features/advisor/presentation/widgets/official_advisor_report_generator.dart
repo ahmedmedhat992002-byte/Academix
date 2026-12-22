@@ -42,7 +42,7 @@ class OfficialAdvisorReportGenerator {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
-                        'EELU - National Electronic University',
+                        'Academix Academic Platform',
                         style: pw.TextStyle(
                           fontSize: 14,
                           fontWeight: pw.FontWeight.bold,
@@ -245,7 +245,7 @@ class OfficialAdvisorReportGenerator {
 
     await Printing.sharePdf(
       bytes: await pdf.save(),
-      filename: 'EELU_Academic_Advising_Report_${now.millisecondsSinceEpoch}.pdf',
+      filename: 'Academix_Advising_Report_${now.millisecondsSinceEpoch}.pdf',
     );
   }
 }

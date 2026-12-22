@@ -58,7 +58,7 @@ class StaffGoogleLogin {
     final prefix = admin ? 'ADM' : 'ADV';
     final value = normalizeAccessCode(input);
     return value == (admin ? '112233' : '445566') ||
-        value == 'EELU-$prefix-2026' ||
+        value == 'ACADEMIX-$prefix-2026' ||
         value == '${prefix}2026';
   }
 

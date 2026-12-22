@@ -63,7 +63,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
             user.userMetadata?['name'] as String? ??
             user.email?.split('@').first ??
             'Student';
-        final email = user.email ?? 'student@eelu.edu.eg';
+        final email = user.email ?? 'student@academix.app';
         _onAuthenticated(email: email, initialName: name);
       }
     }
@@ -84,7 +84,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
               user.userMetadata?['name'] as String? ??
               user.email?.split('@').first ??
               'Student';
-          final email = user.email ?? 'student@eelu.edu.eg';
+          final email = user.email ?? 'student@academix.app';
 
           if (mounted) {
             _onAuthenticated(email: email, initialName: name);
@@ -258,7 +258,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     setState(() => _isLoading = true);
     _emailAuthInProgress = true;
     final result = await AuthService().signInWithEmailPassword(
-      email: email.isNotEmpty ? email : 'student@eelu.edu.eg',
+      email: email.isNotEmpty ? email : 'student@academix.app',
       password: password,
     );
     if (!mounted) {
@@ -345,7 +345,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
 
     setState(() => _isLoading = true);
     _emailAuthInProgress = true;
-    final effectiveEmail = email.isNotEmpty ? email : 'student@eelu.edu.eg';
+    final effectiveEmail = email.isNotEmpty ? email : 'student@academix.app';
     final result = await AuthService().signUpWithEmailPassword(
       email: effectiveEmail,
       password: password,
@@ -398,7 +398,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       // before Google sign-in even happened.
       if (SupabaseConfig.client?.auth.currentUser != null) {
         _onAuthenticated(
-          email: result.email ?? 'student@eelu.edu.eg',
+          email: result.email ?? 'student@academix.app',
           initialName: result.displayName,
           role: _selectedRole,
         );
@@ -1335,8 +1335,8 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  labelText: s.isArabic ? 'البريد الجامعي (EELU Email)' : 'University Email',
-                  hintText: 'student@eelu.edu.eg',
+                  labelText: s.isArabic ? 'البريد الأكاديمي (Academic Email)' : 'University Email',
+                  hintText: 'student@academix.app',
                   prefixIcon: const Icon(Icons.email_outlined, size: 20),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

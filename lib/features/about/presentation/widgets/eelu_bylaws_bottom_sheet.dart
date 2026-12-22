@@ -49,15 +49,15 @@ class EeluBylawsBottomSheet extends StatelessWidget {
               // Title
               Text(
                 isArabic
-                    ? 'دليل لائحة كلية الدراسات التجارية وإدارة الأعمال (EELU)'
-                    : 'EELU Faculty of Business Studies Bylaws Guide',
+                    ? 'دليل لائحة كلية الدراسات التجارية وإدارة الأعمال (Academix)'
+                    : 'Faculty of Business & Management (Academix) Bylaws Guide',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primaryRoyalBlue),
               ),
               const SizedBox(height: 4),
               Text(
                 isArabic
-                    ? 'الجامعة المصرية للتعلم الإلكتروني الأهلية • نظام الساعات المعتمدة'
-                    : 'The Egyptian E-Learning University • Credit Hours System',
+                    ? 'منصة أكادمكس (Academix) • نظام الساعات المعتمدة'
+                    : 'Academix • Credit Hours System',
                 style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
               ),
               const SizedBox(height: 16),
@@ -392,7 +392,7 @@ class EeluBylawsBottomSheet extends StatelessWidget {
           _buildGradRuleBullet(
             isArabic
                 ? 'للطلبة المحولين: اشتراط اجتياز ٥٠٪ على الأقل من الساعات المعتمدة للتخرج بالجامعة.'
-                : 'Transfer students must earn at least 50% of graduation credits at EELU.',
+                : 'Transfer students must earn at least 50% of graduation credits at Academix.',
           ),
           _buildGradRuleBullet(
             isArabic
