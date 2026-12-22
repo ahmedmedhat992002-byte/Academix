@@ -32,6 +32,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -55,6 +56,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -63,7 +65,16 @@ jobs:
       - run: flutter pub get
       - name: Build Android release APK
         run: |
-          flutter build apk --release
+          for attempt in 1 2 3; do
+            if flutter build apk --release; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Gradle build failed (attempt $attempt), retrying after backoff..."
+            sleep $((attempt * 15))
+          done
           cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.17.apk
           sha256sum academix-v1.0.17.apk
       - name: Publish or update v1.0.17 GitHub Release
