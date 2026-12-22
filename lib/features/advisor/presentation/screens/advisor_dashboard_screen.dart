@@ -1216,13 +1216,14 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextButton.icon(
-                  onPressed: () {
-                    Navigator.push(
+                  onPressed: () async {
+                    await Navigator.push(
                       context,
                       MaterialPageRoute<void>(
                         builder: (_) => StudentRecordScreen(student: req),
                       ),
                     );
+                    if (mounted) _loadRealStudents();
                   },
                   icon: const Icon(Icons.folder_shared_outlined),
                   label: Text(

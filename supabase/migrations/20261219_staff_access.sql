@@ -11,33 +11,39 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  expected text;
-  normalized text := upper(trim(code));
+  normalized text := upper(trim(claim_staff_role.code));
+  canonical_role text;
 begin
   if auth.uid() is null then
     raise exception 'not authenticated';
   end if;
-  if role = 'Admin' then
-    expected := '112233';
-    if normalized not in (expected, 'EELU-ADM-2026', 'ADM2026') then
+  if claim_staff_role.role = 'Admin' then
+    if normalized not in ('112233', 'EELU-ADM-2026', 'ADM2026') then
       raise exception 'invalid admin code';
     end if;
-  elsif role in ('Advisor', 'Adviser') then
-    expected := '445566';
-    if normalized not in (expected, 'EELU-ADV-2026', 'ADV2026') then
+    canonical_role := 'Admin';
+  elsif claim_staff_role.role in ('Advisor', 'Adviser') then
+    if normalized not in ('445566', 'EELU-ADV-2026', 'ADV2026') then
       raise exception 'invalid adviser code';
     end if;
-    role := 'Advisor';
+    canonical_role := 'Advisor';
   else
     raise exception 'invalid role';
   end if;
-  update auth.users
+  update auth.users as u
      set raw_app_meta_data =
-           coalesce(raw_app_meta_data, '{}'::jsonb)
-           || jsonb_build_object('role', role)
-   where id = auth.uid();
+           coalesce(u.raw_app_meta_data, '{}'::jsonb)
+           || jsonb_build_object('role', canonical_role)
+   where u.id = auth.uid();
+  if not found then
+    raise exception 'user not found';
+  end if;
 end;
 $$;
+
+revoke all on function public.claim_staff_role(text, text) from public, anon;
+grant execute on function public.claim_staff_role(text, text)
+  to authenticated, service_role;
 
 create or replace function public.is_staff()
 returns boolean

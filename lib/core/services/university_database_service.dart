@@ -570,8 +570,17 @@ class UniversityDatabaseService {
               0,
               (n, r) => n + ((r['attended'] as num?)?.toInt() ?? 0),
             );
+            final rawCourses = row['courses'];
+            final profCourses = prof?['currentTermCourseCodes'];
+            final mergedCourses =
+                (rawCourses is List && rawCourses.isNotEmpty)
+                ? rawCourses.map((e) => e.toString()).toList()
+                : (profCourses is List && profCourses.isNotEmpty)
+                ? profCourses.map((e) => e.toString()).toList()
+                : <String>[];
             return {
               ...row,
+              'courses': mergedCourses,
               if (prof?['minorDepartment'] != null)
                 'minor': prof!['minorDepartment'],
               if (prof?['currentSemesterNumber'] != null)
@@ -582,7 +591,11 @@ class UniversityDatabaseService {
                 'advisorOwner':
                     assignedAdvisorByStudent[row['owner']?.toString() ?? ''],
               'submission': latest[row['owner']],
-              'status': _derivedStatus({...row, 'status': review?['status']}),
+              'status': _derivedStatus({
+                ...row,
+                'courses': mergedCourses,
+                'status': review?['status'],
+              }),
               'revision_reason': review?['revision_reason'],
               'revision_course': review?['revision_course'],
               'replacement_course': review?['replacement_course'],

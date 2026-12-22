@@ -64,19 +64,19 @@ jobs:
       - name: Build Android release APK
         run: |
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.15.apk
-          sha256sum academix-v1.0.15.apk
-      - name: Publish or update v1.0.15 GitHub Release
+          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.16.apk
+          sha256sum academix-v1.0.16.apk
+      - name: Publish or update v1.0.16 GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Academix v1.0.15 built from commit ${GITHUB_SHA}. Includes the current staff access-code verification and Arabic-Indic/Persian digit normalization. If Android refuses to update the old installation because of a signing mismatch, uninstall the old app first, then install this APK."
-          if gh release view v1.0.15 >/dev/null 2>&1; then
-            gh release upload v1.0.15 academix-v1.0.15.apk --clobber
-            gh release edit v1.0.15 --title "Academix v1.0.15 (Android APK)" --notes "$notes"
+          notes="Academix v1.0.16 built from commit ${GITHUB_SHA}. Includes Advisor course-visibility & approval fixes. If Android refuses to update the old installation because of a signing mismatch, uninstall the old app first, then install this APK."
+          if gh release view v1.0.16 >/dev/null 2>&1; then
+            gh release upload v1.0.16 academix-v1.0.16.apk --clobber
+            gh release edit v1.0.16 --title "Academix v1.0.16 (Android APK)" --notes "$notes"
           else
-            gh release create v1.0.15 academix-v1.0.15.apk \
+            gh release create v1.0.16 academix-v1.0.16.apk \
               --target "$GITHUB_SHA" \
-              --title "Academix v1.0.15 (Android APK)" \
+              --title "Academix v1.0.16 (Android APK)" \
               --notes "$notes"
           fi
