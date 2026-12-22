@@ -32,7 +32,7 @@ import '../widgets/academic_calendar_widget.dart';
 import '../widgets/official_exam_schedule_modal.dart';
 import '../widgets/academic_notifications_modal.dart';
 import '../widgets/academic_petitions_modal.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
@@ -836,7 +836,7 @@ class _AcademicAnalyticsDashboardScreenState
                 int cumCreds = 0;
                 for (var y = 1; y <= 4; y++) {
                   for (var sem = 1; sem <= 2; sem++) {
-                    final termCourses = EeluCoursesCatalog.getCoursesForSemester(
+                    final termCourses = AcademixCoursesCatalog.getCoursesForSemester(
                       year: y,
                       semester: sem,
                       major: profileState.majorDepartment,
@@ -953,7 +953,7 @@ class _AcademicAnalyticsDashboardScreenState
     if (profileState.passedCoursesWithGrades.isNotEmpty) {
       for (final entry in profileState.passedCoursesWithGrades.entries) {
         if (entry.value == 'F') continue;
-        final course = EeluCoursesCatalog.allCourses.firstWhere(
+        final course = AcademixCoursesCatalog.allCourses.firstWhere(
           (c) => c.code == entry.key,
           orElse: () => AcademicCourse(code: entry.key, nameEn: entry.key, nameAr: entry.key, credits: 3, category: 'College'),
         );
@@ -1187,7 +1187,7 @@ class _AcademicAnalyticsDashboardScreenState
             )
           else
             ...enrolledCodes.map((code) {
-              final course = EeluCoursesCatalog.allCourses.firstWhere(
+              final course = AcademixCoursesCatalog.allCourses.firstWhere(
                 (c) => c.code == code,
                 orElse: () => AcademicCourse(code: code, nameEn: code, nameAr: code, credits: 3, category: 'College'),
               );
@@ -1587,7 +1587,7 @@ class _AcademicAnalyticsDashboardScreenState
     int theorCount = 0;
 
     for (final entry in profileState.passedCoursesWithGrades.entries) {
-      final course = EeluCoursesCatalog.allCourses.firstWhere(
+      final course = AcademixCoursesCatalog.allCourses.firstWhere(
         (c) => c.code == entry.key,
         orElse: () => AcademicCourse(code: entry.key, nameEn: entry.key, nameAr: entry.key, credits: 3, category: 'College'),
       );
@@ -1805,7 +1805,7 @@ class _AcademicAnalyticsDashboardScreenState
   Widget _buildAiAcademicCopilotTools(BuildContext context, AppStrings s, AcademicProfileState profileState, bool isArabic) {
     final currentCourses = profileState.currentTermCourseCodes.toList();
     final activeCourseCode = currentCourses.isNotEmpty ? currentCourses.first : 'MIS303';
-    final activeCourse = EeluCoursesCatalog.allCourses.firstWhere(
+    final activeCourse = AcademixCoursesCatalog.allCourses.firstWhere(
       (c) => c.code == activeCourseCode,
       orElse: () => AcademicCourse(code: activeCourseCode, nameEn: activeCourseCode, nameAr: activeCourseCode, credits: 3, category: 'College'),
     );

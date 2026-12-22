@@ -125,7 +125,7 @@ class AuthService {
     String role = 'Student',
   }) async {
     final cleanEmail = email.trim().toLowerCase();
-    // Accept any valid email address; restricting sign-up to Gmail/EELU
+    // Accept any valid email address; all domains are accepted
     // domains rejected legitimate registrations outright.
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleanEmail)) {
       return AuthResult.failure('Please enter a valid email address.');

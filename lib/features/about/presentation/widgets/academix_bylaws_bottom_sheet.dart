@@ -3,15 +3,15 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 
-class EeluBylawsBottomSheet extends StatelessWidget {
-  const EeluBylawsBottomSheet({super.key});
+class AcademixBylawsBottomSheet extends StatelessWidget {
+  const AcademixBylawsBottomSheet({super.key});
 
   static void show(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const EeluBylawsBottomSheet(),
+      builder: (_) => const AcademixBylawsBottomSheet(),
     );
   }
 

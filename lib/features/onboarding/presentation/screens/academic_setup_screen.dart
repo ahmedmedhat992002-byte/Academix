@@ -5,7 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/registration/registration_policy.dart';
-import '../../data/eelu_courses_catalog.dart';
+import '../../data/academix_courses_catalog.dart';
 import '../cubit/academic_profile_cubit.dart';
 
 class AcademicSetupScreen extends StatefulWidget {
@@ -87,7 +87,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
     _selectedYear = cubitState.academicYear;
     _selectedSemesterNumber = cubitState.currentSemesterNumber;
     _selectedMajor = 'Management';
-    _selectedMinor = EeluCoursesCatalog.normalizeSubSpecialization(
+    _selectedMinor = AcademixCoursesCatalog.normalizeSubSpecialization(
       cubitState.majorDepartment,
       cubitState.minorDepartment,
     );
@@ -632,7 +632,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
     AcademicProfileState state,
   ) {
     final selectedYearNum = _getYearNumber(_selectedYear);
-    final previousExpected = EeluCoursesCatalog.getPreviousExpectedCourses(
+    final previousExpected = AcademixCoursesCatalog.getPreviousExpectedCourses(
       currentYear: selectedYearNum,
       currentSemester: _selectedSemesterNumber,
       major: _selectedMajor,
@@ -644,16 +644,16 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
     final filteredCourses = _showOnlyPreviousInStep2
         ? previousExpected
         : (_activeCategoryFilter == 'All'
-              ? EeluCoursesCatalog.allCourses
+              ? AcademixCoursesCatalog.allCourses
               : _activeCategoryFilter == 'General'
-              ? EeluCoursesCatalog.allCourses
+              ? AcademixCoursesCatalog.allCourses
                     .where((c) => c.category == 'General')
                     .toList()
               : _activeCategoryFilter == 'College'
-              ? EeluCoursesCatalog.allCourses
+              ? AcademixCoursesCatalog.allCourses
                     .where((c) => c.category == 'College')
                     .toList()
-              : EeluCoursesCatalog.allCourses
+              : AcademixCoursesCatalog.allCourses
                     .where((c) => c.department == _activeCategoryFilter)
                     .toList());
 
@@ -791,8 +791,8 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                               ? 'مواد سنواتي السابقة (${previousExpected.length})'
                               : 'My Previous Courses (${previousExpected.length})')
                         : (isArabic
-                              ? 'كل مقررات الكلية (${EeluCoursesCatalog.allCourses.length})'
-                              : 'All Catalog (${EeluCoursesCatalog.allCourses.length})'),
+                              ? 'كل مقررات الكلية (${AcademixCoursesCatalog.allCourses.length})'
+                              : 'All Catalog (${AcademixCoursesCatalog.allCourses.length})'),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,

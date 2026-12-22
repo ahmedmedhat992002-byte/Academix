@@ -1,13 +1,13 @@
 import 'package:acadmix_app/core/backup/local_backup_service.dart';
 import 'package:acadmix_app/core/catalog/course_catalog_search.dart';
 import 'package:acadmix_app/core/export/csv_export.dart';
-import 'package:acadmix_app/features/onboarding/data/eelu_courses_catalog.dart';
+import 'package:acadmix_app/features/onboarding/data/academix_courses_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('catalog search and filters', () {
-    final courses = EeluCoursesCatalog.allCourses;
+    final courses = AcademixCoursesCatalog.allCourses;
 
     test('query matches code and Arabic name', () {
       expect(

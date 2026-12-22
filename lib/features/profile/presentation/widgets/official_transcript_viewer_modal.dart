@@ -3,7 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/transcript_pdf_service.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
@@ -210,7 +210,7 @@ class OfficialTranscriptViewerModal extends StatelessWidget {
                           )
                         else
                           ...profileState.passedCoursesWithGrades.entries.take(6).map((e) {
-                            final course = EeluCoursesCatalog.allCourses.firstWhere(
+                            final course = AcademixCoursesCatalog.allCourses.firstWhere(
                               (c) => c.code == e.key,
                               orElse: () => AcademicCourse(
                                 code: e.key,

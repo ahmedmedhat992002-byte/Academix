@@ -1,4 +1,4 @@
-// Auto-extracted from lib/features/onboarding/data/eelu_courses_catalog.dart
+// Auto-extracted from lib/features/onboarding/data/academix_courses_catalog.dart
 window.ACADEMIX_COURSES = [
   {
     "code": "HUM101",

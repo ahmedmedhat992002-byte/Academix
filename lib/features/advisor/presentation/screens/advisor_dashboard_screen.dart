@@ -5,7 +5,7 @@ import '../../../../core/models/academic_petition.dart';
 import '../../../../core/services/academic_petitions_service.dart';
 import '../../../staff/presentation/staff_student_directory.dart';
 import 'package:flutter/material.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../../shared/widgets/course_attendance_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -151,7 +151,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
       return;
     }
     final catalog =
-        EeluCoursesCatalog.allCourses
+        AcademixCoursesCatalog.allCourses
             .map((c) => c.code)
             .toSet()
             .difference(enrolled.toSet())

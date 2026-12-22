@@ -121,8 +121,8 @@ class AppStrings {
   String get member3Desc => isArabic ? 'تسجيل دخول موحد SSO/SAML وأمن واجهات السحابة' : 'Institutional SSO/SAML, Cloud APIs & Security';
   String get viewRepoGithub => isArabic ? 'استعراض مستودع المشروع على GitHub' : 'View Project Repository on GitHub';
   String get contactGradCommittee => isArabic ? 'التواصل مع لجنة مشاريع التخرج' : 'Contact Graduation Committee';
-  String get eeluStructureTitle => isArabic ? 'الهيكل التنظيمي للجامعة والكلية' : 'Academix & Faculty Structure';
-  String get eeluRegistrationRulesTitle => isArabic ? 'شروط وقواعد التسجيل والعبء الدراسي' : 'Registration Rules & Academic Credit Load';
+  String get academixStructureTitle => isArabic ? 'الهيكل التنظيمي للجامعة والكلية' : 'Academix & Faculty Structure';
+  String get academixRegistrationRulesTitle => isArabic ? 'شروط وقواعد التسجيل والعبء الدراسي' : 'Registration Rules & Academic Credit Load';
   String get viewBylawsGuide => isArabic ? 'عرض اللائحة ونظام الساعات المعتمدة' : 'View Faculty Bylaws & Credit Hours';
 
   // Screen 5: Profile & Sign Out

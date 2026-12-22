@@ -22,7 +22,7 @@ import '../../../../shared/widgets/csv_import_dialog.dart';
 import '../../../../core/models/academic_petition.dart';
 import '../../../../core/services/academic_petitions_service.dart';
 import '../../../../core/services/university_database_service.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../../auth/data/auth_service.dart';
 import '../../../../core/utils/friendly_error.dart';
@@ -51,8 +51,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 8, vsync: this);
-    for (int i = 0; i < EeluCoursesCatalog.allCourses.length; i++) {
-      _openSections[EeluCoursesCatalog.allCourses[i].code] = true;
+    for (int i = 0; i < AcademixCoursesCatalog.allCourses.length; i++) {
+      _openSections[AcademixCoursesCatalog.allCourses[i].code] = true;
     }
     AcademicPetitionsService.petitionsNotifier.addListener(_onPetitionsUpdated);
     _loadData();
@@ -403,7 +403,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     bool isArabic,
   ) async {
     var semester = _studentSemester(student);
-    var selected = EeluCoursesCatalog.getCoursesForSemester(
+    var selected = AcademixCoursesCatalog.getCoursesForSemester(
       year: 1,
       semester: semester,
       major: _studentMajor(student),
@@ -413,7 +413,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, change) {
-          final courses = EeluCoursesCatalog.getCoursesForSemester(
+          final courses = AcademixCoursesCatalog.getCoursesForSemester(
             year: 1,
             semester: semester,
             major: _studentMajor(student),
@@ -452,7 +452,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   onSelectionChanged: (values) {
                     change(() {
                       semester = values.first;
-                      selected = EeluCoursesCatalog.getCoursesForSemester(
+                      selected = AcademixCoursesCatalog.getCoursesForSemester(
                         year: 1,
                         semester: semester,
                         major: _studentMajor(student),
@@ -538,7 +538,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final pool = <String, String>{};
     if (year <= 1) {
       for (final semester in [1, 2]) {
-        for (final course in EeluCoursesCatalog.getCoursesForSemester(
+        for (final course in AcademixCoursesCatalog.getCoursesForSemester(
           year: 1,
           semester: semester,
           major: _studentMajor(student),
@@ -548,7 +548,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         }
       }
     } else {
-      for (final course in EeluCoursesCatalog.getCoursesForSemester(
+      for (final course in AcademixCoursesCatalog.getCoursesForSemester(
         year: year,
         semester: _studentSemester(student),
         major: _studentMajor(student),
@@ -1120,7 +1120,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             Expanded(
               child: _buildStatTile(
                 title: isArabic ? 'مواد اللائحة' : 'Catalog courses',
-                value: '${EeluCoursesCatalog.allCourses.length}',
+                value: '${AcademixCoursesCatalog.allCourses.length}',
                 icon: Icons.meeting_room_outlined,
                 color: const Color(0xFF0284C7),
               ),
@@ -1550,7 +1550,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   Widget _buildCourseSectionsTab(bool isArabic) {
-    final allCourses = EeluCoursesCatalog.allCourses;
+    final allCourses = AcademixCoursesCatalog.allCourses;
     final filteredCourses = CourseCatalogSearch.filter(
       allCourses,
       query: _courseSearch,

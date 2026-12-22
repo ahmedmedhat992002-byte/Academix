@@ -5,7 +5,7 @@ import 'package:printing/printing.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../data/academic_copilot_data.dart';
@@ -37,7 +37,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
 
     // Collect verified competencies from passed courses
     final List<Map<String, dynamic>> verifiedSkills = [];
-    final allCourses = EeluCoursesCatalog.allCourses;
+    final allCourses = AcademixCoursesCatalog.allCourses;
 
     for (final entry in passedMap.entries) {
       if (entry.value != 'F') {

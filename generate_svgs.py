@@ -590,7 +590,7 @@ svg_signout = f"""<svg xmlns="http://www.w3.org/2000/svg" width="393" height="85
 
     <!-- Student Academic ID Card -->
     <rect x="24" y="228" width="345" height="154" rx="18" fill="url(#primaryGrad)" filter="url(#cardShadow)" />
-    <text x="42" y="254" class="font-heading" font-size="10" font-weight="800" fill="#93C5FD" letter-spacing="1">Egyptian E-Learning University</text>
+    <text x="42" y="254" class="font-heading" font-size="10" font-weight="800" fill="#93C5FD" letter-spacing="1">Academix</text>
     <circle cx="347" cy="250" r="10" fill="#F59E0B" fill-opacity="0.8" />
     
     <text x="42" y="280" class="font-body" font-size="9" fill="#94A3B8">STUDENT NAME</text>

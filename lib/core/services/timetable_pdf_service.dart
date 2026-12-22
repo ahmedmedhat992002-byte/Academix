@@ -4,7 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/timetable_slot.dart';
-import '../../features/onboarding/data/eelu_courses_catalog.dart';
+import '../../features/onboarding/data/academix_courses_catalog.dart';
 import '../../features/onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 class TimetablePdfService {
@@ -262,9 +262,9 @@ class TimetablePdfService {
                 for (int i = 0; i < sortedSlots.length; i++) ...[
                   () {
                     final slot = sortedSlots[i];
-                    final course = EeluCoursesCatalog.allCourses.firstWhere(
+                    final course = AcademixCoursesCatalog.allCourses.firstWhere(
                       (c) => c.code == slot.courseCode,
-                      orElse: () => EeluCoursesCatalog.allCourses.first,
+                      orElse: () => AcademixCoursesCatalog.allCourses.first,
                     );
                     final isEven = i % 2 == 0;
                     final rowColor = isEven ? PdfColors.white : PdfColors.grey50;

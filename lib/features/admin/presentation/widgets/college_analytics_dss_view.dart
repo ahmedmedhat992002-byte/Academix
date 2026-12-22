@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
 
 class ChallengingCourseStat {
@@ -77,7 +77,7 @@ class CollegeAnalyticsDssView extends StatelessWidget {
       final lowAtt = lowAttendanceCounts[code] ?? 0;
       final riskPercent = ((risks / enrolled) * 100).round().clamp(0, 100);
 
-      final course = EeluCoursesCatalog.allCourses.firstWhere(
+      final course = AcademixCoursesCatalog.allCourses.firstWhere(
         (c) => c.code == code,
         orElse: () => AcademicCourse(
           code: code,

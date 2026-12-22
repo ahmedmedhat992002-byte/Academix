@@ -134,7 +134,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.info_outline));
     await tester.pumpAndSettle();
 
-    // Verify Screen 4: About & EELU Bylaws Guide
+    // Verify Screen 4: About & Academix Bylaws Guide
     expect(find.text('About'), findsWidgets);
     expect(find.text('Academic Supervision'), findsOneWidget);
 
@@ -145,7 +145,7 @@ void main() {
     await tester.tap(bylawsFinder);
     await tester.pumpAndSettle();
 
-    // Verify EELU bylaws content (Page 22 & Page 3 extracted from files)
+    // Verify Academix bylaws content (Page 22 & Page 3 extracted from files)
     expect(find.text('Faculty of Business & Management (Academix) Bylaws Guide'), findsOneWidget);
     expect(find.text('1. Graduation Credit Hours Distribution'), findsOneWidget);
     expect(find.text('General Requirements'), findsOneWidget);

@@ -11,7 +11,7 @@ import 'models/academic_course.dart';
 /// 3. Management Department Requirements (متطلبات قسم الإدارة)
 /// 4. E-Commerce Department Requirements (متطلبات قسم التجارة الإلكترونية)
 /// 5. Finance & Investment Department Requirements (متطلبات قسم التمويل والاستثمار)
-class EeluCoursesCatalog {
+class AcademixCoursesCatalog {
   static const List<AcademicCourse> allCourses = [
     // =========================================================================
     // 1. GENERAL REQUIREMENTS (المتطلبات العامة)

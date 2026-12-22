@@ -446,7 +446,7 @@ create policy college_settings_write on public.college_settings
     or (public.is_staff() and key = 'timetable_publish_meta')
   );
 
--- 8. Sync public.course_rules with the complete 147-course EELU catalog
+-- 8. Sync public.course_rules with the complete 147-course Academix catalog
 insert into public.course_rules (code, credits, prerequisites) values
   ('MTH101', 3, array[]::text[]),
   ('MKT101', 3, array[]::text[]),

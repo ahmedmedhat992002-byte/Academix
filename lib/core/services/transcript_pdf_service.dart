@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import '../../features/onboarding/data/eelu_courses_catalog.dart';
+import '../../features/onboarding/data/academix_courses_catalog.dart';
 import '../../features/onboarding/data/models/academic_course.dart';
 import '../../features/onboarding/presentation/cubit/academic_profile_cubit.dart';
 
@@ -177,7 +177,7 @@ class TranscriptPdfService {
                     ? ['النقاط', 'التقدير', 'الساعات', 'اسم المقرر', 'الكود']
                     : ['Code', 'Course Title', 'Credits', 'Grade', 'Points'],
                 data: passedEntries.map((e) {
-                  final course = EeluCoursesCatalog.allCourses.firstWhere(
+                  final course = AcademixCoursesCatalog.allCourses.firstWhere(
                     (c) => c.code == e.key,
                     orElse: () => AcademicCourse(
                       code: e.key,
@@ -229,7 +229,7 @@ class TranscriptPdfService {
                     ? ['التصنيف', 'الساعات', 'اسم المقرر', 'الكود']
                     : ['Code', 'Course Title', 'Credits', 'Category'],
                 data: currentCodes.map((code) {
-                  final course = EeluCoursesCatalog.allCourses.firstWhere(
+                  final course = AcademixCoursesCatalog.allCourses.firstWhere(
                     (c) => c.code == code,
                     orElse: () => AcademicCourse(
                       code: code,

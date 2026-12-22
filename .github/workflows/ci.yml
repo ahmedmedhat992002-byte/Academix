@@ -52,18 +52,34 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Check if v1.0.19 release exists
+        id: release_check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.19 >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v1.0.19 already exists; skipping build and publish."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@v4
+        if: steps.release_check.outputs.exists != 'true'
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.release_check.outputs.exists != 'true'
       - uses: subosito/flutter-action@v2
+        if: steps.release_check.outputs.exists != 'true'
         with:
           channel: stable
           flutter-version: 3.44.1
           cache: true
-      - run: flutter pub get
+      - if: steps.release_check.outputs.exists != 'true'
+        run: flutter pub get
       - name: Build Android release APK
+        if: steps.release_check.outputs.exists != 'true'
         run: |
           for attempt in 1 2 3; do
             if flutter build apk --release; then
@@ -77,14 +93,14 @@ jobs:
           done
           cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.19.apk
           sha256sum academix-v1.0.19.apk
-      - name: Publish or update v1.0.19 GitHub Release
+      - name: Publish v1.0.19 GitHub Release
+        if: steps.release_check.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="Academix v1.0.19 built from commit ${GITHUB_SHA}. Academix-only branding cleanup. If Android refuses to update the old installation because of a signing mismatch, uninstall the old app first, then install this APK."
           if gh release view v1.0.19 >/dev/null 2>&1; then
-            gh release upload v1.0.19 academix-v1.0.19.apk --clobber
-            gh release edit v1.0.19 --title "Academix v1.0.19 (Android APK)" --notes "$notes"
+            echo "Release v1.0.19 already exists; skipping publish."
           else
             gh release create v1.0.19 academix-v1.0.19.apk \
               --target "$GITHUB_SHA" \

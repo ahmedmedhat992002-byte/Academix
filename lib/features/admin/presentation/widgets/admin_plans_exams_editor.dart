@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/admin/admin_overrides_service.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
 import '../../../timetable/data/official_exam_schedule.dart';
 
@@ -37,7 +37,7 @@ class _AdminPlansExamsEditorState extends State<AdminPlansExamsEditor> {
   bool get ar => widget.isArabic;
 
   List<AcademicCourse> get _planCourses =>
-      EeluCoursesCatalog.getCoursesForSemester(
+      AcademixCoursesCatalog.getCoursesForSemester(
         year: _year,
         semester: _semester,
         major: _major,

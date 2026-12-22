@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 class PrerequisiteGapDetectorModal extends StatelessWidget {
@@ -37,7 +37,7 @@ class PrerequisiteGapDetectorModal extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = AppStrings.of(context).isArabic;
     final profile = context.watch<AcademicProfileCubit>().state;
-    final matches = EeluCoursesCatalog.allCourses.where(
+    final matches = AcademixCoursesCatalog.allCourses.where(
       (c) => c.code == currentCourseCode,
     );
     final course = matches.firstOrNull;
@@ -69,7 +69,7 @@ class PrerequisiteGapDetectorModal extends StatelessWidget {
                       : 'This course has no prerequisites.',
                 ),
               ...course.prerequisites.map((code) {
-                final required = EeluCoursesCatalog.allCourses
+                final required = AcademixCoursesCatalog.allCourses
                     .where((c) => c.code == code)
                     .firstOrNull;
                 final passed = profile.hasPassed(code);

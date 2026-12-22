@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "eg.eelu.acadmix" "\0"
+            VALUE "CompanyName", "Academix" "\0"
             VALUE "FileDescription", "acadmix_app" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "acadmix_app" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 eg.eelu.acadmix. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Academix. All rights reserved." "\0"
             VALUE "OriginalFilename", "acadmix_app.exe" "\0"
             VALUE "ProductName", "acadmix_app" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

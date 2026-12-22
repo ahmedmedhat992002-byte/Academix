@@ -7,7 +7,7 @@ import '../../../../core/services/shared_demo.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
-import '../../data/eelu_courses_catalog.dart';
+import '../../data/academix_courses_catalog.dart';
 import '../../data/models/academic_course.dart';
 
 class AcademicProfileState extends Equatable {
@@ -69,7 +69,7 @@ class AcademicProfileState extends Equatable {
     int attemptedCredits = 0;
 
     for (final entry in passedCoursesWithGrades.entries) {
-      final course = EeluCoursesCatalog.allCourses.firstWhere(
+      final course = AcademixCoursesCatalog.allCourses.firstWhere(
         (c) => c.code == entry.key,
         orElse: () => AcademicCourse(
           code: entry.key,
@@ -95,7 +95,7 @@ class AcademicProfileState extends Equatable {
     int sum = 0;
     for (final entry in passedCoursesWithGrades.entries) {
       if (entry.value == 'F') continue;
-      final course = EeluCoursesCatalog.allCourses.firstWhere(
+      final course = AcademixCoursesCatalog.allCourses.firstWhere(
         (c) => c.code == entry.key,
         orElse: () => AcademicCourse(
           code: entry.key,
@@ -114,7 +114,7 @@ class AcademicProfileState extends Equatable {
   int get currentTermCredits {
     int sum = 0;
     for (final code in currentTermCourseCodes) {
-      final course = EeluCoursesCatalog.allCourses.firstWhere(
+      final course = AcademixCoursesCatalog.allCourses.firstWhere(
         (c) => c.code == code,
         orElse: () => AcademicCourse(
           code: code,
@@ -146,7 +146,7 @@ class AcademicProfileState extends Equatable {
 
   /// List of previous courses from earlier semesters that the student did NOT pass (either missing or grade F)
   List<AcademicCourse> getFailedOrUnpassedCourses() {
-    final expected = EeluCoursesCatalog.getPreviousExpectedCourses(
+    final expected = AcademixCoursesCatalog.getPreviousExpectedCourses(
       currentYear: numericYearLevel,
       currentSemester: currentSemesterNumber,
       major: majorDepartment,
@@ -177,12 +177,12 @@ class AcademicProfileState extends Equatable {
   Set<String> newlySatisfiedPrerequisites(Set<String> selection) {
     final result = <String>{};
     final projectedCredits = completedCredits +
-        EeluCoursesCatalog.allCourses
+        AcademixCoursesCatalog.allCourses
             .where((c) => selection.contains(c.code) && !hasPassed(c.code))
             .fold<int>(0, (sum, c) => sum + c.credits);
     for (var year = 1; year <= 4; year++) {
       for (var term = 1; term <= 2; term++) {
-        final courses = EeluCoursesCatalog.getCoursesForSemester(
+        final courses = AcademixCoursesCatalog.getCoursesForSemester(
           year: year,
           semester: term,
           major: majorDepartment,
@@ -206,7 +206,7 @@ class AcademicProfileState extends Equatable {
   }
 
   List<AcademicCourse> get designatedTermCourses =>
-      EeluCoursesCatalog.getCoursesForSemester(
+      AcademixCoursesCatalog.getCoursesForSemester(
         year: numericYearLevel,
         semester: currentSemesterNumber,
         major: majorDepartment,
@@ -267,8 +267,8 @@ class AcademicProfileState extends Equatable {
           currentSemesterNumber ?? this.currentSemesterNumber,
       academicAdvisor: academicAdvisor ?? this.academicAdvisor,
       degreeProgram: degreeProgram ?? this.degreeProgram,
-      majorDepartment: EeluCoursesCatalog.mainSpecialization,
-      minorDepartment: EeluCoursesCatalog.normalizeSubSpecialization(
+      majorDepartment: AcademixCoursesCatalog.mainSpecialization,
+      minorDepartment: AcademixCoursesCatalog.normalizeSubSpecialization(
         majorDepartment ?? this.majorDepartment,
         minorDepartment ?? this.minorDepartment,
       ),
@@ -312,8 +312,8 @@ class AcademicProfileState extends Equatable {
           'B.Sc. BIS (Business Information Systems)',
       // Migration: Management is the main specialisation; a legacy
       // major value becomes the sub-specialisation within it.
-      majorDepartment: EeluCoursesCatalog.mainSpecialization,
-      minorDepartment: EeluCoursesCatalog.normalizeSubSpecialization(
+      majorDepartment: AcademixCoursesCatalog.mainSpecialization,
+      minorDepartment: AcademixCoursesCatalog.normalizeSubSpecialization(
         json['majorDepartment'] as String?,
         json['minorDepartment'] as String?,
       ),
@@ -539,7 +539,7 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
           'Select only eligible courses for your year, term and major.',
         );
       }
-      for (final course in EeluCoursesCatalog.allCourses.where(
+      for (final course in AcademixCoursesCatalog.allCourses.where(
         (c) => next.currentTermCourseCodes.contains(c.code),
       )) {
         for (final required in course.prerequisites) {
@@ -801,7 +801,7 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
     // First-year defaults never self-select courses: Admin registers them.
     final currentCourses = yearNum <= 1
         ? const <AcademicCourse>[]
-        : EeluCoursesCatalog.getCoursesForSemester(
+        : AcademixCoursesCatalog.getCoursesForSemester(
             year: yearNum,
             semester: semester,
             major: major,

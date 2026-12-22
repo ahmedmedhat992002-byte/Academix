@@ -1,5 +1,5 @@
 import '../../../core/registration/registration_policy.dart';
-import '../../onboarding/data/eelu_courses_catalog.dart';
+import '../../onboarding/data/academix_courses_catalog.dart';
 import '../../onboarding/data/models/academic_course.dart';
 import '../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
@@ -92,7 +92,7 @@ class AiAdvisingService {
         q.contains('register next') ||
         q.contains('recommend courses')) {
       // Find candidate courses that student hasn't passed and hasn't currently enrolled in
-      final notTaken = EeluCoursesCatalog.allCourses.where((c) {
+      final notTaken = AcademixCoursesCatalog.allCourses.where((c) {
         return !passed.containsKey(c.code) && !current.contains(c.code);
       }).toList();
 
@@ -160,7 +160,7 @@ class AiAdvisingService {
     }
 
     // 4. Specific Course Query (e.g. CS101, MIS302, math, accounting, database)
-    final matchedCourse = EeluCoursesCatalog.allCourses.firstWhere(
+    final matchedCourse = AcademixCoursesCatalog.allCourses.firstWhere(
       (c) => q.contains(c.code.toLowerCase()) ||
           q.contains(c.nameAr.toLowerCase()) ||
           q.contains(c.nameEn.toLowerCase()),

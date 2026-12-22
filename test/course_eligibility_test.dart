@@ -1,6 +1,6 @@
 import 'package:acadmix_app/features/onboarding/presentation/screens/academic_setup_screen.dart';
 import 'package:acadmix_app/features/dashboard/presentation/widgets/weekly_timetable_modal.dart';
-import 'package:acadmix_app/features/onboarding/data/eelu_courses_catalog.dart';
+import 'package:acadmix_app/features/onboarding/data/academix_courses_catalog.dart';
 import 'package:acadmix_app/features/onboarding/presentation/cubit/academic_profile_cubit.dart';
 import 'package:acadmix_app/features/recommendations/presentation/screens/recommendations_hub_screen.dart';
 import 'package:acadmix_app/features/academic_copilot/presentation/widgets/prerequisite_gap_detector_modal.dart';
@@ -41,7 +41,7 @@ void main() {
       ]) {
         for (var year = 1; year <= 4; year++) {
           for (var term = 1; term <= 2; term++) {
-            final previous = EeluCoursesCatalog.getPreviousExpectedCourses(
+            final previous = AcademixCoursesCatalog.getPreviousExpectedCourses(
               currentYear: year,
               currentSemester: term,
               major: major,

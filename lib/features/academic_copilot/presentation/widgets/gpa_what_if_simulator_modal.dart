@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
@@ -63,7 +63,7 @@ class _GpaWhatIfSimulatorModalState extends State<GpaWhatIfSimulatorModal> {
 
         // Current enrolled courses
         final enrolledCourses = profileState.currentTermCourseCodes.map((code) {
-          return EeluCoursesCatalog.allCourses.firstWhere(
+          return AcademixCoursesCatalog.allCourses.firstWhere(
             (c) => c.code == code,
             orElse: () => AcademicCourse(
               code: code,
@@ -87,7 +87,7 @@ class _GpaWhatIfSimulatorModalState extends State<GpaWhatIfSimulatorModal> {
         int previousAttemptedCredits = 0;
 
         for (final entry in profileState.passedCoursesWithGrades.entries) {
-          final course = EeluCoursesCatalog.allCourses.firstWhere(
+          final course = AcademixCoursesCatalog.allCourses.firstWhere(
             (c) => c.code == entry.key,
             orElse: () => AcademicCourse(
               code: entry.key,

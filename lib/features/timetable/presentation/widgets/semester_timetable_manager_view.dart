@@ -8,7 +8,7 @@ import '../../../../core/models/timetable_slot.dart';
 import '../../../../core/timetable/timetable_conflicts.dart';
 import '../../../../shared/widgets/csv_import_dialog.dart';
 import '../../../../core/services/university_database_service.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
 import '../../../../core/utils/friendly_error.dart';
 
@@ -124,9 +124,9 @@ class _SemesterTimetableManagerViewState
     final ar = AppStrings.of(context).isArabic;
     final isEditing = slotToEdit != null;
 
-    AcademicCourse selectedCourse = EeluCoursesCatalog.allCourses.firstWhere(
+    AcademicCourse selectedCourse = AcademixCoursesCatalog.allCourses.firstWhere(
       (c) => c.code == (slotToEdit?.courseCode ?? 'CS101'),
-      orElse: () => EeluCoursesCatalog.allCourses.first,
+      orElse: () => AcademixCoursesCatalog.allCourses.first,
     );
 
     int selectedDay = slotToEdit?.dayIndex ?? 0;
@@ -249,7 +249,7 @@ class _SemesterTimetableManagerViewState
                     child: DropdownButton<String>(
                       isExpanded: true,
                       value: selectedCourse.code,
-                      items: EeluCoursesCatalog.allCourses.map((c) {
+                      items: AcademixCoursesCatalog.allCourses.map((c) {
                         return DropdownMenuItem(
                           value: c.code,
                           child: Text(
@@ -261,7 +261,7 @@ class _SemesterTimetableManagerViewState
                       onChanged: (code) {
                         if (code == null) return;
                         setMState(() {
-                          selectedCourse = EeluCoursesCatalog.allCourses
+                          selectedCourse = AcademixCoursesCatalog.allCourses
                               .firstWhere((c) => c.code == code);
                         });
                       },
@@ -1342,7 +1342,7 @@ class _SemesterTimetableManagerViewState
                   itemCount: filtered.length,
                   itemBuilder: (ctx, idx) {
                     final slot = filtered[idx];
-                    final course = EeluCoursesCatalog.allCourses.firstWhere(
+                    final course = AcademixCoursesCatalog.allCourses.firstWhere(
                       (c) => c.code == slot.courseCode,
                       orElse: () => AcademicCourse(
                         code: slot.courseCode,

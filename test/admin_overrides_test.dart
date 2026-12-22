@@ -1,5 +1,5 @@
 import 'package:acadmix_app/core/admin/admin_overrides_service.dart';
-import 'package:acadmix_app/features/onboarding/data/eelu_courses_catalog.dart';
+import 'package:acadmix_app/features/onboarding/data/academix_courses_catalog.dart';
 import 'package:acadmix_app/features/timetable/data/official_exam_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,7 +35,7 @@ void main() {
   );
 
   test('admin course and plan edits apply to catalog lookups', () async {
-    final before = EeluCoursesCatalog.getCoursesForSemester(
+    final before = AcademixCoursesCatalog.getCoursesForSemester(
       year: 1,
       semester: 1,
       major: 'Accounting',
@@ -51,10 +51,10 @@ void main() {
       department: first.department,
       isNew: false,
     );
-    expect(EeluCoursesCatalog.courseByCode(first.code)?.credits, 9);
+    expect(AcademixCoursesCatalog.courseByCode(first.code)?.credits, 9);
 
     await AdminOverridesService.savePlanCodes('Accounting', 1, 1, [first.code]);
-    final after = EeluCoursesCatalog.getCoursesForSemester(
+    final after = AcademixCoursesCatalog.getCoursesForSemester(
       year: 1,
       semester: 1,
       major: 'Accounting',
@@ -62,6 +62,6 @@ void main() {
     expect(after.map((c) => c.code), [first.code]);
 
     await AdminOverridesService.resetPlansAndCourses();
-    expect(EeluCoursesCatalog.courseByCode(first.code)?.credits, first.credits);
+    expect(AcademixCoursesCatalog.courseByCode(first.code)?.credits, first.credits);
   });
 }

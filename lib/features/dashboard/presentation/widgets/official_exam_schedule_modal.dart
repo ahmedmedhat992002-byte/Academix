@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/admin/admin_overrides_service.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../../timetable/data/official_exam_schedule.dart';
 
@@ -44,7 +44,7 @@ class _OfficialExamScheduleModalState extends State<OfficialExamScheduleModal> {
   Set<String> get _myExamNames {
     final names = <String>[];
     for (final code in widget.profileState.currentTermCourseCodes) {
-      final course = EeluCoursesCatalog.courseByCode(code);
+      final course = AcademixCoursesCatalog.courseByCode(code);
       if (course != null) names.add(course.nameEn);
     }
     final wanted = names.map((n) => n.trim().toLowerCase()).toSet();

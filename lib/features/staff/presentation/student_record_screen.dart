@@ -7,7 +7,7 @@ import '../../../core/services/shared_demo.dart';
 import '../../../core/services/university_database_service.dart';
 import '../../../core/utils/friendly_error.dart';
 import '../../../shared/widgets/course_attendance_list.dart';
-import '../../onboarding/data/eelu_courses_catalog.dart';
+import '../../onboarding/data/academix_courses_catalog.dart';
 import 'student_warning_form.dart';
 
 class StudentRecordScreen extends StatefulWidget {
@@ -179,7 +179,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
   ) async {
     if (_submittingReview || enrolled.isEmpty) return;
     final catalog =
-        EeluCoursesCatalog.allCourses
+        AcademixCoursesCatalog.allCourses
             .map((c) => c.code)
             .toSet()
             .difference(enrolled.toSet())
@@ -407,7 +407,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                 );
               }
               final totalCredits = mergedCodes.fold<int>(0, (sum, code) {
-                final c = EeluCoursesCatalog.allCourses
+                final c = AcademixCoursesCatalog.allCourses
                     .where((x) => x.code == code)
                     .firstOrNull;
                 return sum + (c?.credits ?? 0);
@@ -429,7 +429,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                       for (final code in mergedCodes)
                         Builder(
                           builder: (_) {
-                            final course = EeluCoursesCatalog.allCourses
+                            final course = AcademixCoursesCatalog.allCourses
                                 .where((c) => c.code == code)
                                 .firstOrNull;
                             final title = course == null
@@ -528,7 +528,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                 for (final code in codes)
                   Builder(
                     builder: (_) {
-                      final course = EeluCoursesCatalog.allCourses
+                      final course = AcademixCoursesCatalog.allCourses
                           .where((c) => c.code == code)
                           .firstOrNull;
                       final marks = assessments

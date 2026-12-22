@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/config/supabase_config.dart';
 import '../../../../core/services/university_database_service.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 
 typedef WarningPageLoader =
     Future<List<Map<String, dynamic>>> Function(int, int);
@@ -215,7 +215,7 @@ class _WarningCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final code = warning['course']?.toString() ?? '';
-    final subject = EeluCoursesCatalog.allCourses
+    final subject = AcademixCoursesCatalog.allCourses
         .where((c) => c.code == code)
         .firstOrNull;
     final date = DateTime.tryParse(

@@ -1,4 +1,4 @@
-import 'package:acadmix_app/features/onboarding/data/eelu_courses_catalog.dart';
+import 'package:acadmix_app/features/onboarding/data/academix_courses_catalog.dart';
 import 'package:acadmix_app/features/onboarding/data/models/academic_course.dart';
 import 'package:acadmix_app/features/onboarding/presentation/cubit/academic_profile_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +25,7 @@ void main() {
   });
 
   group('prerequisites', () {
-    final reportWriting = EeluCoursesCatalog.allCourses.firstWhere(
+    final reportWriting = AcademixCoursesCatalog.allCourses.firstWhere(
       (c) => c.code == 'MIS201',
     );
 

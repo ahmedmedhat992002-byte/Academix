@@ -3,7 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../shared/widgets/acadmix_logo.dart';
-import '../widgets/eelu_bylaws_bottom_sheet.dart';
+import '../widgets/academix_bylaws_bottom_sheet.dart';
 
 class AboutUsProjectScreen extends StatelessWidget {
   const AboutUsProjectScreen({super.key});
@@ -69,7 +69,7 @@ class AboutUsProjectScreen extends StatelessWidget {
             SizedBox(
               height: 46,
               child: ElevatedButton.icon(
-                onPressed: () => EeluBylawsBottomSheet.show(context),
+                onPressed: () => AcademixBylawsBottomSheet.show(context),
                 icon: const Icon(
                   Icons.menu_book_outlined,
                   size: 18,

@@ -1,4 +1,4 @@
-import '../../onboarding/data/eelu_courses_catalog.dart';
+import '../../onboarding/data/academix_courses_catalog.dart';
 import '../../onboarding/data/models/academic_course.dart';
 import '../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
@@ -46,7 +46,7 @@ class CourseSuccessPredictorService {
     required AcademicProfileState profile,
     required bool isArabic,
   }) {
-    final course = EeluCoursesCatalog.allCourses.firstWhere(
+    final course = AcademixCoursesCatalog.allCourses.firstWhere(
       (c) => c.code == courseCode,
       orElse: () => AcademicCourse(
         code: courseCode,

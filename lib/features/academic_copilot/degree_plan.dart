@@ -1,4 +1,4 @@
-import '../onboarding/data/eelu_courses_catalog.dart';
+import '../onboarding/data/academix_courses_catalog.dart';
 import '../onboarding/data/models/academic_course.dart';
 import '../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
@@ -6,8 +6,8 @@ class DegreePlan {
   DegreePlan(this.profile) {
     // Management is the main specialisation; Accounting/Marketing/
     // Finance/Supply Chain/MIS are sub-specialisations within it.
-    for (final course in EeluCoursesCatalog.planCourses(
-      major: EeluCoursesCatalog.mainSpecialization,
+    for (final course in AcademixCoursesCatalog.planCourses(
+      major: AcademixCoursesCatalog.mainSpecialization,
       minor: subSpecialization,
       includeAllManagementMinors: true,
     )) {
@@ -15,11 +15,11 @@ class DegreePlan {
     }
     // Sub-specialisations without a PDF plan (Marketing, Supply Chain)
     // keep existing catalog courses as the minor pool; none invented.
-    if (!EeluCoursesCatalog.managementMinorSemesterCodes.containsKey(
+    if (!AcademixCoursesCatalog.managementMinorSemesterCodes.containsKey(
           subSpecialization,
         ) &&
         subSpecialization != 'Accounting') {
-      for (final course in EeluCoursesCatalog.allCourses) {
+      for (final course in AcademixCoursesCatalog.allCourses) {
         if (course.department == subSpecialization) {
           courses[course.code] = course;
         }
@@ -28,7 +28,7 @@ class DegreePlan {
   }
 
   String get subSpecialization =>
-      EeluCoursesCatalog.normalizeSubSpecialization(
+      AcademixCoursesCatalog.normalizeSubSpecialization(
         profile.majorDepartment,
         profile.minorDepartment,
       );
@@ -75,7 +75,7 @@ class DegreePlan {
       .toSet();
 
   int? group(AcademicCourse c) {
-    final sharedCodes = EeluCoursesCatalog.sharedSemesterCodes
+    final sharedCodes = AcademixCoursesCatalog.sharedSemesterCodes
         .expand((term) => term)
         .toSet();
     if (sharedCodes.contains(c.code)) {
@@ -83,12 +83,12 @@ class DegreePlan {
     }
     if (subSpecialization == 'Accounting') return 4;
     final minorCodes =
-        EeluCoursesCatalog.managementMinorSemesterCodes[subSpecialization]
+        AcademixCoursesCatalog.managementMinorSemesterCodes[subSpecialization]
             ?.expand((term) => term)
             .toSet();
     if (minorCodes?.contains(c.code) ?? false) return 6;
     if (c.department == subSpecialization &&
-        c.department != EeluCoursesCatalog.mainSpecialization) {
+        c.department != AcademixCoursesCatalog.mainSpecialization) {
       return 6;
     }
     return 4;

@@ -1,16 +1,16 @@
 import 'package:acadmix_app/features/academic_copilot/degree_plan.dart';
-import 'package:acadmix_app/features/onboarding/data/eelu_courses_catalog.dart';
+import 'package:acadmix_app/features/onboarding/data/academix_courses_catalog.dart';
 import 'package:acadmix_app/features/onboarding/presentation/cubit/academic_profile_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('new-regulation Detailed Study Plan', () {
     test('Accounting totals 130 credits with PDF semester totals', () {
-      expect(EeluCoursesCatalog.planCreditHours(major: 'Accounting'), 130);
+      expect(AcademixCoursesCatalog.planCreditHours(major: 'Accounting'), 130);
       final semesterTotals = [
         for (var year = 1; year <= 4; year++)
           for (var semester = 1; semester <= 2; semester++)
-            EeluCoursesCatalog.getCoursesForSemester(
+            AcademixCoursesCatalog.getCoursesForSemester(
               year: year,
               semester: semester,
               major: 'Accounting',
@@ -22,7 +22,7 @@ void main() {
     test('Management totals 130 credits for each PDF minor', () {
       for (final minor in ['BIS', 'MIS', 'Finance']) {
         expect(
-          EeluCoursesCatalog.planCreditHours(major: 'Management', minor: minor),
+          AcademixCoursesCatalog.planCreditHours(major: 'Management', minor: minor),
           130,
           reason: minor,
         );
@@ -30,7 +30,7 @@ void main() {
       final semesterTotals = [
         for (var year = 1; year <= 4; year++)
           for (var semester = 1; semester <= 2; semester++)
-            EeluCoursesCatalog.getCoursesForSemester(
+            AcademixCoursesCatalog.getCoursesForSemester(
               year: year,
               semester: semester,
               major: 'Management',
@@ -41,8 +41,8 @@ void main() {
     });
 
     test('Management without a PDF minor does not invent minor courses', () {
-      expect(EeluCoursesCatalog.planCreditHours(major: 'Management'), 115);
-      final seventh = EeluCoursesCatalog.getCoursesForSemester(
+      expect(AcademixCoursesCatalog.planCreditHours(major: 'Management'), 115);
+      final seventh = AcademixCoursesCatalog.getCoursesForSemester(
         year: 4,
         semester: 1,
         major: 'Management',
@@ -83,15 +83,15 @@ void main() {
     });
 
     test('every sub-specialisation within Management targets 130', () {
-      expect(EeluCoursesCatalog.mainSpecialization, 'Management');
-      expect(EeluCoursesCatalog.subSpecializations, [
+      expect(AcademixCoursesCatalog.mainSpecialization, 'Management');
+      expect(AcademixCoursesCatalog.subSpecializations, [
         'Marketing',
         'Accounting',
         'Finance',
         'Supply Chain Management',
         'MIS',
       ]);
-      for (final sub in EeluCoursesCatalog.subSpecializations) {
+      for (final sub in AcademixCoursesCatalog.subSpecializations) {
         final plan = DegreePlan(AcademicProfileState(minorDepartment: sub));
         expect(plan.subSpecialization, sub);
         expect(plan.targets.fold<int>(0, (a, b) => a + b), 130, reason: sub);
@@ -107,7 +107,7 @@ void main() {
       expect(migrated.majorDepartment, 'Management');
       expect(migrated.minorDepartment, 'Marketing');
       expect(
-        EeluCoursesCatalog.planCreditHours(
+        AcademixCoursesCatalog.planCreditHours(
           major: 'Management',
           minor: 'Accounting',
         ),

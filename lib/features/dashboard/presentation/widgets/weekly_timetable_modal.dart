@@ -8,7 +8,7 @@ import '../../../../core/models/timetable_slot.dart';
 import '../../../../core/timetable/timetable_conflicts.dart';
 import '../../../../core/services/timetable_pdf_service.dart';
 import '../../../../core/services/university_database_service.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/data/models/academic_course.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
@@ -581,7 +581,7 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
       itemCount: daySlots.length,
       itemBuilder: (ctx, idx) {
         final slot = daySlots[idx];
-        final course = EeluCoursesCatalog.allCourses.firstWhere(
+        final course = AcademixCoursesCatalog.allCourses.firstWhere(
           (c) => c.code == slot.courseCode,
           orElse: () => AcademicCourse(
             code: slot.courseCode,

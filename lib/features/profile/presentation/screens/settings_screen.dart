@@ -8,11 +8,11 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/theme/theme_cubit.dart';
-import '../../../about/presentation/widgets/eelu_bylaws_bottom_sheet.dart';
+import '../../../about/presentation/widgets/academix_bylaws_bottom_sheet.dart';
 import '../../../academic_copilot/presentation/widgets/auto_portfolio_cv_modal.dart';
 import '../widgets/official_transcript_viewer_modal.dart';
 import '../../../auth/data/auth_service.dart';
-import '../../../onboarding/data/eelu_courses_catalog.dart';
+import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../../../core/utils/friendly_error.dart';
 
@@ -326,7 +326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showDepartmentAdvisorModal(BuildContext context, AcademicProfileState profileState, bool isArabic) {
     String selectedMajor = 'Management';
-    String selectedMinor = EeluCoursesCatalog.normalizeSubSpecialization(profileState.majorDepartment, profileState.minorDepartment);
+    String selectedMinor = AcademixCoursesCatalog.normalizeSubSpecialization(profileState.majorDepartment, profileState.minorDepartment);
     String selectedAdvisor = profileState.academicAdvisor.isNotEmpty
         ? profileState.academicAdvisor
         : (isArabic ? 'د. أحمد الصاوي' : 'Dr. Ahmed Sawy');
@@ -1005,7 +1005,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                     ),
                     trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.textLight),
-                    onTap: () => EeluBylawsBottomSheet.show(context),
+                    onTap: () => AcademixBylawsBottomSheet.show(context),
                   ),
                   const Divider(height: 1),
                   ListTile(
