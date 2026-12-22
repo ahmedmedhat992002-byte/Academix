@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../config/supabase_config.dart';
+import '../logging/app_logger.dart';
 import '../repositories/notifications_repository.dart';
 
 enum NotificationType { grade, warning, approval, deadline, general }
@@ -38,12 +40,20 @@ class AcademicNotification {
 
   factory AcademicNotification.fromJson(Map<String, dynamic> json) {
     return AcademicNotification(
-      id: json['id'] ?? '',
-      titleAr: json['titleAr'] ?? '',
-      titleEn: json['titleEn'] ?? '',
-      messageAr: json['messageAr'] ?? '',
-      messageEn: json['messageEn'] ?? '',
-      timestamp: DateTime.tryParse(json['timestamp'] ?? '') ?? DateTime.now(),
+      id: json['id']?.toString() ?? '',
+      titleAr: json['titleAr']?.toString() ?? json['title_ar']?.toString() ?? '',
+      titleEn: json['titleEn']?.toString() ?? json['title_en']?.toString() ?? '',
+      messageAr:
+          json['messageAr']?.toString() ?? json['message_ar']?.toString() ?? '',
+      messageEn:
+          json['messageEn']?.toString() ?? json['message_en']?.toString() ?? '',
+      timestamp:
+          DateTime.tryParse(
+            json['timestamp']?.toString() ??
+                json['created_at']?.toString() ??
+                '',
+          ) ??
+          DateTime.now(),
       type: NotificationType.values.firstWhere(
         (t) => t.name == json['type'],
         orElse: () => NotificationType.general,
@@ -57,27 +67,90 @@ class NotificationsService {
   static final ValueNotifier<DateTime> notificationsNotifier =
       ValueNotifier<DateTime>(DateTime.now());
 
-  NotificationsService._({NotificationsRepository? repository})
-    : _repository =
-          repository ?? const SharedPreferencesNotificationsRepository();
+  NotificationsService._({
+    NotificationsRepository? repository,
+    bool useRemote = true,
+  }) : _repository =
+           repository ?? const SharedPreferencesNotificationsRepository(),
+       // ignore: prefer_initializing_formals
+       _useRemote = useRemote;
 
   static final NotificationsService instance = NotificationsService._();
 
-  /// Test/custom-storage constructor. Production code uses [instance],
-  /// which persists on-device only until a server sync is approved.
+  /// Test/custom-storage constructor. Production code uses [instance].
   factory NotificationsService.withRepository(
     NotificationsRepository repository,
-  ) => NotificationsService._(repository: repository);
+  ) => NotificationsService._(repository: repository, useRemote: false);
 
   final NotificationsRepository _repository;
+  final bool _useRemote;
 
-  Future<List<AcademicNotification>> getNotifications() =>
-      _repository.loadAll();
+  bool get _hasLiveSupabase =>
+      _useRemote &&
+      !SupabaseConfig.demo &&
+      SupabaseConfig.client?.auth.currentUser != null;
 
-  Future<void> addNotification(AcademicNotification notification) async {
-    final list = await getNotifications();
+  Future<List<AcademicNotification>> getNotifications() async {
+    if (_hasLiveSupabase) {
+      try {
+        final client = SupabaseConfig.client!;
+        final uid = client.auth.currentUser!.id;
+        final rows = await client
+            .from('academic_notifications')
+            .select()
+            .order('created_at', ascending: false)
+            .limit(100);
+        final reads = await client
+            .from('notification_reads')
+            .select('notification_id')
+            .eq('reader', uid);
+        final readIds = {
+          for (final r in reads) r['notification_id']?.toString() ?? '',
+        };
+        final list = rows
+            .map((r) {
+              final map = Map<String, dynamic>.from(r);
+              map['isRead'] = readIds.contains(map['id']?.toString());
+              return AcademicNotification.fromJson(map);
+            })
+            .toList();
+        await _repository.saveAll(list);
+        return list;
+      } catch (error, stack) {
+        AppLogger.warning('notifications.remoteLoad', error, stack);
+      }
+    }
+    return _repository.loadAll();
+  }
+
+  Future<void> addNotification(
+    AcademicNotification notification, {
+    String? recipientOwner,
+    String targetRole = 'all',
+  }) async {
+    if (_hasLiveSupabase) {
+      try {
+        final client = SupabaseConfig.client!;
+        await client.from('academic_notifications').insert({
+          'id': notification.id,
+          'recipient': recipientOwner,
+          'target_role': recipientOwner != null ? 'student' : targetRole,
+          'title_ar': notification.titleAr,
+          'title_en': notification.titleEn,
+          'message_ar': notification.messageAr,
+          'message_en': notification.messageEn,
+          'type': notification.type.name,
+          'created_at': notification.timestamp.toIso8601String(),
+        });
+      } catch (error, stack) {
+        AppLogger.warning('notifications.remoteInsert', error, stack);
+      }
+    }
+
+    final list = await _repository.loadAll();
     list.insert(0, notification);
-    await saveNotifications(list);
+    await _repository.saveAll(list);
+    notificationsNotifier.value = DateTime.now();
   }
 
   Future<void> saveNotifications(List<AcademicNotification> list) async {
@@ -87,6 +160,21 @@ class NotificationsService {
 
   Future<void> markAllAsRead() async {
     final list = await getNotifications();
+    if (_hasLiveSupabase) {
+      try {
+        final client = SupabaseConfig.client!;
+        final uid = client.auth.currentUser!.id;
+        final unreadIds = list
+            .where((n) => !n.isRead && n.id.isNotEmpty)
+            .map((n) => {'notification_id': n.id, 'reader': uid})
+            .toList();
+        if (unreadIds.isNotEmpty) {
+          await client.from('notification_reads').upsert(unreadIds);
+        }
+      } catch (error, stack) {
+        AppLogger.warning('notifications.markRead', error, stack);
+      }
+    }
     for (final n in list) {
       n.isRead = true;
     }

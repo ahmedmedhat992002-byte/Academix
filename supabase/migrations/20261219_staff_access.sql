@@ -69,7 +69,7 @@ create policy staff_read_student_records on public.student_records
 drop policy if exists staff_update_student_records on public.student_records;
 create policy staff_update_student_records on public.student_records
   for update to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists staff_read_student_reviews on public.student_reviews;
 create policy staff_read_student_reviews on public.student_reviews
@@ -78,7 +78,7 @@ create policy staff_read_student_reviews on public.student_reviews
 drop policy if exists staff_write_student_reviews on public.student_reviews;
 create policy staff_write_student_reviews on public.student_reviews
   for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.can_review(owner)) with check (public.can_review(owner));
 
 drop policy if exists staff_read_course_attendance on public.course_attendance;
 create policy staff_read_course_attendance on public.course_attendance
@@ -149,18 +149,30 @@ create or replace function public.request_course_revision(
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
+declare
+  enrolled text[];
 begin
-  if not public.is_staff() then
-    raise exception 'staff only';
+  if not coalesce(public.can_review(student), false) then
+    raise exception 'Not assigned to this student';
   end if;
-  if reason is null or trim(reason) = '' then
-    raise exception 'reason required';
+  select courses into enrolled
+    from public.student_records
+   where owner = student
+   for share;
+  if enrolled is null or course is null or not (course = any(enrolled)) then
+    raise exception 'Course registration has changed';
+  end if;
+  if replacement is not null and replacement = any(enrolled) then
+    raise exception 'Replacement is already enrolled';
+  end if;
+  if coalesce(length(trim(reason)), 0) not between 1 and 1000 then
+    raise exception 'Enter a revision reason';
   end if;
   insert into public.student_reviews
     (owner, status, revision_reason, revision_course, replacement_course)
-  values (student, 'revision_requested', reason, course, replacement)
+  values (student, 'revision_requested', trim(reason), course, replacement)
   on conflict (owner) do update
     set status = excluded.status,
         revision_reason = excluded.revision_reason,

@@ -119,20 +119,30 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     final normalized = SupabaseConfig.normalizeRole(role);
     if (normalized == 'Admin' || normalized == 'Advisor') {
       final user0 = SupabaseConfig.client?.auth.currentUser;
-      final alreadyVerified = user0 != null &&
-          StaffGoogleLogin.verifiedSession ==
-              '${user0.id}/${user0.lastSignInAt}';
-      final ok = alreadyVerified ||
+      final serverRole = SupabaseConfig.normalizeRole(
+        user0?.appMetadata['role']?.toString(),
+      );
+      final alreadyVerified =
+          user0 != null &&
+          (serverRole == normalized ||
+              StaffGoogleLogin.verifiedSession ==
+                  '${user0.id}/${user0.lastSignInAt}');
+      final ok =
+          alreadyVerified ||
           await StaffGoogleLogin.challenge(context, normalized);
       if (!mounted) return;
       if (!ok) {
-        // Never destroy the session for a cancelled/wrong access code:
-        // that bounced users back to login mid-registration. Stay signed
-        // in on this screen so they can retry the code.
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Access code not confirmed. You are still signed in; tap your role and try again.'),
-          ));
+          final isAr = AppStrings.of(context).isArabic;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                isAr
+                    ? 'لم يتم تأكيد كود الصلاحية. يمكنك إعادة المحاولة أو الدخول كطالب.'
+                    : 'Access code not confirmed. You can retry or select Student.',
+              ),
+            ),
+          );
         }
         return;
       }
@@ -140,10 +150,6 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       final user = SupabaseConfig.client?.auth.currentUser;
       if (user != null) {
         StaffGoogleLogin.verifiedSession = '${user.id}/${user.lastSignInAt}';
-        // Persist role on the account so future logins route correctly.
-        SupabaseConfig.client?.auth
-            .updateUser(UserAttributes(data: {'role': normalized}))
-            .then((_) {}, onError: (_) {});
       }
       context.go(normalized == 'Admin' ? '/admin-dashboard' : '/advisor-dashboard');
       return;
@@ -219,27 +225,58 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
   }
 
   void _handleSignIn() async {
-    final rawEmail = _emailController.text.trim();
-    final email = rawEmail.isNotEmpty ? rawEmail : 'student@eelu.edu.eg';
+    final s = AppStrings.of(context);
+    final isArabic = s.isArabic;
+    final email = _emailController.text.trim();
     final password = _passwordController.text;
+
+    if (!SupabaseConfig.demo && (email.isEmpty || !email.contains('@'))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'يرجى إدخال البريد الإلكتروني الجامعي الصحيح'
+                : 'Please enter a valid university email address',
+          ),
+          backgroundColor: AppColors.destructiveRed,
+        ),
+      );
+      return;
+    }
+    if (!SupabaseConfig.demo && password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic ? 'يرجى إدخال كلمة المرور' : 'Please enter your password',
+          ),
+          backgroundColor: AppColors.destructiveRed,
+        ),
+      );
+      return;
+    }
 
     setState(() => _isLoading = true);
     _emailAuthInProgress = true;
     final result = await AuthService().signInWithEmailPassword(
-      email: email,
+      email: email.isNotEmpty ? email : 'student@eelu.edu.eg',
       password: password,
     );
-    if (!mounted) { _emailAuthInProgress = false; return; }
+    if (!mounted) {
+      _emailAuthInProgress = false;
+      return;
+    }
     setState(() => _isLoading = false);
 
     if (result.isSuccess) {
       if (result.displayName != null && result.displayName!.isNotEmpty) {
-        context.read<AcademicProfileCubit>().updateStudentName(result.displayName!);
+        context.read<AcademicProfileCubit>().updateStudentName(
+          result.displayName!,
+        );
       }
-      await _markAccountAsRegistered(email);
+      await _markAccountAsRegistered(result.email ?? email);
       if (!mounted) return;
-      // Prefer the account's stored role; fall back to selected tab only
-      // for staff accounts created before role metadata existed.
+      // Trust server app_metadata role when present; allow claiming a staff
+      // role only after passing StaffGoogleLogin.challenge against the server.
       final role = result.role != 'Student' ? result.role : _selectedRole;
       await _routeByRole(role);
       _emailAuthInProgress = false;
@@ -259,9 +296,22 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     final isArabic = s.isArabic;
     final name = _nameController.text.trim();
     final studentId = _studentIdController.text.trim();
-    final rawEmail = _emailController.text.trim();
-    final email = rawEmail.isNotEmpty ? rawEmail : 'student@eelu.edu.eg';
+    final email = _emailController.text.trim();
     final password = _passwordController.text;
+
+    if (!SupabaseConfig.demo && (email.isEmpty || !email.contains('@'))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'يرجى إدخال البريد الإلكتروني الجامعي الصحيح'
+                : 'Please enter a valid email address',
+          ),
+          backgroundColor: AppColors.destructiveRed,
+        ),
+      );
+      return;
+    }
 
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -295,8 +345,9 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
 
     setState(() => _isLoading = true);
     _emailAuthInProgress = true;
+    final effectiveEmail = email.isNotEmpty ? email : 'student@eelu.edu.eg';
     final result = await AuthService().signUpWithEmailPassword(
-      email: email,
+      email: effectiveEmail,
       password: password,
       fullName: name,
       role: _selectedRole,
@@ -305,7 +356,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     setState(() => _isLoading = false);
 
     if (result.isSuccess) {
-      await _markAccountAsRegistered(email);
+      await _markAccountAsRegistered(effectiveEmail);
       if (!mounted) return;
       context.read<AcademicProfileCubit>().updateRegistrationBasics(
         name: name,
@@ -778,12 +829,16 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                   TextField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.mail_outline, size: 20, color: AppColors.textMuted),
-                      suffixIcon: const Padding(
-                        padding: EdgeInsets.all(12.0),
-                        child: Icon(Icons.check_circle, size: 18, color: AppColors.emeraldGreen),
-                      ),
+                      suffixIcon: RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                              .hasMatch(_emailController.text.trim())
+                          ? const Padding(
+                              padding: EdgeInsets.all(12.0),
+                              child: Icon(Icons.check_circle, size: 18, color: AppColors.emeraldGreen),
+                            )
+                          : null,
                       hintText: s.emailHint,
                     ),
                   ),
@@ -845,65 +900,34 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
                   ),
                   const SizedBox(height: 14),
 
-                  // 5. Keep me signed in & Biometric enabled
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    runSpacing: 8,
+                  // 5. Keep me signed in
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: Checkbox(
-                              value: _keepMeSignedIn,
-                              activeColor: AppColors.primaryRoyalBlue,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              onChanged: (val) {
-                                setState(() {
-                                  _keepMeSignedIn = val ?? true;
-                                });
-                              },
-                            ),
+                      SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: Checkbox(
+                          value: _keepMeSignedIn,
+                          activeColor: AppColors.primaryRoyalBlue,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            s.keepMeSignedIn,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textMain,
-                            ),
-                          ),
-                        ],
+                          onChanged: (val) {
+                            setState(() {
+                              _keepMeSignedIn = val ?? true;
+                            });
+                          },
+                        ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.fingerprint, size: 18, color: AppColors.emeraldGreen),
-                          const SizedBox(width: 4),
-                          Text(
-                            s.biometricEnabled,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.emeraldGreen,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: AppColors.emeraldGreen,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(width: 8),
+                      Text(
+                        s.keepMeSignedIn,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textMain,
+                        ),
                       ),
                     ],
                   ),
@@ -1103,7 +1127,28 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
 
                   // Setup Academic Profile for First Time Student
                   OutlinedButton.icon(
-                    onPressed: () => context.push('/academic-setup'),
+                    onPressed: () {
+                      if (SupabaseConfig.demo ||
+                          SupabaseConfig.client?.auth.currentSession != null) {
+                        context.push('/academic-setup');
+                        return;
+                      }
+                      setState(() {
+                        _selectedRole = 'Student';
+                        _isSignUp = true;
+                      });
+                      _saveAuthTab();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isArabic
+                                ? 'أنشئ حساب طالب أولاً لتتمكن من حفظ إعدادك الأكاديمي على الخادم.'
+                                : 'Create your Student account first to save your academic setup.',
+                          ),
+                          backgroundColor: AppColors.primaryRoyalBlue,
+                        ),
+                      );
+                    },
                     icon: const Icon(Icons.app_registration, size: 18),
                     label: Text(
                       s.firstTimeStudentSetup,

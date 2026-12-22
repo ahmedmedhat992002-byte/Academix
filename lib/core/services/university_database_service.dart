@@ -276,16 +276,45 @@ class UniversityDatabaseService {
   }
 
   /// Admin assigns (or clears, with an empty name) a student's Adviser.
-  /// Stored on the local student record and audit-logged; server-side
-  /// assignment enforcement remains blocked with the backend phase.
   Future<void> assignAdviser({
     required Map<String, dynamic> student,
     required String adviserName,
+    String? adviserOwner,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final students = _getLocalStudents(prefs);
     final id = student['id']?.toString();
     final owner = student['owner']?.toString();
+    if (!SupabaseConfig.demo &&
+        SupabaseConfig.client?.auth.currentUser != null &&
+        owner != null &&
+        owner.contains('-')) {
+      await SupabaseConfig.client!.rpc(
+        'admin_assign_adviser',
+        params: {
+          'p_student': owner,
+          'p_advisor': adviserOwner,
+          'p_advisor_name': adviserName.trim(),
+        },
+      );
+      if (adviserName.trim().isNotEmpty) {
+        try {
+          await NotificationsService.instance.addNotification(
+            AcademicNotification(
+              id: 'adv_${DateTime.now().millisecondsSinceEpoch}',
+              titleAr: 'تم تعيين مرشدك الأكاديمي 👨‍🏫',
+              titleEn: 'Academic Advisor Assigned 👨‍🏫',
+              messageAr: 'تم تعيين (${adviserName.trim()}) مرشداً أكاديمياً لك.',
+              messageEn: '${adviserName.trim()} has been assigned as your academic advisor.',
+              timestamp: DateTime.now(),
+              type: NotificationType.general,
+            ),
+            recipientOwner: owner,
+          );
+        } catch (_) {}
+      }
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final students = _getLocalStudents(prefs);
     final index = students.indexWhere(
       (s) =>
           (id != null && s['id']?.toString() == id) ||
@@ -319,10 +348,41 @@ class UniversityDatabaseService {
     });
   }
 
-  /// Persist previewed attendance CSV rows locally, merging by course.
-  /// Callers must show [CsvImportPreview.errors] and confirm first.
+  /// List registered Advisors from Supabase for Admin assignment pickers.
+  Future<List<Map<String, dynamic>>> getAvailableAdvisors() async {
+    if (SupabaseConfig.demo || SupabaseConfig.client?.auth.currentUser == null) {
+      return const [];
+    }
+    try {
+      final rows = await SupabaseConfig.client!.rpc('list_advisors');
+      return (rows as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+    } catch (error, stack) {
+      AppLogger.warning('admin.listAdvisors', error, stack);
+      return const [];
+    }
+  }
+
+  /// Persist previewed attendance CSV rows (Supabase + local cache).
   Future<int> importAttendance(List<AttendanceImportRow> rows) async {
     if (rows.isEmpty) return 0;
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      final client = SupabaseConfig.client!;
+      for (final row in rows) {
+        await client.rpc(
+          'admin_upsert_course_attendance',
+          params: {
+            'p_student_id': row.studentId,
+            'p_course': row.courseCode,
+            'p_held': row.held,
+            'p_attended': row.attended,
+            'p_warning_at_absences': row.warningAtAbsences,
+          },
+        );
+      }
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final byStudent = <String, List<AttendanceImportRow>>{};
     for (final row in rows) {
@@ -467,8 +527,40 @@ class UniversityDatabaseService {
             AppLogger.warning('universityDatabase', error, stack);
           }
 
+          final profileByOwner = <String, Map<String, dynamic>>{};
+          try {
+            final profiles = await _scopedPages(owners, (group, start, end) {
+              var query = client
+                  .from('academic_profiles')
+                  .select('owner,profile');
+              if (group != null) query = query.inFilter('owner', group);
+              return query.order('owner').range(start, end);
+            });
+            for (final p in profiles) {
+              if (p['owner'] != null && p['profile'] is Map) {
+                profileByOwner[p['owner'].toString()] =
+                    Map<String, dynamic>.from(p['profile'] as Map);
+              }
+            }
+          } catch (error, stack) {
+            AppLogger.warning('universityDatabase.profiles', error, stack);
+          }
+          final assignedAdvisorByStudent = <String, String>{};
+          try {
+            final assignments = await client
+                .from('advisor_assignments')
+                .select('advisor,student');
+            for (final a in assignments) {
+              if (a['student'] != null && a['advisor'] != null) {
+                assignedAdvisorByStudent[a['student'].toString()] =
+                    a['advisor'].toString();
+              }
+            }
+          } catch (_) {}
+
           final list = rows.map((row) {
             final review = row.remove('student_reviews') as Map?;
+            final prof = profileByOwner[row['owner']?.toString() ?? ''];
             final sessions = byOwner[row['owner']] ?? <Map<String, dynamic>>[];
             final held = sessions.fold<int>(
               0,
@@ -480,6 +572,15 @@ class UniversityDatabaseService {
             );
             return {
               ...row,
+              if (prof?['minorDepartment'] != null)
+                'minor': prof!['minorDepartment'],
+              if (prof?['currentSemesterNumber'] != null)
+                'currentSemesterNumber': prof!['currentSemesterNumber'],
+              'advisor': prof?['academicAdvisor']?.toString() ?? '',
+              if (assignedAdvisorByStudent[row['owner']?.toString() ?? ''] !=
+                  null)
+                'advisorOwner':
+                    assignedAdvisorByStudent[row['owner']?.toString() ?? ''],
               'submission': latest[row['owner']],
               'status': _derivedStatus({...row, 'status': review?['status']}),
               'revision_reason': review?['revision_reason'],
@@ -711,6 +812,22 @@ class UniversityDatabaseService {
             'reason': reason,
           },
         );
+        try {
+          await NotificationsService.instance.addNotification(
+            AcademicNotification(
+              id: 'rev_${DateTime.now().millisecondsSinceEpoch}',
+              titleAr: 'طلب تعديل تسجيل المقررات ⚠️',
+              titleEn: 'Registration Revision Requested ⚠️',
+              messageAr:
+                  'طلب المرشد مراجعة المقرر ($course)${replacement != null ? ' واستبداله بـ ($replacement)' : ''}: $reason',
+              messageEn:
+                  'Advisor requested revision for $course${replacement != null ? ' (suggested: $replacement)' : ''}: $reason',
+              timestamp: DateTime.now(),
+              type: NotificationType.warning,
+            ),
+            recipientOwner: student['owner']?.toString(),
+          );
+        } catch (_) {}
         await _appendRegistrationAudit({
           'kind': 'adviser_request_revision',
           'actor_role': 'adviser',
@@ -726,6 +843,7 @@ class UniversityDatabaseService {
         return;
       } catch (error, stack) {
         AppLogger.warning('adviserRevision.sync', error, stack);
+        if (!await _isLocalStudent(student)) rethrow;
       }
     }
 
@@ -844,17 +962,35 @@ class UniversityDatabaseService {
         final row = await client
             .from('student_records')
             .select('owner')
-            .eq('id', id)
+            .or('id.eq.$id,owner.eq.$id')
             .maybeSingle();
         if (row != null && row['owner'] != null) {
+          final owner = row['owner'].toString();
           await client.from('student_reviews').upsert({
-            'owner': row['owner'],
+            'owner': owner,
             'status': canonicalStatus,
           }, defaultToNull: false);
+          if (canonicalStatus == 'approved') {
+            try {
+              await NotificationsService.instance.addNotification(
+                AcademicNotification(
+                  id: 'apr_${DateTime.now().millisecondsSinceEpoch}',
+                  titleAr: 'تم اعتماد تسجيلك الدراسي ✅',
+                  titleEn: 'Registration Approved ✅',
+                  messageAr: 'اعتمد المرشد الأكاديمي خطة مقرراتك لهذا الفصل.',
+                  messageEn: 'Your academic advisor approved your course registration.',
+                  timestamp: DateTime.now(),
+                  type: NotificationType.approval,
+                ),
+                recipientOwner: owner,
+              );
+            } catch (_) {}
+          }
           return;
         }
       } catch (error, stack) {
         AppLogger.warning('universityDatabase', error, stack);
+        rethrow;
       }
     }
 
@@ -885,17 +1021,33 @@ class UniversityDatabaseService {
         final row = await client
             .from('student_records')
             .select('owner')
-            .eq('id', id)
+            .or('id.eq.$id,owner.eq.$id')
             .maybeSingle();
         if (row != null && row['owner'] != null) {
+          final owner = row['owner'].toString();
           await client.from('student_reviews').upsert({
-            'owner': row['owner'],
+            'owner': owner,
             'note': note,
           }, defaultToNull: false);
+          try {
+            await NotificationsService.instance.addNotification(
+              AcademicNotification(
+                id: 'guid_${DateTime.now().millisecondsSinceEpoch}',
+                titleAr: 'توجيه جديد من المرشد الأكاديمي 💬',
+                titleEn: 'New Guidance from Academic Advisor 💬',
+                messageAr: note,
+                messageEn: note,
+                timestamp: DateTime.now(),
+                type: NotificationType.general,
+              ),
+              recipientOwner: owner,
+            );
+          } catch (_) {}
           return;
         }
       } catch (error, stack) {
         AppLogger.warning('universityDatabase', error, stack);
+        rethrow;
       }
     }
 
@@ -909,6 +1061,26 @@ class UniversityDatabaseService {
 
   /// Get advisor note for a student
   Future<String?> getAdvisorGuidance(String id) async {
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      try {
+        final client = SupabaseConfig.client!;
+        final row = await client
+            .from('student_records')
+            .select('owner')
+            .or('id.eq.$id,owner.eq.$id')
+            .maybeSingle();
+        final owner = row?['owner']?.toString() ?? id;
+        final review = await client
+            .from('student_reviews')
+            .select('note')
+            .eq('owner', owner)
+            .maybeSingle();
+        final note = review?['note']?.toString();
+        if (note != null && note.isNotEmpty) return note;
+      } catch (error, stack) {
+        AppLogger.warning('universityDatabase.guidance', error, stack);
+      }
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString('$_kAdvisorNotesPrefix$id');
@@ -1228,6 +1400,43 @@ class UniversityDatabaseService {
   /// timetable times are never invented locally.
   Future<List<TimetableSlot>> getSemesterTimetable({String? semester}) async {
     final prefs = await SharedPreferences.getInstance();
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        var query = SupabaseConfig.client!.from('semester_timetables').select();
+        if (semester != null && semester.isNotEmpty && semester != 'All') {
+          query = query.eq('semester', semester);
+        }
+        final rows = await query.order('day_index').order('start_time');
+        final slots = rows.map((row) {
+          final m = Map<String, dynamic>.from(row);
+          return TimetableSlot.fromJson({
+            'id': m['id'],
+            'courseCode': m['course_code'],
+            'dayNameAr': m['day_name_ar'],
+            'dayNameEn': m['day_name_en'],
+            'dayIndex': m['day_index'],
+            'startTime': m['start_time'],
+            'endTime': m['end_time'],
+            'isOnline': m['is_online'],
+            'hallOrLink': m['hall_or_link'],
+            'instructor': m['instructor'],
+            'section': m['section'],
+            'semester': m['semester'],
+            'isLab': m['is_lab'],
+          });
+        }).toList();
+        if (semester == null || semester.isEmpty || semester == 'All') {
+          await prefs.setString(
+            _kOfficialSemesterTimetableKey,
+            jsonEncode(slots.map((s) => s.toJson()).toList()),
+          );
+        }
+        return slots;
+      } catch (error, stack) {
+        AppLogger.warning('timetable.remoteLoad', error, stack);
+      }
+    }
+
     final raw = prefs.getString(_kOfficialSemesterTimetableKey);
     if (raw == null || raw.isEmpty) return [];
     try {
@@ -1261,29 +1470,53 @@ class UniversityDatabaseService {
         semester ??
         (slots.isNotEmpty ? slots.first.semester : 'خريف 2026 (Fall 2026)');
     final publisher = publishedBy ?? 'إدارة الكلية والمرشد الأكاديمي';
+    final meta = {
+      'publishedBy': publisher,
+      'publishedAt': DateTime.now().toIso8601String(),
+      'semester': sem,
+      'count': slots.length,
+    };
 
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = jsonEncode(slots.map((s) => s.toJson()).toList());
       await prefs.setString(_kOfficialSemesterTimetableKey, raw);
-
-      final meta = {
-        'publishedBy': publisher,
-        'publishedAt': DateTime.now().toIso8601String(),
-        'semester': sem,
-        'count': slots.length,
-      };
       await prefs.setString(_kTimetablePublishMetaKey, jsonEncode(meta));
     } catch (error, stack) {
       AppLogger.error('timetable.save', error, stack);
       rethrow;
     }
 
-    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
       try {
-        await SupabaseConfig.client!
-            .from('semester_timetables')
-            .upsert(slots.map((s) => s.toJson()).toList());
+        final client = SupabaseConfig.client!;
+        await client.from('semester_timetables').delete().eq('semester', sem);
+        if (slots.isNotEmpty) {
+          await client.from('semester_timetables').upsert([
+            for (final s in slots)
+              {
+                'id': s.id,
+                'course_code': s.courseCode,
+                'day_name_ar': s.dayNameAr,
+                'day_name_en': s.dayNameEn,
+                'day_index': s.dayIndex,
+                'start_time': s.startTime,
+                'end_time': s.endTime,
+                'is_online': s.isOnline,
+                'hall_or_link': s.hallOrLink,
+                'instructor': s.instructor,
+                'section': s.section ?? '',
+                'semester': s.semester,
+                'is_lab': s.isLab,
+                'updated_at': DateTime.now().toIso8601String(),
+              },
+          ]);
+        }
+        await client.from('college_settings').upsert({
+          'key': 'timetable_publish_meta',
+          'value': meta,
+          'updated_at': DateTime.now().toIso8601String(),
+        });
       } catch (error, stack) {
         AppLogger.warning('timetable.sync', error, stack);
       }
@@ -1303,18 +1536,32 @@ class UniversityDatabaseService {
             timestamp: DateTime.now(),
             type: NotificationType.general,
           ),
+          targetRole: 'student',
         );
       } catch (error, stack) {
         AppLogger.warning('universityDatabase', error, stack);
       }
     }
 
-    // Trigger reactive notification for all listening widgets
     timetableUpdateNotifier.value = DateTime.now();
   }
 
   /// Get metadata about last timetable publish
   Future<Map<String, dynamic>?> getLastTimetablePublishInfo() async {
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        final row = await SupabaseConfig.client!
+            .from('college_settings')
+            .select('value')
+            .eq('key', 'timetable_publish_meta')
+            .maybeSingle();
+        if (row?['value'] is Map) {
+          return Map<String, dynamic>.from(row!['value'] as Map);
+        }
+      } catch (error, stack) {
+        AppLogger.warning('timetable.metaLoad', error, stack);
+      }
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_kTimetablePublishMetaKey);
@@ -1332,7 +1579,7 @@ class UniversityDatabaseService {
     TimetableSlot slot, {
     String? publisher,
   }) async {
-    final current = await getSemesterTimetable();
+    final current = await getSemesterTimetable(semester: slot.semester);
     final idx = current.indexWhere((s) => s.id == slot.id);
     if (idx >= 0) {
       current[idx] = slot;
@@ -1350,10 +1597,15 @@ class UniversityDatabaseService {
   /// Delete a single timetable slot
   Future<void> deleteTimetableSlot(String slotId, {String? publisher}) async {
     final current = await getSemesterTimetable();
-    current.removeWhere((s) => s.id == slotId);
+    final target = current.where((s) => s.id == slotId).firstOrNull;
+    final sem = target?.semester;
+    final remaining = current
+        .where((s) => s.id != slotId && (sem == null || s.semester == sem))
+        .toList();
     await saveSemesterTimetable(
-      current,
+      remaining,
       publishedBy: publisher,
+      semester: sem,
       notifyStudents: true,
     );
   }
@@ -1362,6 +1614,27 @@ class UniversityDatabaseService {
   /// not published any yet. Exam/deadline dates are never invented here.
   Future<Map<String, DateTime>> getAcademicCalendarDates() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        final row = await SupabaseConfig.client!
+            .from('college_settings')
+            .select('value')
+            .eq('key', 'academic_calendar_dates')
+            .maybeSingle();
+        if (row?['value'] is Map) {
+          final map = Map<String, dynamic>.from(row!['value'] as Map);
+          await prefs.setString(_kAcademicCalendarDatesKey, jsonEncode(map));
+          return {
+            for (final entry in map.entries)
+              if (DateTime.tryParse(entry.value?.toString() ?? '') != null)
+                entry.key: DateTime.parse(entry.value.toString()),
+          };
+        }
+      } catch (error, stack) {
+        AppLogger.warning('calendar.remoteLoad', error, stack);
+      }
+    }
+
     final raw = prefs.getString(_kAcademicCalendarDatesKey);
     if (raw == null || raw.isEmpty) return {};
     try {
@@ -1383,12 +1656,12 @@ class UniversityDatabaseService {
     String? publishedBy,
     bool notifyStudents = true,
   }) async {
+    final payload = {
+      for (final entry in dates.entries)
+        entry.key: entry.value.toIso8601String(),
+    };
     try {
       final prefs = await SharedPreferences.getInstance();
-      final payload = {
-        for (final entry in dates.entries)
-          entry.key: entry.value.toIso8601String(),
-      };
       final ok = await prefs.setString(
         _kAcademicCalendarDatesKey,
         jsonEncode(payload),
@@ -1399,6 +1672,18 @@ class UniversityDatabaseService {
     } catch (error, stack) {
       AppLogger.error('calendar.save', error, stack);
       rethrow;
+    }
+
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        await SupabaseConfig.client!.from('college_settings').upsert({
+          'key': 'academic_calendar_dates',
+          'value': payload,
+          'updated_at': DateTime.now().toIso8601String(),
+        });
+      } catch (error, stack) {
+        AppLogger.warning('calendar.remoteSave', error, stack);
+      }
     }
 
     if (notifyStudents) {
@@ -1415,6 +1700,7 @@ class UniversityDatabaseService {
           timestamp: DateTime.now(),
           type: NotificationType.deadline,
         ),
+        targetRole: 'student',
       );
     }
 
@@ -1423,8 +1709,25 @@ class UniversityDatabaseService {
 
   /// Get persisted course section open/closed status map
   Future<Map<String, bool>> getCourseSectionStatuses() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        final row = await SupabaseConfig.client!
+            .from('college_settings')
+            .select('value')
+            .eq('key', 'course_section_statuses')
+            .maybeSingle();
+        if (row?['value'] is Map) {
+          final decoded = Map<String, dynamic>.from(row!['value'] as Map);
+          await prefs.setString(_kCourseSectionsKey, jsonEncode(decoded));
+          return decoded.map((k, v) => MapEntry(k, v == true));
+        }
+      } catch (error, stack) {
+        AppLogger.warning('courseSections.remoteLoad', error, stack);
+      }
+    }
+
     try {
-      final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_kCourseSectionsKey);
       if (raw != null && raw.isNotEmpty) {
         final decoded = Map<String, dynamic>.from(jsonDecode(raw) as Map);
@@ -1452,6 +1755,18 @@ class UniversityDatabaseService {
     } catch (error, stack) {
       AppLogger.error('courseSections.save', error, stack);
       rethrow;
+    }
+
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        await SupabaseConfig.client!.from('college_settings').upsert({
+          'key': 'course_section_statuses',
+          'value': current,
+          'updated_at': DateTime.now().toIso8601String(),
+        });
+      } catch (error, stack) {
+        AppLogger.warning('courseSections.remoteSave', error, stack);
+      }
     }
   }
 }

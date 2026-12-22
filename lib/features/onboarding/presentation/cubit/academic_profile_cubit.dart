@@ -176,6 +176,10 @@ class AcademicProfileState extends Equatable {
 
   Set<String> newlySatisfiedPrerequisites(Set<String> selection) {
     final result = <String>{};
+    final projectedCredits = completedCredits +
+        EeluCoursesCatalog.allCourses
+            .where((c) => selection.contains(c.code) && !hasPassed(c.code))
+            .fold<int>(0, (sum, c) => sum + c.credits);
     for (var year = 1; year <= 4; year++) {
       for (var term = 1; term <= 2; term++) {
         final courses = EeluCoursesCatalog.getCoursesForSemester(
@@ -189,6 +193,7 @@ class AcademicProfileState extends Equatable {
             continue;
           }
           if (!meetsPrerequisites(course) &&
+              projectedCredits >= course.minEarnedCredits &&
               course.prerequisites.every(
                 (code) => hasPassed(code) || selection.contains(code),
               )) {
@@ -559,35 +564,36 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
         throw StateError('Sign in again to save your registration.');
       }
       if (next.isFirstYear) {
-        // The server profile RPC/trigger rejects course-less profiles
-        // (P0001), and a reused student ID raises 23505 before that.
-        // First-years complete setup with no courses (Admin registers
-        // them), so never block setup on the server: save the record
-        // row directly so Admin/Advisor can see the student, and keep
-        // the profile locally. Verified against live Supabase.
-        final record = {
-          'owner': user.id,
-          'id': next.studentId,
-          'name': next.studentName,
-          'email': user.email ?? '',
-          'major': next.majorDepartment,
-          'level': next.academicYear,
-          'courses': <String>[],
-          'gpa': next.cumulativeGpa,
-        };
         try {
-          await client.from('student_records').upsert(record);
+          await client.rpc(
+            'submit_profile',
+            params: {
+              'payload': next.toJson(),
+              'grade_average': next.cumulativeGpa,
+            },
+          );
         } catch (error, stack) {
-          // Same account re-saving, or the ID already exists: update
-          // this account's own row; if another account owns the ID,
-          // RLS hides it and setup still completes locally.
+          final record = {
+            'owner': user.id,
+            'id': next.studentId,
+            'name': next.studentName,
+            'email': user.email ?? '',
+            'major': next.majorDepartment,
+            'level': next.academicYear,
+            'courses': <String>[],
+            'gpa': next.cumulativeGpa,
+          };
           try {
-            await client
-                .from('student_records')
-                .update(record)
-                .eq('owner', user.id);
+            await client.from('student_records').upsert(record);
           } catch (_) {
-            AppLogger.warning('profile.firstYearRecord', error, stack);
+            try {
+              await client
+                  .from('student_records')
+                  .update(record)
+                  .eq('owner', user.id);
+            } catch (_) {
+              AppLogger.warning('profile.firstYearRecord', error, stack);
+            }
           }
         }
       } else {
@@ -615,6 +621,29 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
     }
     emit(next);
     _persistState(next);
+  }
+
+  void syncRemoteRegistrationState({
+    RegistrationStatus? status,
+    Set<String>? courses,
+    String? advisorName,
+  }) {
+    final nextStatus = status ?? state.registrationStatus;
+    final nextCourses = courses ?? state.currentTermCourseCodes;
+    final nextAdvisor = advisorName ?? state.academicAdvisor;
+    if (nextStatus == state.registrationStatus &&
+        nextCourses.length == state.currentTermCourseCodes.length &&
+        nextCourses.containsAll(state.currentTermCourseCodes) &&
+        nextAdvisor == state.academicAdvisor) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        registrationStatus: nextStatus,
+        currentTermCourseCodes: nextCourses,
+        academicAdvisor: nextAdvisor,
+      ),
+    );
   }
 
   void updateStudentName(String name) {

@@ -3,9 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/registration/registration_policy.dart';
+import '../../../../core/services/university_database_service.dart';
+import '../../../../core/utils/friendly_error.dart';
 import '../../../academic_copilot/presentation/widgets/crowdsourced_notes_view.dart';
 import '../../../academic_copilot/presentation/widgets/peer_matching_view.dart';
 import '../../../academic_copilot/presentation/widgets/skill_tree_career_view.dart';
+import '../../../onboarding/data/models/academic_course.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 class AcademicRecommendationsHubScreen extends StatefulWidget {
@@ -19,10 +23,27 @@ class AcademicRecommendationsHubScreen extends StatefulWidget {
 class _AcademicRecommendationsHubScreenState
     extends State<AcademicRecommendationsHubScreen> {
   int _selectedFilterIndex = 0;
-  final Set<String> _enrolledCourses = {};
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  String _selectedCategoryFilter = 'ALL'; // ALL, RETAKES, BOOSTERS, PROJECTS
+  String _selectedCategoryFilter = 'ALL'; // ALL, RETAKES, CURRENT, SELECTED
+  Map<String, bool> _sectionStatuses = const {};
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSectionStatuses();
+  }
+
+  Future<void> _loadSectionStatuses() async {
+    try {
+      final statuses =
+          await UniversityDatabaseService.instance.getCourseSectionStatuses();
+      if (mounted) {
+        setState(() => _sectionStatuses = statuses);
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -31,13 +52,15 @@ class _AcademicRecommendationsHubScreenState
   }
 
   void _showFilterCategoryModal(BuildContext context, AppStrings s) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusModal)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppDimensions.radiusModal),
+          ),
         ),
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -56,24 +79,56 @@ class _AcademicRecommendationsHubScreenState
             ),
             const SizedBox(height: 16),
             Text(
-              s.isArabic ? 'تصفية التوصيات الأكاديمية' : 'Filter Recommendations',
+              s.isArabic
+                  ? 'تصفية المقررات المؤهلة'
+                  : 'Filter Eligible Courses',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            _buildCategoryOption(ctx, 'ALL', s.isArabic ? 'جميع المقررات المقترحة' : 'All Recommended Courses', Icons.all_inclusive),
-            _buildCategoryOption(ctx, 'RETAKES', s.isArabic ? 'أولوية مقررات الإعادة والرسوب' : 'Retake Priority Courses', Icons.warning_amber_rounded),
-            _buildCategoryOption(ctx, 'BOOSTERS', s.isArabic ? 'المقررات الرافعة للمعدل (GPA Boosters)' : 'GPA Booster Electives', Icons.trending_up),
-            _buildCategoryOption(ctx, 'PROJECTS', s.isArabic ? 'مشاريع التخرج والعملي' : 'Graduation Projects & Labs', Icons.assignment_outlined),
+            _buildCategoryOption(
+              ctx,
+              'ALL',
+              s.isArabic ? 'جميع المقررات المؤهلة' : 'All Eligible Courses',
+              Icons.all_inclusive,
+            ),
+            _buildCategoryOption(
+              ctx,
+              'RETAKES',
+              s.isArabic
+                  ? 'مقررات سابقة متبقية / إعادة'
+                  : 'Earlier Term & Retake Courses',
+              Icons.warning_amber_rounded,
+            ),
+            _buildCategoryOption(
+              ctx,
+              'CURRENT',
+              s.isArabic ? 'مقررات الفصل الحالي' : 'Designated Current Term',
+              Icons.school_outlined,
+            ),
+            _buildCategoryOption(
+              ctx,
+              'SELECTED',
+              s.isArabic ? 'المقررات المختارة في خطتي' : 'Selected in My Plan',
+              Icons.check_circle_outline,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildCategoryOption(BuildContext ctx, String key, String label, IconData icon) {
+  Widget _buildCategoryOption(
+    BuildContext ctx,
+    String key,
+    String label,
+    IconData icon,
+  ) {
     final isSelected = _selectedCategoryFilter == key;
     return ListTile(
-      leading: Icon(icon, color: isSelected ? AppColors.primaryRoyalBlue : AppColors.textMuted),
+      leading: Icon(
+        icon,
+        color: isSelected ? AppColors.primaryRoyalBlue : AppColors.textMuted,
+      ),
       title: Text(
         label,
         style: TextStyle(
@@ -82,7 +137,9 @@ class _AcademicRecommendationsHubScreenState
           color: isSelected ? AppColors.primaryRoyalBlue : AppColors.textMain,
         ),
       ),
-      trailing: isSelected ? const Icon(Icons.check, color: AppColors.primaryRoyalBlue, size: 20) : null,
+      trailing: isSelected
+          ? const Icon(Icons.check, color: AppColors.primaryRoyalBlue, size: 20)
+          : null,
       onTap: () {
         setState(() => _selectedCategoryFilter = key);
         Navigator.pop(ctx);
@@ -90,53 +147,106 @@ class _AcademicRecommendationsHubScreenState
     );
   }
 
-  void _toggleEnrollment(String courseCode, String courseName, AppStrings s, [String rawCode = '']) {
-    if (rawCode.isNotEmpty) {
-      context.read<AcademicProfileCubit>().toggleCurrentTermCourse(rawCode);
+  void _toggleEnrollment(
+    AcademicCourse course,
+    AppStrings s,
+    AcademicProfileState profileState,
+  ) {
+    if (!profileState.canSelfRegister) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            s.isArabic
+                ? 'التسجيل مقفل حالياً أو تتولى الإدارة تسجيل الفرقة الأولى.'
+                : 'Registration is locked or Admin-managed for first year.',
+          ),
+        ),
+      );
+      return;
     }
-    setState(() {
-      if (_enrolledCourses.contains(courseCode)) {
-        _enrolledCourses.remove(courseCode);
-      } else {
-        _enrolledCourses.add(courseCode);
-      }
-    });
+    final isClosed = _sectionStatuses[course.code] == false;
+    final alreadyAdded =
+        profileState.currentTermCourseCodes.contains(course.code);
+    if (!alreadyAdded && isClosed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            s.isArabic
+                ? 'شعبة المقرر ${course.code} مغلقة حالياً من قِبل الإدارة.'
+                : 'Course section ${course.code} is currently closed by Admin.',
+          ),
+          backgroundColor: AppColors.destructiveRed,
+        ),
+      );
+      return;
+    }
 
-    final isEnrolled = _enrolledCourses.contains(courseCode) ||
-        (rawCode.isNotEmpty &&
-            context.read<AcademicProfileCubit>().state.currentTermCourseCodes.contains(rawCode));
+    context.read<AcademicProfileCubit>().toggleCurrentTermCourse(course.code);
+    final nowSelected = !alreadyAdded;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          isEnrolled
-              ? '$courseName: ${s.addedToPlan}'
-              : '$courseName: ${s.cancel}',
+          nowSelected
+              ? '${course.localizedName(s.isArabic)}: ${s.addedToPlan}'
+              : '${course.localizedName(s.isArabic)}: ${s.cancel}',
         ),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isEnrolled ? AppColors.accentTeal : AppColors.textMain,
+        backgroundColor: nowSelected ? AppColors.accentTeal : AppColors.textMain,
         duration: const Duration(seconds: 2),
       ),
     );
   }
 
+  Future<void> _submitPlanToAdvisor(bool ar) async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await context.read<AcademicProfileCubit>().completeSetup();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ar
+                ? 'تم حفظ وإرسال خطة المقررات للمرشد الأكاديمي بنجاح 🟢'
+                : 'Semester plan saved and submitted to advisor 🟢',
+          ),
+          backgroundColor: AppColors.accentTeal,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e is FormatException ? e.message : friendlyError(e)),
+          backgroundColor: AppColors.destructiveRed,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   void _showCourseDetails(
     BuildContext context, {
-    required String code,
-    required String title,
-    required String instructor,
-    required String time,
-    required String match,
-    required String boost,
+    required AcademicCourse course,
+    required AcademicProfileState profileState,
+    required bool isCarryOver,
     required AppStrings s,
   }) {
-    showModalBottomSheet(
+    final ar = s.isArabic;
+    final isEnrolled = profileState.currentTermCourseCodes.contains(course.code);
+    final isClosed = _sectionStatuses[course.code] == false;
+
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusModal)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppDimensions.radiusModal),
+          ),
         ),
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -158,7 +268,7 @@ class _AcademicRecommendationsHubScreenState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  code,
+                  '${course.code} • ${course.credits} ${ar ? 'ساعات معتمدة' : 'Credits'}',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -166,17 +276,28 @@ class _AcademicRecommendationsHubScreenState
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
-                    color: AppColors.accentTealLight,
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+                    color: isCarryOver
+                        ? const Color(0xFFFEE2E2)
+                        : AppColors.accentTealLight,
+                    borderRadius: BorderRadius.circular(
+                      AppDimensions.radiusPill,
+                    ),
                   ),
                   child: Text(
-                    match,
-                    style: const TextStyle(
+                    isCarryOver
+                        ? (ar ? 'متبقي من فصل سابق' : 'Earlier Term')
+                        : (ar ? 'خطة الفصل الحالي' : 'Current Term'),
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.accentTeal,
+                      color: isCarryOver
+                          ? AppColors.destructiveRed
+                          : AppColors.accentTeal,
                     ),
                   ),
                 ),
@@ -184,50 +305,60 @@ class _AcademicRecommendationsHubScreenState
             ),
             const SizedBox(height: 8),
             Text(
-              title,
+              course.localizedName(ar),
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textMain,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              '$instructor • $time',
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textMuted,
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 8),
-            Text(
-              s.isArabic ? 'تحليل التوصية الذكية' : 'AI Recommendation Rationale',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-            ),
             const SizedBox(height: 6),
             Text(
-              s.isArabic
-                  ? 'هذا المقرر يتوافق بشكل ممتاز مع مسارك في نظم معلومات الأعمال ويوفر فرصة رفع للمعدل التراكمي بمقدار $boost.'
-                  : 'This elective course highly aligns with your Business Information Systems curriculum trajectory and gives a predicted GPA boost of $boost.',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted, height: 1.4),
+              '${course.department} • ${course.category}',
+              style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
             ),
+            const SizedBox(height: 12),
+            Text(
+              '${ar ? 'المتطلبات السابقة:' : 'Prerequisites:'} '
+              '${course.prerequisites.isEmpty ? (ar ? 'لا يوجد' : 'None') : course.prerequisites.join(', ')}',
+              style: const TextStyle(fontSize: 12.5, color: AppColors.textMain),
+            ),
+            if (isClosed) ...[
+              const SizedBox(height: 10),
+              Text(
+                ar
+                    ? 'تنبيه: شعبة هذا المقرر مغلقة حالياً من قِبل الإدارة.'
+                    : 'Notice: This course section is currently closed by Admin.',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.destructiveRed,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  _toggleEnrollment(code, title, s);
-                },
+                key: ValueKey('details-enroll-${course.code}'),
+                onPressed: profileState.canSelfRegister && (!isClosed || isEnrolled)
+                    ? () {
+                        Navigator.pop(ctx);
+                        _toggleEnrollment(course, s, profileState);
+                      }
+                    : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryRoyalBlue,
+                  backgroundColor: isEnrolled
+                      ? AppColors.accentTeal
+                      : AppColors.primaryRoyalBlue,
                 ),
                 child: Text(
-                  _enrolledCourses.contains(code) ? s.addedToPlan : s.addToSemesterPlan,
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  isEnrolled ? s.addedToPlan : s.addToSemesterPlan,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -241,9 +372,40 @@ class _AcademicRecommendationsHubScreenState
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
+    final ar = s.isArabic;
 
     return BlocBuilder<AcademicProfileCubit, AcademicProfileState>(
       builder: (context, profileState) {
+        final eligible = profileState.eligibleTermCourses;
+        final designatedCodes =
+            profileState.designatedTermCourses.map((c) => c.code).toSet();
+        final failedCodes =
+            profileState.getFailedOrUnpassedCourses().map((c) => c.code).toSet();
+
+        var displayedCourses = eligible;
+        if (_selectedCategoryFilter == 'RETAKES') {
+          displayedCourses = displayedCourses
+              .where((c) => !designatedCodes.contains(c.code))
+              .toList();
+        } else if (_selectedCategoryFilter == 'CURRENT') {
+          displayedCourses = displayedCourses
+              .where((c) => designatedCodes.contains(c.code))
+              .toList();
+        } else if (_selectedCategoryFilter == 'SELECTED') {
+          displayedCourses = displayedCourses
+              .where((c) => profileState.currentTermCourseCodes.contains(c.code))
+              .toList();
+        }
+
+        if (_searchQuery.isNotEmpty) {
+          displayedCourses = displayedCourses.where((c) {
+            return c.code.toLowerCase().contains(_searchQuery) ||
+                c.nameEn.toLowerCase().contains(_searchQuery) ||
+                c.nameAr.toLowerCase().contains(_searchQuery) ||
+                c.department.toLowerCase().contains(_searchQuery);
+          }).toList();
+        }
+
         return Scaffold(
           backgroundColor: AppColors.scaffoldBackground,
           appBar: AppBar(
@@ -291,11 +453,13 @@ class _AcademicRecommendationsHubScreenState
                 ),
                 const SizedBox(height: 14),
 
-                // 1. Search Box with Filter Icon
+                // Search Box with Filter Icon
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusInput),
+                    borderRadius: BorderRadius.circular(
+                      AppDimensions.radiusInput,
+                    ),
                     border: Border.all(color: AppColors.borderSubtle),
                     boxShadow: AppDimensions.cardShadow,
                   ),
@@ -308,14 +472,25 @@ class _AcademicRecommendationsHubScreenState
                     },
                     decoration: InputDecoration(
                       hintText: s.searchElectivesHint,
-                      hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.textLight),
-                      prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textMuted),
+                      hintStyle: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textLight,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        size: 20,
+                        color: AppColors.textMuted,
+                      ),
                       suffixIcon: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (_searchQuery.isNotEmpty)
                             IconButton(
-                              icon: const Icon(Icons.clear, size: 18, color: AppColors.textMuted),
+                              icon: const Icon(
+                                Icons.clear,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
                               onPressed: () {
                                 setState(() {
                                   _searchController.clear();
@@ -348,13 +523,16 @@ class _AcademicRecommendationsHubScreenState
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 14),
 
-                // 2. Filter Tabs
+                // Filter Tabs
                 _buildFilterTabs(s),
                 const SizedBox(height: 16),
 
@@ -368,222 +546,168 @@ class _AcademicRecommendationsHubScreenState
                   const PeerMatchingView(),
                   const SizedBox(height: 20),
                 ] else ...[
-                  // Dynamic Recommendation List & Filtering
-                  () {
-                    final List<_RecommendationCardData> allCards = [
-                      ...profileState.getFailedOrUnpassedCourses().map((course) => _RecommendationCardData(
-                            rawCode: course.code,
-                            matchBadge: s.isArabic ? 'أولوية 100%' : '100% Retake Priority',
-                            matchColor: AppColors.destructiveRed,
-                            matchBg: const Color(0xFFFEE2E2),
-                            tag: s.isArabic ? 'إعادة مادة' : 'Retake Required',
-                            tagColor: const Color(0xFF991B1B),
-                            tagBg: const Color(0xFFFEE2E2),
-                            courseCode: '${course.code} • ${course.credits} Credits',
-                            title: course.localizedName(s.isArabic),
-                            instructor: s.isArabic ? 'هيئة التدريس' : 'Faculty Instructor',
-                            time: '9:00 AM',
-                            boost: '+0.15 GPA Boost',
-                            department: course.department,
-                            isBooster: true,
-                            isRetake: true,
-                            alertText: s.isArabic
-                                ? 'مقرر من سنوات سابقة يجب اجتيازه لمعادلة متطلبات التخرج'
-                                : 'Unpassed course from previous term; mandatory for graduation audit.',
-                          )),
-                      _RecommendationCardData(
-                        rawCode: 'MGT201',
-                        matchBadge: '94% ${s.match}',
-                        matchColor: AppColors.accentTeal,
-                        matchBg: AppColors.accentTealLight,
-                        tag: s.intermediate,
-                        tagColor: AppColors.purpleTag,
-                        tagBg: AppColors.purpleTagBg,
-                        courseCode: 'BIS-402 • 3 Credits',
-                        title: s.isArabic ? 'إدارة الموارد البشرية' : 'Human Resource Management',
-                        instructor: s.isArabic ? 'د. محمود' : 'Dr. Mahmoud',
-                        time: '10:00 AM',
-                        boost: '+0.08 GPA Boost',
-                        department: s.bisDepartment,
-                        isBooster: false,
-                      ),
-                      _RecommendationCardData(
-                        rawCode: 'MGT202',
-                        matchBadge: '91% ${s.match}',
-                        matchColor: AppColors.accentTeal,
-                        matchBg: AppColors.accentTealLight,
-                        tag: s.advanced,
-                        tagColor: AppColors.purpleTag,
-                        tagBg: AppColors.purpleTagBg,
-                        courseCode: 'BIS-405 • 3 Credits',
-                        title: s.isArabic ? 'إدارة الإنتاج والعمليات' : 'Production and Operation management',
-                        instructor: s.isArabic ? 'أ.د. هاني' : 'Prof. Hany',
-                        time: '2:00 PM',
-                        boost: '+0.06 GPA Boost',
-                        department: s.bisDepartment,
-                        isBooster: false,
-                      ),
-                      _RecommendationCardData(
-                        rawCode: 'PRJ401',
-                        matchBadge: 'GPA Booster • 80% ${s.match}',
-                        matchColor: const Color(0xFFB45309),
-                        matchBg: const Color(0xFFFEF3C7),
-                        tag: s.project,
-                        tagColor: const Color(0xFF166534),
-                        tagBg: const Color(0xFFDCFCE7),
-                        courseCode: 'PRJ401 • 3 Credits',
-                        title: s.isArabic ? 'مشروع التخرج - 1' : 'Graduation Project-1',
-                        instructor: s.isArabic ? 'د. سارة' : 'Dr. Sarah',
-                        time: '1:30 PM',
-                        boost: '+0.10 GPA Boost',
-                        department: s.bisDepartment,
-                        isBooster: true,
-                        alertText: s.mathAlertSolution,
-                      ),
-                    ];
-
-                    var displayedCards = allCards;
-                    if (_selectedCategoryFilter == 'RETAKES') {
-                      displayedCards = displayedCards.where((c) => c.isRetake).toList();
-                    } else if (_selectedCategoryFilter == 'BOOSTERS') {
-                      displayedCards = displayedCards.where((c) => c.isBooster).toList();
-                    } else if (_selectedCategoryFilter == 'PROJECTS') {
-                      displayedCards = displayedCards.where((c) => c.tag == s.project || c.rawCode.startsWith('PRJ')).toList();
-                    }
-
-                    if (_searchQuery.isNotEmpty) {
-                      displayedCards = displayedCards.where((c) =>
-                        c.title.toLowerCase().contains(_searchQuery) ||
-                        c.courseCode.toLowerCase().contains(_searchQuery) ||
-                        c.rawCode.toLowerCase().contains(_searchQuery) ||
-                        c.department.toLowerCase().contains(_searchQuery)
-                      ).toList();
-                    }
-
-                    return Column(
+                  // Shared plan summary + Submit to Advisor action
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                    ),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Active Filter Badge if filtered
-                        if (_selectedCategoryFilter != 'ALL' || _searchQuery.isNotEmpty)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.filter_list, size: 16, color: AppColors.primaryRoyalBlue),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    s.isArabic
-                                        ? 'تمت التصفية: ${_searchQuery.isNotEmpty ? "بحث عن: $_searchQuery" : ""} ${_selectedCategoryFilter != "ALL" ? "[فئة: $_selectedCategoryFilter]" : ""}'
-                                        : 'Filtered: ${_searchQuery.isNotEmpty ? "Query: $_searchQuery" : ""} ${_selectedCategoryFilter != "ALL" ? "[$_selectedCategoryFilter]" : ""}',
-                                    style: const TextStyle(fontSize: 11.5, color: AppColors.primaryRoyalBlue, fontWeight: FontWeight.bold),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${profileState.academicYear} • ${ar ? 'الترم' : 'Term'} ${profileState.currentSemesterNumber} • ${profileState.currentTermCredits} Cr',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primaryNavyDeep,
                                 ),
-                                InkWell(
-                                  onTap: () {
-                                    setState(() {
-                                      _searchController.clear();
-                                      _searchQuery = '';
-                                      _selectedCategoryFilter = 'ALL';
-                                    });
-                                  },
-                                  child: const Icon(Icons.close, size: 16, color: AppColors.primaryRoyalBlue),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        if (profileState.passedCoursesWithGrades.isEmpty && profileState.currentTermCourseCodes.isEmpty && _searchQuery.isEmpty)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 14),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.info_outline, size: 18, color: AppColors.primaryRoyalBlue),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    s.isArabic
-                                        ? 'توصيات عامة مقترحة من الكلية • أكمل إعداد سجلك الأكاديمي لتخصيص التوصيات بدقة حسب مستواك.'
-                                        : 'Sample recommended electives • Complete your academic setup to personalize recommendations based on your performance.',
-                                    style: const TextStyle(fontSize: 11, color: AppColors.primaryRoyalBlue, fontWeight: FontWeight.w600),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        if (displayedCards.isEmpty)
-                          Container(
-                            padding: const EdgeInsets.all(28),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-                              border: Border.all(color: AppColors.borderSubtle),
-                            ),
-                            child: Column(
-                              children: [
-                                const Icon(Icons.search_off_rounded, size: 44, color: AppColors.textMuted),
-                                const SizedBox(height: 10),
-                                Text(
-                                  s.isArabic ? 'لم يتم العثور على مقررات مطابقة للبحث' : 'No courses matching search',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textMain),
-                                ),
-                                const SizedBox(height: 6),
-                                TextButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      _searchController.clear();
-                                      _searchQuery = '';
-                                      _selectedCategoryFilter = 'ALL';
-                                    });
-                                  },
-                                  child: Text(s.isArabic ? 'إلغاء التصفية وإظهار الكل' : 'Clear search and show all'),
-                                ),
-                              ],
-                            ),
-                          )
-                        else
-                          ...displayedCards.map((card) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12.0),
-                              child: _buildRecommendationCard(
-                                s: s,
-                                profileState: profileState,
-                                rawCode: card.rawCode,
-                                matchBadge: card.matchBadge,
-                                matchColor: card.matchColor,
-                                matchBg: card.matchBg,
-                                tag: card.tag,
-                                tagColor: card.tagColor,
-                                tagBg: card.tagBg,
-                                courseCode: card.courseCode,
-                                title: card.title,
-                                instructor: card.instructor,
-                                time: card.time,
-                                boost: card.boost,
-                                department: card.department,
-                                isBooster: card.isBooster,
-                                alertText: card.alertText,
                               ),
-                            );
-                          }),
-                        const SizedBox(height: 16),
+                            ),
+                            Text(
+                              RegistrationPolicy.statusValue(
+                                profileState.registrationStatus,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryRoyalBlue,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (!profileState.canSelfRegister) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            profileState.isFirstYear
+                                ? (ar
+                                    ? 'تسجيل مقررات الفرقة الأولى يتم بواسطة إدارة الكلية.'
+                                    : 'First-year course registration is managed by Admin.')
+                                : (ar
+                                    ? 'خطة الترم مرسلة أو معتمدة حالياً (للعرض فقط).'
+                                    : 'Current semester plan is submitted/locked (view-only).'),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 8),
+                          FilledButton.icon(
+                            onPressed: _submitting
+                                ? null
+                                : () => _submitPlanToAdvisor(ar),
+                            icon: const Icon(Icons.send_rounded, size: 16),
+                            label: Text(
+                              ar
+                                  ? 'حفظ وإرسال الخطة للمرشد الأكاديمي'
+                                  : 'Save & Submit Plan to Advisor',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    );
-                  }(),
+                    ),
+                  ),
+
+                  if (profileState.isSummer)
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusCard,
+                        ),
+                        border: Border.all(color: AppColors.borderSubtle),
+                      ),
+                      child: Text(
+                        ar
+                            ? 'مقررات الفصل الصيفي غير متاحة حتى يتم نشر الجدول الرسمي من الكلية.'
+                            : 'Summer term offerings are unavailable until published by the university.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    )
+                  else if (displayedCourses.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(28),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusCard,
+                        ),
+                        border: Border.all(color: AppColors.borderSubtle),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.search_off_rounded,
+                            size: 44,
+                            color: AppColors.textMuted,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            ar
+                                ? 'لا توجد مقررات مؤهلة مطابقة'
+                                : 'No matching eligible courses',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: AppColors.textMain,
+                            ),
+                          ),
+                          if (_selectedCategoryFilter != 'ALL' ||
+                              _searchQuery.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            TextButton(
+                              onPressed: () {
+                                setState(() {
+                                  _searchController.clear();
+                                  _searchQuery = '';
+                                  _selectedCategoryFilter = 'ALL';
+                                });
+                              },
+                              child: Text(
+                                ar
+                                    ? 'إلغاء التصفية وإظهار الكل'
+                                    : 'Clear search and show all',
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    )
+                  else
+                    ...displayedCourses.map((course) {
+                      final isCarryOver = !designatedCodes.contains(course.code);
+                      final isRetake = failedCodes.contains(course.code);
+                      final isClosed = _sectionStatuses[course.code] == false;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12.0),
+                        child: _buildCourseCard(
+                          s: s,
+                          profileState: profileState,
+                          course: course,
+                          isCarryOver: isCarryOver,
+                          isRetake: isRetake,
+                          isClosed: isClosed,
+                        ),
+                      );
+                    }),
+                  const SizedBox(height: 16),
                 ],
               ],
             ),
@@ -608,19 +732,20 @@ class _AcademicRecommendationsHubScreenState
           return Padding(
             padding: const EdgeInsets.only(right: 8.0),
             child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  _selectedFilterIndex = index;
-                });
-              },
+              onTap: () => setState(() => _selectedFilterIndex = index),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected ? AppColors.primaryRoyalBlue : Colors.white,
                   borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
                   border: Border.all(
-                    color: isSelected ? AppColors.primaryRoyalBlue : AppColors.borderSubtle,
+                    color: isSelected
+                        ? AppColors.primaryRoyalBlue
+                        : AppColors.borderSubtle,
                   ),
                   boxShadow: isSelected
                       ? [
@@ -648,35 +773,30 @@ class _AcademicRecommendationsHubScreenState
     );
   }
 
-  Widget _buildRecommendationCard({
+  Widget _buildCourseCard({
     required AppStrings s,
     required AcademicProfileState profileState,
-    required String rawCode,
-    required String matchBadge,
-    required Color matchColor,
-    required Color matchBg,
-    required String tag,
-    required Color tagColor,
-    required Color tagBg,
-    required String courseCode,
-    required String title,
-    required String instructor,
-    required String time,
-    required String boost,
-    required String department,
-    required bool isBooster,
-    String? alertText,
+    required AcademicCourse course,
+    required bool isCarryOver,
+    required bool isRetake,
+    required bool isClosed,
   }) {
-    final isEnrolled = _enrolledCourses.contains(courseCode) ||
-        profileState.currentTermCourseCodes.contains(rawCode);
+    final ar = s.isArabic;
+    final isEnrolled =
+        profileState.currentTermCourseCodes.contains(course.code);
 
     return Container(
+      key: ValueKey('recommendation-${course.code}'),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
         border: Border.all(
-          color: isBooster ? const Color(0xFFFDE68A) : AppColors.borderSubtle,
-          width: isBooster ? 1.5 : 1,
+          color: isRetake
+              ? const Color(0xFFFDE68A)
+              : isEnrolled
+              ? AppColors.accentTeal
+              : AppColors.borderSubtle,
+          width: (isRetake || isEnrolled) ? 1.5 : 1,
         ),
         boxShadow: AppDimensions.cardShadow,
       ),
@@ -684,7 +804,6 @@ class _AcademicRecommendationsHubScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Badges
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -694,40 +813,52 @@ class _AcademicRecommendationsHubScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: matchBg,
+                  color: isCarryOver
+                      ? const Color(0xFFFEE2E2)
+                      : AppColors.accentTealLight,
                   borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
                 ),
                 child: Text(
-                  matchBadge,
+                  isRetake
+                      ? (ar ? 'إعادة مطلوبة' : 'Retake Required')
+                      : isCarryOver
+                      ? (ar ? 'متبقية من فصل سابق' : 'Earlier Term')
+                      : (ar ? 'مقرر مؤهل للفصل' : 'Eligible Course'),
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
-                    color: matchColor,
+                    color: isCarryOver
+                        ? AppColors.destructiveRed
+                        : AppColors.accentTeal,
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: tagBg,
+                  color: isClosed
+                      ? const Color(0xFFFEE2E2)
+                      : AppColors.purpleTagBg,
                   borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
                 ),
                 child: Text(
-                  tag,
+                  isClosed
+                      ? (ar ? 'شعبة مغلقة' : 'Section Closed')
+                      : course.category,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: tagColor,
+                    color: isClosed
+                        ? AppColors.destructiveRed
+                        : AppColors.purpleTag,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-
-          // Course Code
           Text(
-            courseCode,
+            '${course.code} • ${course.credits} ${ar ? 'ساعات معتمدة' : 'Credits'}',
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -735,46 +866,33 @@ class _AcademicRecommendationsHubScreenState
             ),
           ),
           const SizedBox(height: 2),
-
-          // Course Title
           Text(
-            title,
+            course.localizedName(ar),
             style: const TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w800,
               color: AppColors.textMain,
             ),
           ),
-          const SizedBox(height: 4),
-
-          // Instructor & Time
-          Text(
-            '$instructor • $time',
-            style: const TextStyle(
-              fontSize: 11.5,
-              color: AppColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Predicted boost & Department
+          const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
-                  'Predicted: $boost',
+                  course.prerequisites.isEmpty
+                      ? (ar ? 'بدون متطلب سابق' : 'No prerequisites')
+                      : '${ar ? 'المتطلبات:' : 'Prereqs:'} ${course.prerequisites.join(', ')}',
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.accentTeal,
+                    color: AppColors.textMuted,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
-                department,
+                course.department,
                 style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w500,
@@ -783,54 +901,28 @@ class _AcademicRecommendationsHubScreenState
               ),
             ],
           ),
-
-          // Optional Warning/Booster Alert Banner
-          if (alertText != null) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFDE68A)),
-              ),
-              child: Text(
-                alertText,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFB45309),
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: 12),
-
-          // Action Buttons: "+ Add to Semester Plan" and "Info"
           Row(
             children: [
               Expanded(
                 child: SizedBox(
                   height: 38,
                   child: ElevatedButton(
-                    onPressed: () => _toggleEnrollment(courseCode, title, s, rawCode),
+                    key: ValueKey('enroll-${course.code}'),
+                    onPressed: profileState.canSelfRegister && (!isClosed || isEnrolled)
+                        ? () => _toggleEnrollment(course, s, profileState)
+                        : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: isEnrolled
                           ? AppColors.accentTeal
-                          : isBooster
-                              ? const Color(0xFF0F766E)
-                              : AppColors.primaryNavyDeep,
+                          : AppColors.primaryNavyDeep,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     child: Text(
-                      isEnrolled
-                          ? s.addedToPlan
-                          : isBooster
-                              ? s.strategicEnrollRecommended
-                              : s.addToSemesterPlan,
+                      isEnrolled ? s.addedToPlan : s.addToSemesterPlan,
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -844,14 +936,12 @@ class _AcademicRecommendationsHubScreenState
               SizedBox(
                 height: 38,
                 child: OutlinedButton(
+                  key: ValueKey('info-${course.code}'),
                   onPressed: () => _showCourseDetails(
                     context,
-                    code: courseCode,
-                    title: title,
-                    instructor: instructor,
-                    time: time,
-                    match: matchBadge,
-                    boost: boost,
+                    course: course,
+                    profileState: profileState,
+                    isCarryOver: isCarryOver,
                     s: s,
                   ),
                   style: OutlinedButton.styleFrom(
@@ -877,42 +967,3 @@ class _AcademicRecommendationsHubScreenState
     );
   }
 }
-
-class _RecommendationCardData {
-  final String rawCode;
-  final String matchBadge;
-  final Color matchColor;
-  final Color matchBg;
-  final String tag;
-  final Color tagColor;
-  final Color tagBg;
-  final String courseCode;
-  final String title;
-  final String instructor;
-  final String time;
-  final String boost;
-  final String department;
-  final bool isBooster;
-  final String? alertText;
-  final bool isRetake;
-
-  _RecommendationCardData({
-    required this.rawCode,
-    required this.matchBadge,
-    required this.matchColor,
-    required this.matchBg,
-    required this.tag,
-    required this.tagColor,
-    required this.tagBg,
-    required this.courseCode,
-    required this.title,
-    required this.instructor,
-    required this.time,
-    required this.boost,
-    required this.department,
-    required this.isBooster,
-    this.alertText,
-    this.isRetake = false,
-  });
-}
-

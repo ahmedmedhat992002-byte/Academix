@@ -5,17 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/onboarding/data/models/academic_course.dart';
 import '../../features/timetable/data/official_exam_schedule.dart';
+import '../config/supabase_config.dart';
+import '../logging/app_logger.dart';
 
-/// Local, Admin-only edits to major study plans and the exam schedule.
+/// Admin-only edits to major study plans and the exam schedule.
 ///
 /// The bundled catalog / official exam PDF stay the defaults. When an Admin
-/// edits a plan course or an exam, the edited version is stored locally in
-/// SharedPreferences and every view that reads through this service (catalog
-/// lookups, semester plan, exam schedule modal) shows the Admin version.
-/// Clearing the overrides restores the bundled/official data.
-///
-/// Note: this is local storage on the Admin's device, like the rest of the
-/// app's local workflows; it is not server-enforced yet.
+/// edits a plan course or an exam, the edited version is persisted locally AND
+/// synced to Supabase (`college_settings`) so students and advisors see it.
 class AdminOverridesService {
   AdminOverridesService._();
 
@@ -34,42 +31,108 @@ class AdminOverridesService {
   static bool get isLoaded => _loaded;
   static bool get hasExamOverride => _examsOverride != null;
 
+  static bool get _hasLiveSupabase =>
+      !SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null;
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final examsJson = prefs.getString(_examsKey);
     if (examsJson != null) {
-      _examsOverride = [
-        for (final e in jsonDecode(examsJson) as List)
-          OfficialExam(
-            date: DateTime.parse((e as Map)['date'] as String),
-            session: e['session'] as int,
-            courseName: e['courseName'] as String,
-          ),
-      ];
+      _applyExamsList(jsonDecode(examsJson) as List);
     }
     final coursesJson = prefs.getString(_coursesKey);
     if (coursesJson != null) {
-      _courseOverrides = {
-        for (final entry
-            in (jsonDecode(coursesJson) as Map<String, dynamic>).entries)
-          entry.key: Map<String, dynamic>.from(entry.value as Map),
-      };
+      _applyCoursesMap(coursesJson);
     }
     final planJson = prefs.getString(_planKey);
     if (planJson != null) {
-      _planOverrides = {
-        for (final entry
-            in (jsonDecode(planJson) as Map<String, dynamic>).entries)
-          entry.key: [for (final c in entry.value as List) c as String],
-      };
+      _applyPlanMap(planJson);
     }
     _loaded = true;
+    await syncFromServer();
     revision.value++;
+  }
+
+  static Future<void> syncFromServer() async {
+    if (!_hasLiveSupabase) return;
+    try {
+      final rows = await SupabaseConfig.client!
+          .from('college_settings')
+          .select('key, value')
+          .inFilter('key', [_examsKey, _coursesKey, _planKey]);
+      final prefs = await SharedPreferences.getInstance();
+      for (final row in rows) {
+        final key = row['key']?.toString();
+        final value = row['value'];
+        if (key == _examsKey && value is List) {
+          _applyExamsList(value);
+          await prefs.setString(_examsKey, jsonEncode(value));
+        } else if (key == _coursesKey && value is Map) {
+          _applyCoursesMap(jsonEncode(value));
+          await prefs.setString(_coursesKey, jsonEncode(value));
+        } else if (key == _planKey && value is Map) {
+          _applyPlanMap(jsonEncode(value));
+          await prefs.setString(_planKey, jsonEncode(value));
+        }
+      }
+      revision.value++;
+    } catch (error, stack) {
+      AppLogger.warning('adminOverrides.syncFromServer', error, stack);
+    }
+  }
+
+  static void _applyExamsList(List<dynamic> list) {
+    _examsOverride = [
+      for (final e in list)
+        OfficialExam(
+          date: DateTime.parse((e as Map)['date'] as String),
+          session: (e['session'] as num).toInt(),
+          courseName: e['courseName'] as String,
+        ),
+    ];
+  }
+
+  static void _applyCoursesMap(String rawJson) {
+    _courseOverrides = {
+      for (final entry in (jsonDecode(rawJson) as Map<String, dynamic>).entries)
+        entry.key: Map<String, dynamic>.from(entry.value as Map),
+    };
+  }
+
+  static void _applyPlanMap(String rawJson) {
+    _planOverrides = {
+      for (final entry in (jsonDecode(rawJson) as Map<String, dynamic>).entries)
+        entry.key: [for (final c in entry.value as List) c.toString()],
+    };
+  }
+
+  static Future<void> _pushSetting(String key, Object value) async {
+    if (!_hasLiveSupabase) return;
+    try {
+      await SupabaseConfig.client!.from('college_settings').upsert({
+        'key': key,
+        'value': value,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+    } catch (error, stack) {
+      AppLogger.warning('adminOverrides.pushSetting', error, stack);
+    }
+  }
+
+  static Future<void> _deleteSetting(String key) async {
+    if (!_hasLiveSupabase) return;
+    try {
+      await SupabaseConfig.client!
+          .from('college_settings')
+          .delete()
+          .eq('key', key);
+    } catch (error, stack) {
+      AppLogger.warning('adminOverrides.deleteSetting', error, stack);
+    }
   }
 
   // ---- Exams -------------------------------------------------------------
 
-  /// Admin-edited exams if present, otherwise the official schedule.
   static List<OfficialExam> get effectiveExams =>
       _examsOverride ?? OfficialExamSchedule.exams;
 
@@ -80,18 +143,17 @@ class AdminOverridesService {
         return byDate != 0 ? byDate : a.session.compareTo(b.session);
       });
     _examsOverride = sorted;
+    final payload = [
+      for (final e in sorted)
+        {
+          'date': e.date.toIso8601String(),
+          'session': e.session,
+          'courseName': e.courseName,
+        },
+    ];
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _examsKey,
-      jsonEncode([
-        for (final e in sorted)
-          {
-            'date': e.date.toIso8601String(),
-            'session': e.session,
-            'courseName': e.courseName,
-          },
-      ]),
-    );
+    await prefs.setString(_examsKey, jsonEncode(payload));
+    await _pushSetting(_examsKey, payload);
     revision.value++;
   }
 
@@ -99,13 +161,12 @@ class AdminOverridesService {
     _examsOverride = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_examsKey);
+    await _deleteSetting(_examsKey);
     revision.value++;
   }
 
   // ---- Plan courses ------------------------------------------------------
 
-  /// Applies any Admin edit (name/credits/department, or deletion) to a
-  /// bundled course. Returns null when the Admin deleted the course.
   static AcademicCourse? applyCourseOverride(AcademicCourse course) {
     final o = _courseOverrides[course.code];
     if (o == null) return course;
@@ -126,7 +187,6 @@ class AdminOverridesService {
     );
   }
 
-  /// Courses the Admin added that are not in the bundled catalog.
   static List<AcademicCourse> get addedCourses => [
     for (final entry in _courseOverrides.entries)
       if (entry.value['added'] == true && entry.value['deleted'] != true)
@@ -169,6 +229,7 @@ class AdminOverridesService {
   static Future<void> _persistCourses() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_coursesKey, jsonEncode(_courseOverrides));
+    await _pushSetting(_coursesKey, _courseOverrides);
     revision.value++;
   }
 
@@ -177,7 +238,6 @@ class AdminOverridesService {
   static String planKey(String major, int year, int semester) =>
       '$major|$year|$semester';
 
-  /// Admin-edited course codes for a major semester, or null if untouched.
   static List<String>? planOverrideCodes(
     String major,
     int year,
@@ -193,6 +253,7 @@ class AdminOverridesService {
     _planOverrides[planKey(major, year, semester)] = codes;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_planKey, jsonEncode(_planOverrides));
+    await _pushSetting(_planKey, _planOverrides);
     revision.value++;
   }
 
@@ -202,6 +263,8 @@ class AdminOverridesService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_coursesKey);
     await prefs.remove(_planKey);
+    await _deleteSetting(_coursesKey);
+    await _deleteSetting(_planKey);
     revision.value++;
   }
 }

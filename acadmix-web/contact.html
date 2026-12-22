@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acadmix — Contact Us</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="siteHeader"></header>
+
+  <main class="page-container stack-16">
+    <section class="hero-banner">
+      <div>
+        <h1 style="font-size:26px;font-weight:800" data-en="Contact Academic Advising & Support" data-ar="تواصل مع الإرشاد الأكاديمي والدعم الفني">تواصل مع الإرشاد الأكاديمي والدعم الفني</h1>
+        <p style="opacity:0.9;margin-top:6px" data-en="Have a question about course registration, credit bylaws, or technical support? Send us a message." data-ar="لديك استفسار حول تسجيل المقررات أو اللائحة أو الدعم الفني؟ راسلنا مباشرة.">لديك استفسار حول تسجيل المقررات أو اللائحة أو الدعم الفني؟ راسلنا مباشرة.</p>
+      </div>
+    </section>
+
+    <div class="two-form-grid">
+      <section class="card stack-12">
+        <h2 class="card-title"><i class="ph-fill ph-paper-plane-tilt" style="color:var(--primary)"></i> <span data-en="Send a Message" data-ar="أرسل رسالة">أرسل رسالة</span></h2>
+        <form onsubmit="window.AcadmixSite.handleContactForm(event)" class="stack-12">
+          <div class="field">
+            <label data-en="Your Name" data-ar="الاسم">الاسم</label>
+            <input class="input" required data-ph-en="Enter your full name" data-ph-ar="اكتب اسمك الكامل" />
+          </div>
+          <div class="field">
+            <label data-en="Email Address" data-ar="البريد الإلكتروني">البريد الإلكتروني</label>
+            <input type="email" class="input" required placeholder="student@eelu.edu.eg" />
+          </div>
+          <div class="field">
+            <label data-en="Subject" data-ar="الموضوع">الموضوع</label>
+            <input class="input" required data-ph-en="Registration / Technical / Bylaws" data-ph-ar="تسجيل مواد / دعم فني / استفسار لائحة" />
+          </div>
+          <div class="field">
+            <label data-en="Message" data-ar="الرسالة">الرسالة</label>
+            <textarea class="textarea" rows="4" required data-ph-en="Write your message..." data-ph-ar="اكتب رسالتك هنا..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block"><i class="ph-fill ph-paper-plane-right"></i> <span data-en="Send Message" data-ar="إرسال الرسالة">إرسال الرسالة</span></button>
+        </form>
+      </section>
+
+      <section class="card stack-12">
+        <h2 class="card-title"><i class="ph-fill ph-map-pin" style="color:var(--teal)"></i> <span data-en="Campus & Support Channels" data-ar="مقر الجامعة وقنوات التواصل">مقر الجامعة وقنوات التواصل</span></h2>
+        <div class="stack-8" style="font-size:14px">
+          <div><i class="ph-fill ph-buildings" style="color:var(--primary)"></i> <strong data-en="University:" data-ar="الجامعة:">الجامعة:</strong> <span data-en="The Egyptian E-Learning University (EELU), Dokki, Giza" data-ar="الجامعة المصرية للتعلم الإلكتروني الأهلية (EELU)، الدقي، الجيزة">الجامعة المصرية للتعلم الإلكتروني الأهلية (EELU)، الدقي، الجيزة</span></div>
+          <div><i class="ph-fill ph-envelope" style="color:var(--teal)"></i> <strong>Email:</strong> <span class="mono">advising@eelu.edu.eg</span></div>
+          <div><i class="ph-fill ph-phone" style="color:var(--purple)"></i> <strong data-en="Hotline:" data-ar="الخط الساخن:">الخط الساخن:</strong> <span class="mono">16541</span></div>
+          <div><i class="ph-fill ph-clock" style="color:var(--amber)"></i> <strong data-en="Hours:" data-ar="ساعات العمل:">ساعات العمل:</strong> <span data-en="Sun – Thu, 9:00 AM – 4:00 PM" data-ar="الأحد إلى الخميس، 9:00 صباحاً – 4:00 عصراً">الأحد إلى الخميس، 9:00 صباحاً – 4:00 عصراً</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="siteFooter"></footer>
+
+  <script src="js/catalog.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/site.js"></script>
+  <script>window.addEventListener('DOMContentLoaded', () => window.AcadmixSite.init('contact.html'));</script>
+</body>
+</html>

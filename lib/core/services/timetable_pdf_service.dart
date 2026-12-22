@@ -155,7 +155,7 @@ class TimetablePdfService {
                       ),
                       pw.SizedBox(height: 3),
                       pw.Text(
-                        'الرقم الجامعي: ${profileState.studentId.isNotEmpty ? profileState.studentId : "20230145"}',
+                        'الرقم الجامعي: ${profileState.studentId.isNotEmpty ? profileState.studentId : "—"}',
                         style: pw.TextStyle(font: font, fontSize: 9.5),
                       ),
                     ],

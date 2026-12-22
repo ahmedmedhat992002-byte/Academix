@@ -61,18 +61,16 @@ class AuthService {
 
     if (isLiveSupabase) {
       try {
+        SupabaseConfig.sessionRole = null;
         final response = await _client!.auth.signInWithPassword(
           email: cleanEmail,
           password: password,
         );
         final user = response.user;
         if (user != null && response.session != null) {
-          // Only adopt a role the account actually carries. Defaulting
-          // to Student here clobbered a persisted verified staff role
-          // before the sign-in screen could resolve the chosen role.
-          final metadataRole = user.appMetadata['role']?.toString() ??
-              user.userMetadata?['role']?.toString();
-          if (metadataRole != null) {
+          // Only trust server-controlled app_metadata['role'].
+          final metadataRole = user.appMetadata['role']?.toString();
+          if (metadataRole != null && metadataRole.trim().isNotEmpty) {
             SupabaseConfig.sessionRole = metadataRole;
           }
           final name =
@@ -82,9 +80,7 @@ class AuthService {
             email: user.email ?? cleanEmail,
             displayName: name,
             userId: user.id,
-            role: user.appMetadata['role']?.toString() ??
-                user.userMetadata?['role']?.toString() ??
-                'Student',
+            role: metadataRole ?? 'Student',
           );
         }
         return AuthResult.failure('User session not created.');
@@ -137,12 +133,12 @@ class AuthService {
 
     if (isLiveSupabase) {
       try {
+        SupabaseConfig.sessionRole = null;
         final response = await _client!.auth.signUp(
           email: cleanEmail,
           password: password,
           data: {
             'full_name': fullName ?? cleanEmail.split('@').first,
-            'role': role,
             'faculty':
                 'Faculty of Business Administration & Information Systems',
           },
@@ -176,12 +172,14 @@ class AuthService {
               'Account created but no session started. Please sign in.',
             );
           }
-          SupabaseConfig.sessionRole = role;
+          final serverRole =
+              _client!.auth.currentUser?.appMetadata['role']?.toString() ??
+              'Student';
           return AuthResult.success(
             email: user.email ?? cleanEmail,
             displayName: fullName ?? cleanEmail.split('@').first,
             userId: user.id,
-            role: role,
+            role: serverRole,
           );
         }
         return AuthResult.failure('Failed to complete registration.');
@@ -284,6 +282,7 @@ class AuthService {
   Future<void> signOut() async {
     SupabaseConfig.sessionRole = null;
     StaffGoogleLogin.verifiedSession = null;
+    await StaffGoogleLogin.clear();
     if (isLiveSupabase) {
       try {
         await _client!.auth

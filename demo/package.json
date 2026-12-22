@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test server.test.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.16"
+  },
+  "name": "acadmix-local-demo"
+}

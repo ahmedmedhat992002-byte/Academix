@@ -76,8 +76,13 @@ class AppRouter {
         return _home;
       }
       final user = SupabaseConfig.client?.auth.currentUser;
+      final serverRole = SupabaseConfig.normalizeRole(
+        user?.appMetadata['role']?.toString(),
+      );
       if ((path == '/admin-dashboard' || path == '/advisor-dashboard') &&
-          user != null && user.appMetadata['provider'] == 'google' &&
+          user != null &&
+          user.appMetadata['provider'] == 'google' &&
+          serverRole != SupabaseConfig.role &&
           StaffGoogleLogin.verifiedSession != '${user.id}/${user.lastSignInAt}') {
         return '/login-callback';
       }

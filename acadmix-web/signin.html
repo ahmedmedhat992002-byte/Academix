@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acadmix — Sign In & Sign Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="siteHeader"></header>
+
+  <main class="page-container stack-16">
+    <div class="hero-banner">
+      <div>
+        <h1 style="font-size:24px;font-weight:800" data-en="Account Access — Sign In & Sign Up" data-ar="بوابة الحسابات — تسجيل الدخول وإنشاء حساب جديد">بوابة الحسابات — تسجيل الدخول وإنشاء حساب جديد</h1>
+        <div class="hero-meta" data-en="Choose Sign In for existing Student/Advisor/Admin accounts or Sign Up for new EELU students." data-ar="استخدم نموذج تسجيل الدخول للحسابات الحالية أو نموذج التسجيل لإنشاء حساب طالب جديد.">استخدم نموذج تسجيل الدخول للحسابات الحالية أو نموذج التسجيل لإنشاء حساب طالب جديد.</div>
+      </div>
+    </div>
+
+    <div class="two-form-grid">
+      <!-- Form 1: Sign In Form -->
+      <section class="card stack-12">
+        <div class="card-header">
+          <h2 class="card-title"><i class="ph-fill ph-sign-in" style="color:var(--primary)"></i> <span data-en="Sign In Form" data-ar="نموذج تسجيل الدخول (Sign In)">نموذج تسجيل الدخول (Sign In)</span></h2>
+        </div>
+        <div id="siError" class="alert alert-red" style="display:none"></div>
+        <form onsubmit="window.AcadmixSite.handleSignInForm(event)" class="stack-12">
+          <div class="field">
+            <label data-en="Portal Role" data-ar="نوع الحساب">نوع الحساب</label>
+            <select id="siRole" class="select" onchange="window.AcadmixSite.onSiRoleChange()">
+              <option value="Student" data-en="Student" data-ar="طالب (Student)">طالب (Student)</option>
+              <option value="Advisor" data-en="Academic Advisor" data-ar="مرشد أكاديمي (Advisor)">مرشد أكاديمي (Advisor)</option>
+              <option value="Admin" data-en="College Admin" data-ar="إدارة الكلية (Admin)">إدارة الكلية (Admin)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label data-en="University Email" data-ar="البريد الجامعي">البريد الجامعي</label>
+            <input id="siEmail" type="email" class="input" placeholder="ahmed.20230145@eelu.edu.eg" required />
+          </div>
+          <div class="field">
+            <label data-en="Password" data-ar="كلمة المرور">كلمة المرور</label>
+            <input id="siPass" type="password" class="input" placeholder="••••••" required />
+          </div>
+          <div class="field" id="siStaffWrap" style="display:none">
+            <label data-en="Staff Role Access Code" data-ar="كود صلاحية الهيئة المعاونة / الإدارة">كود صلاحية الهيئة المعاونة / الإدارة</label>
+            <input id="siCode" class="input mono" data-ph-en="Enter access code" data-ph-ar="أدخل كود الصلاحية" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block"><i class="ph-fill ph-sign-in"></i> <span data-en="Sign In Now" data-ar="دخول">دخول</span></button>
+        </form>
+      </section>
+
+      <!-- Form 2: Sign Up Form -->
+      <section class="card stack-12">
+        <div class="card-header">
+          <h2 class="card-title"><i class="ph-fill ph-user-plus" style="color:var(--teal)"></i> <span data-en="Sign Up Form" data-ar="نموذج إنشاء حساب جديد (Sign Up)">نموذج إنشاء حساب جديد (Sign Up)</span></h2>
+        </div>
+        <div id="suError" class="alert alert-red" style="display:none"></div>
+        <form onsubmit="window.AcadmixSite.handleSignUpForm(event)" class="stack-12">
+          <div class="field">
+            <label data-en="Account Role" data-ar="نوع الحساب">نوع الحساب</label>
+            <select id="suRole" class="select" onchange="window.AcadmixSite.onSuRoleChange()">
+              <option value="Student" data-en="Student" data-ar="طالب (Student)">طالب (Student)</option>
+              <option value="Advisor" data-en="Academic Advisor" data-ar="مرشد أكاديمي (Advisor)">مرشد أكاديمي (Advisor)</option>
+              <option value="Admin" data-en="College Admin" data-ar="إدارة الكلية (Admin)">إدارة الكلية (Admin)</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label data-en="Full Name" data-ar="الاسم بالكامل">الاسم بالكامل</label>
+              <input id="suName" class="input" data-ph-en="Full name" data-ph-ar="الاسم بالكامل" required />
+            </div>
+            <div class="field">
+              <label data-en="University / Staff ID" data-ar="الرقم الجامعي / الوظيفي">الرقم الجامعي / الوظيفي</label>
+              <input id="suSid" class="input mono" placeholder="20260101" required />
+            </div>
+          </div>
+          <div class="field">
+            <label data-en="University Email" data-ar="البريد الجامعي">البريد الجامعي</label>
+            <input id="suEmail" type="email" class="input" placeholder="user@eelu.edu.eg" required />
+          </div>
+          <div class="grid-2" id="suStudentFields">
+            <div class="field">
+              <label data-en="Major Department" data-ar="التخصص الرئيسي">التخصص الرئيسي</label>
+              <select id="suMajor" class="select">
+                <option>MIS</option><option>Management</option><option>Finance</option><option>Marketing</option><option>Accounting</option><option>E-Commerce</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-en="Minor Department" data-ar="التخصص الفرعي">التخصص الفرعي</label>
+              <select id="suMinor" class="select">
+                <option>Management</option><option>MIS</option><option>Finance</option><option>Marketing</option><option>Accounting</option><option>E-Commerce</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="suStaffWrap" style="display:none">
+            <label data-en="Staff Role Access Code" data-ar="كود صلاحية الهيئة المعاونة / الإدارة">كود صلاحية الهيئة المعاونة / الإدارة</label>
+            <input id="suCode" class="input mono" data-ph-en="Enter access code" data-ph-ar="أدخل كود الصلاحية" />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label data-en="Password" data-ar="كلمة المرور">كلمة المرور</label>
+              <input id="suPass" type="password" class="input" minlength="6" required />
+            </div>
+            <div class="field">
+              <label data-en="Confirm Password" data-ar="تأكيد كلمة المرور">تأكيد كلمة المرور</label>
+              <input id="suConfirm" type="password" class="input" minlength="6" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-teal btn-block"><i class="ph-fill ph-check-circle"></i> <span data-en="Create Account" data-ar="إنشاء الحساب والبدء">إنشاء الحساب والبدء</span></button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer id="siteFooter"></footer>
+
+  <script src="js/catalog.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/site.js"></script>
+  <script>window.addEventListener('DOMContentLoaded', () => window.AcadmixSite.init('signin.html'));</script>
+</body>
+</html>

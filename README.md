@@ -37,6 +37,20 @@ Run flutter analyze, flutter test and flutter test --dart-define=ACADMIX_DEMO=tr
 
 For a signed Android bundle provide android/key.properties with storeFile, storePassword, keyAlias and keyPassword. The keystore path is relative to android/ unless absolute. Run flutter build appbundle --release with the target Supabase defines. Keep signing material outside source control.
 
+### Building Android APK without Android Studio (Windows)
+1. Install a portable **JDK 21** (e.g., Eclipse Temurin 21 zip) in user space (e.g., `%LOCALAPPDATA%\Java\jdk-21.0.13.1+2`) and **Android SDK** (`cmdline-tools`, `platform-tools`, `platforms;android-36.1`, `build-tools;36.1.0`) at `%LOCALAPPDATA%\Android\Sdk`.
+2. Point Flutter to them:
+   ```powershell
+   flutter config --jdk-dir="$env:LOCALAPPDATA\Java\jdk-21.0.13.1+2" --android-sdk="$env:LOCALAPPDATA\Android\Sdk"
+   ```
+3. Accept licenses (`sdkmanager --licenses`) and ensure `JAVA_HOME` / `ANDROID_HOME` point to those paths (do not leave a broken Android Studio JBR in `JAVA_HOME` or `.flutter_settings`).
+4. Note: `android/gradle.properties` includes `kotlin.incremental=false` to avoid cross-drive Kotlin incremental cache failures on Windows when Pub Cache (`C:`) and the project (`D:`) are on different drives. If `Flutter` is in a path with parentheses (e.g. `D:\New folder (6)\src\flutter`), map a drive letter with `subst` or move Flutter to a path without parentheses.
+5. Build the release APK:
+   ```powershell
+   flutter pub get
+   flutter build apk --release
+   ```
+
 Registration checks use the supplied faculty guide and the course catalog in migration 004. For graduation load exceptions, grant program_director=true in app_metadata to an authorized reviewer. Course PDFs are shared with authenticated accounts and limited to 4 MB.
 To run the isolated PostgreSQL policy tests, install the dev dependency in test/backend with npm install and run npm test from that directory. The suite creates an in-memory database and two student accounts plus an advisor.
 Migration 005 supports course-specific revision requests and current-term attendance. Import one course_attendance row per student and course, with the number of sessions held and attended. Set warning_at_absences to the absence count that triggers the university warning, or leave it null if no threshold has been supplied. Replace current-term rows on rollover. Students can open the revision from the dashboard or notifications and submit the updated course list. Advisors see warnings for assigned students.

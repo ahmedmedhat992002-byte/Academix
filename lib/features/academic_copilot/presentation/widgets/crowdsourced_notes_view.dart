@@ -4,7 +4,9 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/config/supabase_config.dart';
 import '../../../../core/constants/app_colors.dart';
+import 'shared_note_files.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
@@ -219,6 +221,9 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
+    if (!SupabaseConfig.demo) {
+      return const SharedNoteFiles();
+    }
     final userMajor = context.watch<AcademicProfileCubit>().state.majorDepartment;
 
     final displayedNotes = List<CrowdsourcedNoteItem>.from(_notes);

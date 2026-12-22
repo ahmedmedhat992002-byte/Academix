@@ -105,10 +105,11 @@ void main() {
     await tester.tap(find.byIcon(Icons.lightbulb_outline));
     await tester.pumpAndSettle();
 
-    // Verify Screen 3: Recommendations Hub
+    // Verify Screen 3: Recommendations Hub (real Year 1 eligible courses, no fake cards)
     expect(find.text('Recommendations Hub'), findsOneWidget);
-    expect(find.text('Human Resource Management'), findsOneWidget);
-    expect(find.text('Graduation Project-1'), findsOneWidget);
+    expect(find.text('Principles of Management'), findsOneWidget);
+    expect(find.text('Principles of Accounting 1'), findsOneWidget);
+    expect(find.textContaining('GPA Boost'), findsNothing);
 
     // Test Recommendations Hub Filter Tabs
     // Tab 1: Career Tracks (Skill-Tree & Market Gap)

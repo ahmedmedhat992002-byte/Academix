@@ -8,6 +8,7 @@ enum PetitionType {
 
 class AcademicPetition {
   final String id;
+  final String? owner;
   final String studentId;
   final String studentName;
   final PetitionType type;
@@ -15,11 +16,13 @@ class AcademicPetition {
   final String reason;
   String status; // 'pending', 'approved', 'rejected'
   String? advisorFeedback;
+  String? reviewerRole;
   final DateTime submittedAt;
   DateTime? reviewedAt;
 
   AcademicPetition({
     required this.id,
+    this.owner,
     required this.studentId,
     required this.studentName,
     required this.type,
@@ -27,6 +30,7 @@ class AcademicPetition {
     required this.reason,
     this.status = 'pending',
     this.advisorFeedback,
+    this.reviewerRole,
     required this.submittedAt,
     this.reviewedAt,
   });
@@ -73,33 +77,55 @@ class AcademicPetition {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'studentId': studentId,
-        'studentName': studentName,
-        'type': type.name,
-        'courseCode': courseCode,
-        'reason': reason,
-        'status': status,
-        'advisorFeedback': advisorFeedback,
-        'submittedAt': submittedAt.toIso8601String(),
-        'reviewedAt': reviewedAt?.toIso8601String(),
-      };
+    'id': id,
+    if (owner != null) 'owner': owner,
+    'studentId': studentId,
+    'studentName': studentName,
+    'type': type.name,
+    'courseCode': courseCode,
+    'reason': reason,
+    'status': status,
+    'advisorFeedback': advisorFeedback,
+    if (reviewerRole != null) 'reviewerRole': reviewerRole,
+    'submittedAt': submittedAt.toIso8601String(),
+    'reviewedAt': reviewedAt?.toIso8601String(),
+  };
 
   factory AcademicPetition.fromJson(Map<String, dynamic> json) {
     return AcademicPetition(
-      id: json['id'] ?? '',
-      studentId: json['studentId'] ?? '',
-      studentName: json['studentName'] ?? '',
+      id: json['id']?.toString() ?? '',
+      owner: json['owner']?.toString(),
+      studentId:
+          json['studentId']?.toString() ?? json['student_id']?.toString() ?? '',
+      studentName:
+          json['studentName']?.toString() ??
+          json['student_name']?.toString() ??
+          '',
       type: PetitionType.values.firstWhere(
         (t) => t.name == json['type'],
         orElse: () => PetitionType.general,
       ),
-      courseCode: json['courseCode'] ?? 'General',
-      reason: json['reason'] ?? '',
-      status: json['status'] ?? 'pending',
-      advisorFeedback: json['advisorFeedback'],
-      submittedAt: DateTime.tryParse(json['submittedAt'] ?? '') ?? DateTime.now(),
-      reviewedAt: DateTime.tryParse(json['reviewedAt'] ?? ''),
+      courseCode:
+          json['courseCode']?.toString() ??
+          json['course_code']?.toString() ??
+          'General',
+      reason: json['reason']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'pending',
+      advisorFeedback:
+          json['advisorFeedback']?.toString() ??
+          json['advisor_feedback']?.toString(),
+      reviewerRole:
+          json['reviewerRole']?.toString() ?? json['reviewer_role']?.toString(),
+      submittedAt:
+          DateTime.tryParse(
+            json['submittedAt']?.toString() ??
+                json['submitted_at']?.toString() ??
+                '',
+          ) ??
+          DateTime.now(),
+      reviewedAt: DateTime.tryParse(
+        json['reviewedAt']?.toString() ?? json['reviewed_at']?.toString() ?? '',
+      ),
     );
   }
 }

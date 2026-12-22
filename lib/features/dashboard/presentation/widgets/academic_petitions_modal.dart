@@ -77,8 +77,10 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
     setState(() => _isSubmitting = true);
     final petition = AcademicPetition(
       id: 'pet_${DateTime.now().millisecondsSinceEpoch}',
-      studentId: widget.profileState.studentId.isNotEmpty ? widget.profileState.studentId : '20230145',
-      studentName: widget.profileState.studentName.isNotEmpty ? widget.profileState.studentName : 'طالب جامعي',
+      studentId: widget.profileState.studentId,
+      studentName: widget.profileState.studentName.isNotEmpty
+          ? widget.profileState.studentName
+          : (isArabic ? 'طالب' : 'Student'),
       type: _selectedType,
       courseCode: _selectedCourse,
       reason: reason,

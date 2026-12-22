@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/admin/admin_overrides_service.dart';
 import '../../../../core/services/shared_demo.dart';
 import '../../../../shared/widgets/course_attendance_list.dart';
 import '../../../../core/registration/registration_policy.dart';
@@ -108,7 +109,24 @@ class _AcademicAnalyticsDashboardScreenState
     revisionCourse=revision?['revision_course'] as String?;
     replacementCourse=revision?['replacement_course'] as String?;
     revisionReason=reason;
-    review=[status,revisionCourse,if(replacementCourse!=null)'→ $replacementCourse',reason,decision?['note']].whereType<String>().join(' • ');
+    final ar = mounted && Localizations.localeOf(context).languageCode == 'ar';
+    final statusLabel = switch (RegistrationPolicy.statusFromText(status)) {
+      RegistrationStatus.approved => ar ? 'تم اعتماد التسجيل ✅' : 'Approved ✅',
+      RegistrationStatus.adminRegistered =>
+        ar ? 'مسجل بواسطة الإدارة 🔒' : 'Registered by Admin 🔒',
+      RegistrationStatus.revisionRequested =>
+        ar ? 'مطلوب تعديل التسجيل ⚠️' : 'Revision requested ⚠️',
+      RegistrationStatus.pendingAdviser =>
+        ar ? 'بانتظار مراجعة المرشد ⏳' : 'Pending advisor review ⏳',
+      RegistrationStatus.draft => ar ? 'مسودة' : 'Draft',
+    };
+    review=[
+      statusLabel,
+      revisionCourse,
+      if(replacementCourse!=null)'→ $replacementCourse',
+      reason,
+      decision?['note']?.toString().trim().isNotEmpty == true ? decision!['note'].toString().trim() : null,
+    ].whereType<String>().join(' • ');
   }
   @override
   void initState() {
@@ -149,7 +167,26 @@ class _AcademicAnalyticsDashboardScreenState
       final row = await client!.from('attendance_totals').select().eq('owner',user.id).maybeSingle();
       final attendance=await client.from('course_attendance').select().eq('owner',user.id).order('course');
       final decision = await client.from('student_reviews').select().eq('owner',user.id).maybeSingle();
+      final record = await client.from('student_records').select('courses').eq('owner',user.id).maybeSingle();
+      final profRow = await client.from('academic_profiles').select('profile').eq('owner',user.id).maybeSingle();
+      await AdminOverridesService.syncFromServer();
+      await _loadUnreadCount();
       if (!mounted) return;
+      final remoteCourses = (record?['courses'] as List?)
+          ?.map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      final remoteStatus = decision?['status'] != null
+          ? RegistrationPolicy.statusFromText(decision!['status'])
+          : (remoteCourses != null && remoteCourses.isNotEmpty
+              ? RegistrationStatus.adminRegistered
+              : null);
+      final remoteAdvisor = (profRow?['profile'] as Map?)?['academicAdvisor']?.toString();
+      context.read<AcademicProfileCubit>().syncRemoteRegistrationState(
+        status: remoteStatus,
+        courses: remoteCourses,
+        advisorName: remoteAdvisor,
+      );
       setState(() {
         attended = row?['attended'] as int? ?? attendance.fold<int>(0,(n,r)=>n+(r['attended'] as int));
         totalLectures = row?['total'] as int? ?? attendance.fold<int>(0,(n,r)=>n+(r['held'] as int));
@@ -439,9 +476,9 @@ class _AcademicAnalyticsDashboardScreenState
                       color: AppColors.accentTealLight,
                       borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
                     ),
-                    child: const Text(
-                      '+0.12',
-                      style: TextStyle(
+                    child: Text(
+                      '${profileState.passedCoursesWithGrades.length} ${isArabic ? 'مادة' : 'courses'}',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         color: AppColors.accentTeal,
@@ -772,96 +809,118 @@ class _AcademicAnalyticsDashboardScreenState
               ),
             )
           else
-            SizedBox(
-              height: 110,
-              child: LineChart(
-                LineChartData(
-                  gridData: const FlGridData(show: false),
-                  titlesData: FlTitlesData(
-                    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 22,
-                        getTitlesWidget: (value, meta) {
-                          const style = TextStyle(
-                            color: AppColors.textLight,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 10,
-                          );
-                          String text = '';
-                          switch (value.toInt()) {
-                            case 0:
-                              text = 'F22';
-                              break;
-                            case 1:
-                              text = 'S23';
-                              break;
-                            case 2:
-                              text = 'F23';
-                              break;
-                            case 3:
-                              text = 'S24';
-                              break;
-                            case 4:
-                              text = 'S25 (${profileState.cumulativeGpa})';
-                              break;
-                          }
-                          return SideTitleWidget(
-                            meta: meta,
-                            child: Text(text, style: style),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  borderData: FlBorderData(show: false),
-                  minX: 0,
-                  maxX: 4,
-                  minY: ((profileState.cumulativeGpa > 0 ? profileState.cumulativeGpa : 3.45) - 0.7).clamp(0.0, 4.0),
-                  maxY: ((profileState.cumulativeGpa > 0 ? profileState.cumulativeGpa : 3.45) + 0.4).clamp(1.0, 4.0),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: [
-                        FlSpot(0, ((profileState.cumulativeGpa > 0 ? profileState.cumulativeGpa : 3.45) - 0.35).clamp(1.0, 4.0)),
-                        FlSpot(1, ((profileState.cumulativeGpa > 0 ? profileState.cumulativeGpa : 3.45) - 0.23).clamp(1.0, 4.0)),
-                        FlSpot(2, ((profileState.cumulativeGpa > 0 ? profileState.cumulativeGpa : 3.45) - 0.17).clamp(1.0, 4.0)),
-                        FlSpot(3, ((profileState.cumulativeGpa > 0 ? profileState.cumulativeGpa : 3.45) - 0.10).clamp(1.0, 4.0)),
-                        FlSpot(4, (profileState.cumulativeGpa > 0 ? profileState.cumulativeGpa : 3.45).clamp(1.0, 4.0)),
-                      ],
-                      isCurved: true,
-                      curveSmoothness: 0.35,
-                      color: AppColors.accentTeal,
-                      barWidth: 3,
-                      isStrokeCapRound: true,
-                      dotData: FlDotData(
-                        show: true,
-                        getDotPainter: (spot, percent, barData, index) {
-                          return FlDotCirclePainter(
-                            radius: 4,
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                            strokeColor: AppColors.accentTeal,
-                          );
-                        },
-                      ),
-                      belowBarData: BarAreaData(
-                        show: true,
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            AppColors.accentTeal.withValues(alpha: 0.35),
-                            AppColors.accentTeal.withValues(alpha: 0.0),
-                          ],
+            Builder(
+              builder: (context) {
+                // Compute real term-by-term cumulative GPA from passed courses
+                final terms = <(String, double)>[];
+                double cumPts = 0;
+                int cumCreds = 0;
+                for (var y = 1; y <= 4; y++) {
+                  for (var sem = 1; sem <= 2; sem++) {
+                    final termCourses = EeluCoursesCatalog.getCoursesForSemester(
+                      year: y,
+                      semester: sem,
+                      major: profileState.majorDepartment,
+                      minor: profileState.minorDepartment,
+                    );
+                    var hasAny = false;
+                    for (final c in termCourses) {
+                      final grade = profileState.passedCoursesWithGrades[c.code];
+                      if (grade != null) {
+                        hasAny = true;
+                        cumPts += PassedCourseRecord(course: c, grade: grade).gradePoints * c.credits;
+                        cumCreds += c.credits;
+                      }
+                    }
+                    if (hasAny && cumCreds > 0) {
+                      terms.add(('Y${y}S$sem', double.parse((cumPts / cumCreds).toStringAsFixed(2))));
+                    }
+                  }
+                }
+                if (terms.isEmpty) {
+                  terms.add((isArabic ? 'الحالي' : 'Now', profileState.cumulativeGpa));
+                }
+                final spots = [
+                  for (var i = 0; i < terms.length; i++)
+                    FlSpot(i.toDouble(), terms[i].$2.clamp(0.0, 4.0)),
+                ];
+                final minVal = terms.map((e) => e.$2).reduce((a, b) => a < b ? a : b);
+                final maxVal = terms.map((e) => e.$2).reduce((a, b) => a > b ? a : b);
+                return SizedBox(
+                  height: 110,
+                  child: LineChart(
+                    LineChartData(
+                      gridData: const FlGridData(show: false),
+                      titlesData: FlTitlesData(
+                        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            interval: 1,
+                            reservedSize: 22,
+                            getTitlesWidget: (value, meta) {
+                              final idx = value.toInt();
+                              if (idx < 0 || idx >= terms.length || value != idx.toDouble()) {
+                                return const SizedBox.shrink();
+                              }
+                              return SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  '${terms[idx].$1} (${terms[idx].$2})',
+                                  style: const TextStyle(
+                                    color: AppColors.textLight,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 9.5,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
+                      borderData: FlBorderData(show: false),
+                      minX: 0,
+                      maxX: terms.length > 1 ? (terms.length - 1).toDouble() : 1,
+                      minY: (minVal - 0.5).clamp(0.0, 3.5),
+                      maxY: (maxVal + 0.4).clamp(1.0, 4.0),
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: spots,
+                          isCurved: spots.length > 2,
+                          curveSmoothness: 0.35,
+                          color: AppColors.accentTeal,
+                          barWidth: 3,
+                          isStrokeCapRound: true,
+                          dotData: FlDotData(
+                            show: true,
+                            getDotPainter: (spot, percent, barData, index) {
+                              return FlDotCirclePainter(
+                                radius: 4,
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                                strokeColor: AppColors.accentTeal,
+                              );
+                            },
+                          ),
+                          belowBarData: BarAreaData(
+                            show: true,
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                AppColors.accentTeal.withValues(alpha: 0.35),
+                                AppColors.accentTeal.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
         ],
       ),
@@ -1523,9 +1582,9 @@ class _AcademicAnalyticsDashboardScreenState
       }
     }
 
-    final double practicalScore = practicalCount > 0 ? (practicalSum / practicalCount) : 0.88;
-    final double quantitativeScore = quantCount > 0 ? (quantSum / quantCount) : 0.68;
-    final double theoreticalScore = theorCount > 0 ? (theorSum / theorCount) : 0.82;
+    final double practicalScore = practicalCount > 0 ? (practicalSum / practicalCount) : 0.0;
+    final double quantitativeScore = quantCount > 0 ? (quantSum / quantCount) : 0.0;
+    final double theoreticalScore = theorCount > 0 ? (theorSum / theorCount) : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(16),

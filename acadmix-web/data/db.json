@@ -1,0 +1,246 @@
+{
+  "users": [
+    {
+      "id": "u_student_1",
+      "role": "Student",
+      "name": "أحمد محمد علي",
+      "studentId": "20230145",
+      "email": "ahmed.20230145@eelu.edu.eg",
+      "passwordHash": "e0165623ec30fcf4b262f22f710d50fce6bc306154e82dd37bbec6367ae6e298",
+      "profile": {
+        "studentName": "أحمد محمد علي",
+        "studentEmail": "ahmed.20230145@eelu.edu.eg",
+        "studentId": "20230145",
+        "academicYear": "Junior (Year 3)",
+        "currentSemesterNumber": 1,
+        "academicAdvisor": "د. سارة محمود حسن",
+        "degreeProgram": "B.Sc. BIS (Business Information Systems)",
+        "majorDepartment": "MIS",
+        "minorDepartment": "Management",
+        "isGraduating": false,
+        "hasCompletedSetup": true,
+        "passedCoursesWithGrades": {
+          "HUM101": "A",
+          "HUM102": "A+",
+          "MIS101": "A",
+          "MGT101": "B+",
+          "ACC101": "B",
+          "BUS102": "B+",
+          "HUM103": "A",
+          "ACC102": "B+",
+          "ECN101": "B",
+          "MKT201": "A",
+          "HUM201": "A+",
+          "BUS201": "B",
+          "ACC201": "B+",
+          "ECN102": "C+",
+          "MGT102": "A",
+          "MIS201": "A",
+          "HUM202": "A",
+          "FIN201": "B",
+          "MGT201": "B+",
+          "MGT202": "A",
+          "BUS202": "B",
+          "MIS301": "A",
+          "ACC204": "C+",
+          "BUS203": "B+"
+        },
+        "currentTermCourseCodes": [
+          "MIS302",
+          "MIS303",
+          "MGT301",
+          "FIN301",
+          "ACC301"
+        ]
+      }
+    },
+    {
+      "id": "u_advisor_1",
+      "role": "Advisor",
+      "name": "د. سارة محمود حسن",
+      "studentId": "ADV-101",
+      "email": "sara.advisor@eelu.edu.eg",
+      "passwordHash": "e0165623ec30fcf4b262f22f710d50fce6bc306154e82dd37bbec6367ae6e298"
+    },
+    {
+      "id": "u_admin_1",
+      "role": "Admin",
+      "name": "إدارة كلية الدراسات التجارية",
+      "studentId": "ADM-001",
+      "email": "admin@eelu.edu.eg",
+      "passwordHash": "e0165623ec30fcf4b262f22f710d50fce6bc306154e82dd37bbec6367ae6e298"
+    }
+  ],
+  "sessions": {},
+  "advisorReviews": {
+    "20230145": {
+      "status": "pending",
+      "note": "",
+      "reviewCourse": "",
+      "replacementCourse": ""
+    }
+  },
+  "warnings": [
+    {
+      "id": "w1",
+      "studentId": "20230145",
+      "courseCode": "FIN301",
+      "absences": 3,
+      "threshold": 4,
+      "messageEn": "3 absences recorded in Corporate Finance (FIN301). Warning threshold is 4.",
+      "messageAr": "تم تسجيل 3 غيابات في مادة تمويل الشركات (FIN301). حد الإنذار هو 4 غيابات."
+    }
+  ],
+  "notifications": [
+    {
+      "id": "n1",
+      "titleEn": "Spring/Fall Registration Window Open",
+      "titleAr": "نافذة تسجيل المواد مفتوحة الآن",
+      "bodyEn": "Submit your semester plan for advisor approval before Thursday.",
+      "bodyAr": "يرجى إرسال خطة الترم للمرشد الأكاديمي للاعتماد قبل يوم الخميس.",
+      "time": "2h ago",
+      "read": false
+    }
+  ],
+  "petitions": [
+    {
+      "id": "p1",
+      "studentId": "20230145",
+      "studentName": "أحمد محمد علي",
+      "type": "Credit Overload",
+      "details": "Requesting 21 credit hours for accelerated graduation track.",
+      "status": "Pending",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "p2",
+      "studentId": "20220418",
+      "studentName": "مريم خالد إبراهيم",
+      "type": "Course Substitution",
+      "details": "Substitute ECM301 with MKT402 due to schedule conflict.",
+      "status": "Approved",
+      "date": "2026-12-08"
+    }
+  ],
+  "timetable": [
+    {
+      "id": "t1",
+      "code": "MIS302",
+      "day": "Sunday",
+      "time": "09:00 - 11:00",
+      "room": "Hall A1",
+      "type": "Lecture",
+      "instructor": "Dr. Tarek Nabil"
+    },
+    {
+      "id": "t2",
+      "code": "MIS303",
+      "day": "Monday",
+      "time": "11:00 - 13:00",
+      "room": "Lab 2A",
+      "type": "Lab",
+      "instructor": "Dr. Mona Adel"
+    },
+    {
+      "id": "t3",
+      "code": "MGT301",
+      "day": "Tuesday",
+      "time": "10:00 - 12:00",
+      "room": "Hall B3",
+      "type": "Lecture",
+      "instructor": "Dr. Sara Mahmoud"
+    },
+    {
+      "id": "t4",
+      "code": "FIN301",
+      "day": "Wednesday",
+      "time": "09:00 - 11:00",
+      "room": "Hall C2",
+      "type": "Lecture",
+      "instructor": "Dr. Hany Samir"
+    },
+    {
+      "id": "t5",
+      "code": "ACC301",
+      "day": "Thursday",
+      "time": "12:00 - 14:00",
+      "room": "Hall A2",
+      "type": "Section",
+      "instructor": "TA. Omar Saeed"
+    }
+  ],
+  "studentsDirectory": [
+    {
+      "id": "20230145",
+      "name": "أحمد محمد علي",
+      "major": "MIS",
+      "minor": "Management",
+      "year": "Junior (Year 3)",
+      "gpa": 3.31,
+      "credits": 72,
+      "attendanceRate": 88,
+      "status": "pending",
+      "currentCourses": [
+        "MIS302",
+        "MIS303",
+        "MGT301",
+        "FIN301",
+        "ACC301"
+      ],
+      "risk": "Low"
+    },
+    {
+      "id": "20220418",
+      "name": "مريم خالد إبراهيم",
+      "major": "Finance",
+      "minor": "Accounting",
+      "year": "Senior (Year 4)",
+      "gpa": 3.74,
+      "credits": 114,
+      "attendanceRate": 95,
+      "status": "approved",
+      "currentCourses": [
+        "FIN401",
+        "FIN402",
+        "ACC401",
+        "PRJ401"
+      ],
+      "risk": "Low"
+    },
+    {
+      "id": "20240891",
+      "name": "يوسف حسام الدين",
+      "major": "E-Commerce",
+      "minor": "Marketing",
+      "year": "Sophomore (Year 2)",
+      "gpa": 1.88,
+      "credits": 36,
+      "attendanceRate": 69,
+      "status": "revision_requested",
+      "currentCourses": [
+        "ECM301",
+        "MKT201",
+        "ACC201"
+      ],
+      "risk": "High"
+    },
+    {
+      "id": "20230512",
+      "name": "نور الهدى طارق",
+      "major": "Marketing",
+      "minor": "Management",
+      "year": "Junior (Year 3)",
+      "gpa": 2.55,
+      "credits": 66,
+      "attendanceRate": 79,
+      "status": "pending",
+      "currentCourses": [
+        "MKT302",
+        "MKT304",
+        "MGT301",
+        "BUS203"
+      ],
+      "risk": "Medium"
+    }
+  ]
+}

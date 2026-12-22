@@ -19,6 +19,8 @@ import '../../../../core/import/csv_import.dart';
 import '../../../../core/logging/app_logger.dart';
 import '../../../../core/registration/registration_policy.dart';
 import '../../../../shared/widgets/csv_import_dialog.dart';
+import '../../../../core/models/academic_petition.dart';
+import '../../../../core/services/academic_petitions_service.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../onboarding/data/eelu_courses_catalog.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
@@ -42,16 +44,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   int? _courseYear;
   int? _courseSemester;
   List<Map<String, dynamic>> _realStudents = [];
+  List<AcademicPetition> _petitions = [];
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 7, vsync: this);
+    _tabController = TabController(length: 8, vsync: this);
     for (int i = 0; i < EeluCoursesCatalog.allCourses.length; i++) {
       _openSections[EeluCoursesCatalog.allCourses[i].code] = true;
     }
+    AcademicPetitionsService.petitionsNotifier.addListener(_onPetitionsUpdated);
     _loadData();
+  }
+
+  void _onPetitionsUpdated() {
+    if (mounted) _loadPetitions();
+  }
+
+  Future<void> _loadPetitions() async {
+    try {
+      final list = await AcademicPetitionsService.instance.getAllPetitions();
+      if (mounted) setState(() => _petitions = list);
+    } catch (_) {}
   }
 
   Future<void> _loadData() async {
@@ -61,9 +76,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           .getAllStudents();
       final savedSections = await UniversityDatabaseService.instance
           .getCourseSectionStatuses();
+      final petitions = await AcademicPetitionsService.instance
+          .getAllPetitions();
       if (mounted) {
         setState(() {
           _realStudents = students;
+          _petitions = petitions;
           for (final entry in savedSections.entries) {
             _openSections[entry.key] = entry.value;
           }
@@ -148,6 +166,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 
   @override
   void dispose() {
+    AcademicPetitionsService.petitionsNotifier.removeListener(
+      _onPetitionsUpdated,
+    );
     _tabController.dispose();
     super.dispose();
   }
@@ -297,6 +318,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               text: isArabic ? 'الخطط والامتحانات' : 'Plans & Exams',
             ),
             Tab(
+              icon: const Icon(Icons.gavel_rounded, size: 18),
+              text: isArabic
+                  ? 'الالتماسات (${_petitions.where((p) => p.status == 'pending').length})'
+                  : 'Petitions (${_petitions.where((p) => p.status == 'pending').length})',
+            ),
+            Tab(
               icon: const Icon(Icons.badge_outlined, size: 18),
               text: isArabic ? 'الكادر والأكواد' : 'Faculty Passcodes',
             ),
@@ -325,6 +352,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 _buildCourseSectionsTab(isArabic),
                 const SemesterTimetableManagerView(isAdvisor: false),
                 AdminPlansExamsEditor(isArabic: isArabic),
+                _buildPetitionsTab(isArabic),
                 _buildFacultyManagementTab(isArabic),
               ],
             ),
@@ -641,7 +669,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     Map<String, dynamic> student,
     bool isArabic,
   ) async {
+    final advisors =
+        await UniversityDatabaseService.instance.getAvailableAdvisors();
+    if (!mounted) return;
     var adviser = (student['advisor'] ?? '').toString();
+    String? adviserOwner = student['advisorOwner']?.toString();
+    final nameCtrl = TextEditingController(text: adviser);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -653,17 +686,64 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             children: [
               Text(
                 isArabic
-                    ? 'الطالب: ${student['name'] ?? ''}. اترك الحقل فارغًا لإلغاء التعيين.'
-                    : 'Student: ${student['name'] ?? ''}. Leave empty to clear the assignment.',
+                    ? 'الطالب: ${student['name'] ?? ''}. اختر المرشد المسجل لربط الصلاحيات على الخادم.'
+                    : 'Student: ${student['name'] ?? ''}. Select a registered advisor to link server permissions.',
                 style: const TextStyle(fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                initialValue: adviser,
+              if (advisors.isNotEmpty) ...[
+                DropdownButtonFormField<String?>(
+                  initialValue:
+                      advisors.any((a) => a['id']?.toString() == adviserOwner)
+                      ? adviserOwner
+                      : null,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: isArabic
+                        ? 'حساب المرشد (Supabase)'
+                        : 'Advisor Account',
+                  ),
+                  items: [
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text(
+                        isArabic ? 'بدون تعيين' : 'Unassigned',
+                      ),
+                    ),
+                    for (final adv in advisors)
+                      DropdownMenuItem<String?>(
+                        value: adv['id']?.toString(),
+                        child: Text(
+                          '${adv['full_name']} (${adv['email']})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    change(() {
+                      adviserOwner = value;
+                      if (value == null) {
+                        adviser = '';
+                        nameCtrl.text = '';
+                      } else {
+                        final found = advisors.firstWhere(
+                          (a) => a['id']?.toString() == value,
+                          orElse: () => {},
+                        );
+                        adviser = (found['full_name'] ?? '').toString();
+                        nameCtrl.text = adviser;
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
+              TextField(
+                controller: nameCtrl,
                 decoration: InputDecoration(
                   labelText: isArabic ? 'اسم المرشد (Adviser)' : 'Adviser name',
                 ),
-                onChanged: (value) => change(() => adviser = value),
+                onChanged: (value) => adviser = value,
               ),
             ],
           ),
@@ -680,11 +760,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         ),
       ),
     );
+    nameCtrl.dispose();
     if (confirmed != true || !mounted) return;
     try {
       await UniversityDatabaseService.instance.assignAdviser(
         student: student,
         adviserName: adviser,
+        adviserOwner: adviserOwner,
       );
       await _loadData();
       if (!mounted) return;
@@ -1282,7 +1364,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'كود: ${student['id']} • ${student['major']} • ${student['level']} • GPA: ${gpa.toStringAsFixed(2)} • الحضور: ${student['attendance'] ?? "95%"} • ${student['status'] ?? 'draft'}',
+                        'كود: ${student['id']} • ${student['major']} • ${student['level']} • GPA: ${gpa.toStringAsFixed(2)} • الحضور: ${student['attendance'] ?? "—"} • ${student['status'] ?? 'draft'}',
                         style: const TextStyle(
                           fontSize: 11.5,
                           color: AppColors.textMuted,
@@ -1695,6 +1777,151 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         ),
       ],
     );
+  }
+
+  Widget _buildPetitionsTab(bool isArabic) {
+    if (_petitions.isEmpty) {
+      return Center(
+        child: Text(
+          isArabic ? 'لا توجد التماسات مقدمة حالياً' : 'No petitions submitted yet',
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
+      itemCount: _petitions.length,
+      itemBuilder: (ctx, i) {
+        final p = _petitions[i];
+        final isPending = p.status == 'pending';
+        final isApproved = p.status == 'approved';
+        return Card(
+          margin: const EdgeInsets.only(bottom: 10),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${p.studentName} (${p.studentId})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    Chip(
+                      label: Text(
+                        isArabic ? p.statusTitleAr() : p.status.toUpperCase(),
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      backgroundColor: isApproved
+                          ? const Color(0xFFDCFCE7)
+                          : isPending
+                          ? const Color(0xFFFEF3C7)
+                          : const Color(0xFFFEE2E2),
+                    ),
+                  ],
+                ),
+                Text(
+                  '${isArabic ? p.typeTitleAr() : p.typeTitleEn()} • ${p.courseCode}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryRoyalBlue,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(p.reason, style: const TextStyle(fontSize: 12.5)),
+                if (p.advisorFeedback != null &&
+                    p.advisorFeedback!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '${isArabic ? 'ملاحظات:' : 'Feedback:'} ${p.advisorFeedback}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+                if (isPending) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => _reviewPetition(p, 'rejected', isArabic),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.destructiveRed,
+                        ),
+                        child: Text(isArabic ? 'رفض' : 'Reject'),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => _reviewPetition(p, 'approved', isArabic),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.emeraldGreen,
+                        ),
+                        child: Text(isArabic ? 'اعتماد' : 'Approve'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _reviewPetition(
+    AcademicPetition petition,
+    String status,
+    bool isArabic,
+  ) async {
+    final feedbackCtrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          status == 'approved'
+              ? (isArabic ? 'اعتماد الالتماس' : 'Approve Petition')
+              : (isArabic ? 'رفض الالتماس' : 'Reject Petition'),
+        ),
+        content: TextField(
+          controller: feedbackCtrl,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText: isArabic ? 'ملاحظات القرار (اختياري)' : 'Decision note',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isArabic ? 'تأكيد' : 'Confirm'),
+          ),
+        ],
+      ),
+    );
+    final note = feedbackCtrl.text.trim();
+    feedbackCtrl.dispose();
+    if (ok != true || !mounted) return;
+    await AcademicPetitionsService.instance.reviewPetition(
+      petitionId: petition.id,
+      status: status,
+      feedback: note,
+      reviewerRole: isArabic ? 'إدارة الكلية (Admin)' : 'College Admin',
+    );
+    await _loadPetitions();
   }
 
   Widget _buildFacultyManagementTab(bool isArabic) {

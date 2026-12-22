@@ -708,7 +708,10 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
               color: AppColors.primaryRoyalBlue,
             ),
             tooltip: isArabic ? 'تحديث البيانات' : 'Refresh',
-            onPressed: _loadRealStudents,
+            onPressed: () {
+              _loadRealStudents();
+              _loadPetitions();
+            },
           ),
           TextButton.icon(
             icon: const Icon(

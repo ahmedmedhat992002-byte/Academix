@@ -1,0 +1,10 @@
+{
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.16"
+  },
+  "private": true,
+  "scripts": {
+    "test": "node registration.cjs"
+  },
+  "name": "acadmix-database-tests"
+}

@@ -63,9 +63,7 @@ class SupabaseConfig {
   static String get role {
     if (sessionRole != null) return normalizeRole(sessionRole);
     final user = client?.auth.currentUser;
-    final raw = user?.appMetadata['role']?.toString() ??
-        user?.userMetadata?['role']?.toString() ??
-        'Student';
+    final raw = user?.appMetadata['role']?.toString();
     return normalizeRole(raw);
   }
 

@@ -154,9 +154,9 @@ class OfficialTranscriptViewerModal extends StatelessWidget {
                         const Divider(height: 24),
 
                         // Student Metadata Grid
-                        _buildMetaRow(isArabic ? 'اسم الطالب:' : 'Name:', profileState.studentName.isNotEmpty ? profileState.studentName : 'حسام الدين خالد'),
+                        _buildMetaRow(isArabic ? 'اسم الطالب:' : 'Name:', profileState.studentName.isNotEmpty ? profileState.studentName : '—'),
                         const SizedBox(height: 6),
-                        _buildMetaRow(isArabic ? 'رقم القيد:' : 'Student ID:', profileState.studentId.isNotEmpty ? profileState.studentId : '2202399'),
+                        _buildMetaRow(isArabic ? 'رقم القيد:' : 'Student ID:', profileState.studentId.isNotEmpty ? profileState.studentId : '—'),
                         const SizedBox(height: 6),
                         _buildMetaRow(isArabic ? 'البرنامج الأكاديمي:' : 'Program:', profileState.degreeProgram),
                         const SizedBox(height: 6),

@@ -16,7 +16,10 @@ class OfficialAdvisorReportGenerator {
     final dateStr = '${now.day}/${now.month}/${now.year}';
     final totalCount = students.length;
     final atRiskCount = students.where((s) => s['warning'] == true).length;
-    final approvedCount = students.where((s) => (s['status'] ?? '').toString().contains('Approved')).length;
+    final approvedCount = students.where((s) {
+      final st = (s['status'] ?? '').toString().toLowerCase();
+      return st.contains('approved') || st.contains('admin_registered');
+    }).length;
 
     pdf.addPage(
       pw.MultiPage(

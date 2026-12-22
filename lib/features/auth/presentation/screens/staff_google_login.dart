@@ -100,22 +100,47 @@ class StaffGoogleLogin {
                 });
                 try {
                   final value = normalizeAccessCode(code);
-                  final accepted = verify == null
+                  var accepted = verify == null
                       ? isAcceptedAccessCode(value, admin: admin)
                       : await verify(value);
                   if (!ctx.mounted) return;
-                  if (accepted) {
-                    // Claim the staff role on the server so RLS lets
-                    // Admin/Adviser see and manage student records.
-                    // Ignored until the server migration is applied.
+                  if (accepted && verify == null && !SupabaseConfig.demo) {
+                    final client = SupabaseConfig.client;
+                    if (client == null || client.auth.currentUser == null) {
+                      update(() {
+                        busy = false;
+                        error = arabic
+                            ? 'يجب تسجيل الدخول أولاً قبل تفعيل صلاحية الكادر.'
+                            : 'Sign in first before claiming a staff role.';
+                      });
+                      return;
+                    }
                     try {
-                      await SupabaseConfig.client?.rpc(
+                      await client.rpc(
                         'claim_staff_role',
                         params: {'code': value, 'role': role},
                       );
-                      await SupabaseConfig.client?.auth.refreshSession();
-                    } catch (_) {}
-                    if (!ctx.mounted) return;
+                      await client.auth.refreshSession();
+                      final claimed = SupabaseConfig.normalizeRole(
+                        client.auth.currentUser?.appMetadata['role']
+                            ?.toString(),
+                      );
+                      if (claimed != role) {
+                        accepted = false;
+                      }
+                    } catch (_) {
+                      if (!ctx.mounted) return;
+                      update(() {
+                        busy = false;
+                        error = arabic
+                            ? 'تعذّر تفعيل صلاحية ($role) على الخادم. تأكد من الكود وتطبيق تحديثات قاعدة البيانات.'
+                            : 'Could not verify $role access on the server. Check the code and database migrations.';
+                      });
+                      return;
+                    }
+                  }
+                  if (!ctx.mounted) return;
+                  if (accepted) {
                     Navigator.pop(ctx, true);
                   } else {
                     update(() {
