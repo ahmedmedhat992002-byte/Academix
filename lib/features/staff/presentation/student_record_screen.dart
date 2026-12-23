@@ -141,10 +141,9 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
     if (_submittingReview || registeredCodes.isEmpty) return;
     setState(() => _submittingReview = true);
     try {
-      final targetId = (widget.student['id'] ?? _owner).toString();
-      await UniversityDatabaseService.instance.updateStudentApprovalStatus(
-        targetId,
-        RegistrationPolicy.statusValue(RegistrationStatus.approved),
+      await UniversityDatabaseService.instance.advisorDecideRegistration(
+        student: {...widget.student, 'courses': registeredCodes},
+        decision: 'approved',
       );
       if (!mounted) return;
       setState(() {
@@ -159,6 +158,69 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                 ? 'تم اعتماد تسجيل المواد بنجاح'
                 : 'Course registration approved',
           ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+      }
+    } finally {
+      if (mounted) setState(() => _submittingReview = false);
+    }
+  }
+
+  Future<void> _rejectRegistration(
+    List<String> registeredCodes,
+    bool ar,
+  ) async {
+    if (_submittingReview || registeredCodes.isEmpty) return;
+    final ctrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ar ? 'رفض تسجيل الطالب' : 'Reject registration'),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 3,
+          maxLength: 500,
+          decoration: InputDecoration(
+            labelText: ar
+                ? 'سبب الرفض (اختياري — يظهر للطالب)'
+                : 'Rejection reason (optional — shown to student)',
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ar ? 'إلغاء' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(ar ? 'تأكيد الرفض' : 'Reject'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _submittingReview = true);
+    try {
+      await UniversityDatabaseService.instance.advisorDecideRegistration(
+        student: {...widget.student, 'courses': registeredCodes},
+        decision: 'rejected',
+        reason: ctrl.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _statusOverride = 'rejected';
+        widget.student['status'] = 'rejected';
+        _review = _fetchReview();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ar ? 'تم رفض التسجيل' : 'Registration rejected'),
         ),
       );
     } catch (e) {
@@ -448,24 +510,33 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                           child: OutlinedButton(
                             onPressed: _submittingReview
                                 ? null
+                                : () => _rejectRegistration(mergedCodes, ar),
+                            child: Text(ar ? 'رفض' : 'Reject'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _submittingReview
+                                ? null
                                 : () => _requestRevision(
                                       mergedCodes,
                                       effectiveStatus,
                                       ar,
                                     ),
                             child: Text(
-                              ar ? 'طلب تعديل المواد' : 'Request Edit',
+                              ar ? 'طلب تعديل' : 'Request Edit',
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: FilledButton(
                             onPressed: _submittingReview
                                 ? null
                                 : () => _approveRegistration(mergedCodes, ar),
                             child: Text(
-                              ar ? 'اعتماد التسجيل ✅' : 'Approve ✅',
+                              ar ? 'اعتماد ✅' : 'Approve ✅',
                             ),
                           ),
                         ),
