@@ -2,12 +2,12 @@ import 'package:acadmix_app/core/registration/registration_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('approved registration policy', () {
+  group('approved registration policy (Ahmed rule)', () {
     test('graduation total is 130 credit hours', () {
       expect(RegistrationPolicy.graduationCreditHours, 130);
     });
 
-    test('first-year student cannot self-register; Admin can', () {
+    test('first-year student cannot self-register; Advisor registers', () {
       expect(
         RegistrationPolicy.canEditCourses(
           actor: RegistrationActorRole.student,
@@ -22,6 +22,21 @@ void main() {
           studentYear: 1,
           status: RegistrationStatus.draft,
         ),
+        isFalse,
+      );
+      expect(
+        RegistrationPolicy.canEditCourses(
+          actor: RegistrationActorRole.adviser,
+          studentYear: 1,
+          status: RegistrationStatus.draft,
+        ),
+        isTrue,
+      );
+      expect(
+        RegistrationPolicy.canAdviserRegisterFirstYear(
+          actor: RegistrationActorRole.adviser,
+          studentYear: 1,
+        ),
         isTrue,
       );
       expect(
@@ -33,12 +48,28 @@ void main() {
       );
     });
 
-    test('year-two student edits; adviser reviews but never edits', () {
+    test('year-two student edits until approved; adviser reviews only', () {
       expect(
         RegistrationPolicy.canEditCourses(
           actor: RegistrationActorRole.student,
           studentYear: 2,
-          status: RegistrationStatus.revisionRequested,
+          status: RegistrationStatus.draft,
+        ),
+        isTrue,
+      );
+      expect(
+        RegistrationPolicy.canEditCourses(
+          actor: RegistrationActorRole.student,
+          studentYear: 2,
+          status: RegistrationStatus.pendingAdviser,
+        ),
+        isTrue,
+      );
+      expect(
+        RegistrationPolicy.canEditCourses(
+          actor: RegistrationActorRole.student,
+          studentYear: 2,
+          status: RegistrationStatus.rejected,
         ),
         isTrue,
       );
@@ -59,15 +90,15 @@ void main() {
       );
     });
 
-    test('revision and admin override require reasons; approved is locked', () {
+    test('optional reason on rejection; approved is locked for student', () {
       expect(
         () => RegistrationPolicy.validateAdviserDecision(
           studentYear: 3,
           status: RegistrationStatus.pendingAdviser,
           approve: false,
-          revisionReason: ' ',
+          revisionReason: '',
         ),
-        throwsFormatException,
+        returnsNormally,
       );
       expect(
         RegistrationPolicy.canEditCourses(
@@ -85,6 +116,5 @@ void main() {
         throwsFormatException,
       );
     });
-
   });
 }

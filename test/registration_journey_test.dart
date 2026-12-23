@@ -94,7 +94,7 @@ void main() {
       },
     );
 
-    test('first year is Admin-final; Adviser cannot approve it', () async {
+    test('first year is Advisor-registered and approved immediately', () async {
       final service = UniversityDatabaseService.instance;
       final student = studentRecord(
         id: 'S1',
@@ -106,21 +106,22 @@ void main() {
         'real_registered_students_db': jsonEncode([student]),
       });
 
-      await service.adminRegisterFirstYear(
+      await service.advisorRegisterFirstYear(
         student: student,
         courseCodes: const ['MIS101', 'HUM101'],
       );
 
       var students = await service.getAllStudents();
-      expect(students.single['status'], 'admin_registered');
+      expect(students.single['status'], 'approved');
       expect(students.single['courses'], ['MIS101', 'HUM101']);
 
       expect(
-        () => service.updateStudentApprovalStatus('S1', 'approved'),
-        throwsA(anything),
+        () => service.adminRegisterFirstYear(
+          student: student,
+          courseCodes: const ['MIS101'],
+        ),
+        throwsStateError,
       );
-      students = await service.getAllStudents();
-      expect(students.single['status'], 'admin_registered');
     });
 
     test('Admin assigns Adviser and later profile saves preserve it', () async {

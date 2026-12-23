@@ -62,14 +62,14 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    // First-year registration is Admin-owned and view-only for the student.
+    // First-year registration is Advisor-owned and view-only for the student.
     await tester.scrollUntilVisible(
-      find.textContaining('First-year course registration is done by Admin'),
+      find.textContaining('your Academic Advisor registers your courses for you'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(
-      find.textContaining('First-year course registration is done by Admin'),
+      find.textContaining('your Academic Advisor registers your courses for you'),
       findsOneWidget,
     );
     expect(find.text('Select Term Courses'), findsNothing);
@@ -229,7 +229,7 @@ void main() {
 
     // Verify Current Semester Registration & Credit Load rules
     expect(
-      find.textContaining('First-year course registration is done by Admin'),
+      find.textContaining('your Academic Advisor registers your courses for you'),
       findsOneWidget,
     );
 
