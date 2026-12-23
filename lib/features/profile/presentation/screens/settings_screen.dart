@@ -763,7 +763,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.surfaceSecondary,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -812,7 +812,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
-                    secondary: _buildIconBadge(Icons.dark_mode_outlined, const Color(0xFF64748B), const Color(0xFFF1F5F9)),
+                    secondary: _buildIconBadge(Icons.dark_mode_outlined, const Color(0xFF64748B), AppColors.surfaceSecondary),
                     title: Text(
                       isArabic ? 'المظهر الليلي (Dark Mode)' : 'Dark Appearance',
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
@@ -948,7 +948,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSectionHeader(isArabic ? 'الأمان وإدارة البيانات' : 'SECURITY & DATA MANAGEMENT', isArabic),
                 _buildCardWrapper([
                   ListTile(
-                    leading: _buildIconBadge(Icons.lock_outline_rounded, const Color(0xFF0F172A), const Color(0xFFF1F5F9)),
+                    leading: _buildIconBadge(Icons.lock_outline_rounded, const Color(0xFF0F172A), AppColors.surfaceSecondary),
                     title: Text(
                       isArabic ? 'تغيير كلمة المرور' : 'Change Password',
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),

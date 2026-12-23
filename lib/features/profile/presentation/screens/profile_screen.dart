@@ -93,7 +93,7 @@ class ProfileAndSignOutScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.scaffoldBackground,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.borderSubtle),
               ),
@@ -418,7 +418,7 @@ class ProfileAndSignOutScreen extends StatelessWidget {
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.surfaceSecondary,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
