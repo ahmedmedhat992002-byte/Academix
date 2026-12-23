@@ -506,7 +506,7 @@ class _AcademicRecommendationsHubScreenState
                               decoration: BoxDecoration(
                                 color: _selectedCategoryFilter != 'ALL'
                                     ? AppColors.primaryRoyalBlue
-                                    : const Color(0xFFF1F5F9),
+                                    : AppColors.surfaceSecondary,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Icon(
