@@ -6,6 +6,8 @@ import '../../../../core/registration/registration_policy.dart';
 import '../../../../core/services/university_database_service.dart';
 import '../../../../core/services/notifications_service.dart';
 import '../../../../core/services/transcript_pdf_service.dart';
+import '../../../../shared/widgets/announcements_board.dart';
+import '../../../../shared/widgets/office_hours_board.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/config/supabase_config.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -110,9 +112,10 @@ class _AcademicAnalyticsDashboardScreenState
         ? RegistrationPolicy.statusFromText(rawStatus)
         : (fallbackStatus ?? RegistrationStatus.pendingAdviser);
     _registrationStatus = resolvedStatus;
-    final needsEdit = resolvedStatus == RegistrationStatus.revisionRequested;
+    final needsEdit = resolvedStatus == RegistrationStatus.revisionRequested ||
+        resolvedStatus == RegistrationStatus.rejected;
     final revision = needsEdit ? decision : null;
-    final reason = revision?['revision_reason'] as String?;
+    final reason = (revision?['rejection_reason'] ?? revision?['revision_reason']) as String?;
     revisionCourse=revision?['revision_course'] as String?;
     replacementCourse=revision?['replacement_course'] as String?;
     revisionReason=reason;
@@ -123,8 +126,10 @@ class _AcademicAnalyticsDashboardScreenState
         ar ? 'مسجل بواسطة الإدارة 🔒' : 'Registered by Admin 🔒',
       RegistrationStatus.revisionRequested =>
         ar ? 'مطلوب تعديل التسجيل ⚠️' : 'Revision requested ⚠️',
+      RegistrationStatus.rejected =>
+        ar ? 'تم رفض التسجيل ❌' : 'Registration rejected ❌',
       RegistrationStatus.pendingAdviser =>
-        ar ? 'بانتظار مراجعة المرشد ⏳' : 'Pending advisor review ⏳',
+        ar ? 'قيد موافقة الادفيزور ⏳' : 'Pending advisor approval ⏳',
       RegistrationStatus.draft => ar ? 'مسودة' : 'Draft',
     };
     review=[
@@ -202,13 +207,30 @@ class _AcademicAnalyticsDashboardScreenState
       final remoteStatus = decision?['status'] != null
           ? RegistrationPolicy.statusFromText(decision!['status'])
           : (remoteCourses != null && remoteCourses.isNotEmpty
-              ? RegistrationStatus.adminRegistered
+              ? (RegistrationPolicy.yearLevelFromText(profMap?['academicYear'] ?? record?['level']) <= 1
+                  ? RegistrationStatus.approved
+                  : RegistrationStatus.pendingAdviser)
               : null);
       final remoteAdvisor = profMap?['academicAdvisor']?.toString();
+      final rawDecisions = decision?['course_decisions'] ?? profMap?['courseDecisions'];
+      Map<String, Map<String, dynamic>>? parsedDecisions;
+      if (rawDecisions is Map) {
+        parsedDecisions = rawDecisions.map(
+          (k, v) => MapEntry(
+            k.toString(),
+            v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{},
+          ),
+        );
+      }
+      final remoteReason =
+          (decision?['rejection_reason'] ?? decision?['revision_reason'] ?? profMap?['rejectionReason'])
+              ?.toString();
       context.read<AcademicProfileCubit>().syncRemoteRegistrationState(
         status: remoteStatus,
         courses: remoteCourses,
         advisorName: remoteAdvisor,
+        courseDecisions: parsedDecisions,
+        rejectionReason: remoteReason,
       );
       setState(() {
         attended = row?['attended'] as int? ?? attendance.fold<int>(0,(n,r)=>n+(r['attended'] as int));
@@ -378,6 +400,12 @@ class _AcademicAnalyticsDashboardScreenState
 
                 // 4. Enrolled Courses Bento Grid (immediately under status tile)
                 _buildEnrolledCoursesCard(context, s, profileState, isArabic),
+                const SizedBox(height: 14),
+
+                // 4b. Published Announcements & Advisor Office Hours
+                const AnnouncementsBoard(role: 'Student', compact: true),
+                const SizedBox(height: 12),
+                const OfficeHoursBoard(role: 'Student'),
                 const SizedBox(height: 14),
 
                 // 5. GPA & Attendance Row
@@ -651,7 +679,7 @@ class _AcademicAnalyticsDashboardScreenState
     AcademicProfileState profileState,
     bool isArabic,
   ) {
-    final enrolledCodes = profileState.currentTermCourseCodes;
+    final enrolledCodes = profileState.approvedTermCourseCodes;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
@@ -828,6 +856,7 @@ class _AcademicAnalyticsDashboardScreenState
         gradientColors = const [AppColors.accentTeal, AppColors.accentTealDark];
         fgColor = Colors.white;
       case RegistrationStatus.revisionRequested:
+      case RegistrationStatus.rejected:
         gradientColors = const [AppColors.destructiveRed, Color(0xFFB91C1C)];
         fgColor = Colors.white;
       case RegistrationStatus.pendingAdviser:
@@ -838,7 +867,7 @@ class _AcademicAnalyticsDashboardScreenState
 
     final bodyText = review.isNotEmpty
         ? review
-        : (isArabic ? 'بانتظار مراجعة المرشد ⏳' : 'Pending advisor review ⏳');
+        : (isArabic ? 'قيد موافقة الادفيزور ⏳' : 'Pending advisor approval ⏳');
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1491,7 +1520,9 @@ class _AcademicAnalyticsDashboardScreenState
     final textPrimary = isDark ? AppColors.scaffoldBackground : AppColors.textMain;
     final textSecondary = isDark ? const Color(0xFFA89F91) : AppColors.textMuted;
     final failedCodes = profileState.getFailedOrUnpassedCourses().map((c) => c.code).toSet();
-    final enrolledCodes = profileState.currentTermCourseCodes.toList();
+    final enrolledCodes = profileState.approvedTermCourseCodes.toList();
+    final pendingCodes = profileState.pendingTermCourseCodes.toList()..sort();
+    final rejectedCodes = profileState.rejectedTermCourseCodes.toList()..sort();
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1527,7 +1558,7 @@ class _AcademicAnalyticsDashboardScreenState
                   ),
                 ),
                 child: Text(
-                  '${profileState.currentTermCredits} Cr',
+                  '${profileState.approvedTermCredits} Cr',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.bold,
@@ -1547,15 +1578,19 @@ class _AcademicAnalyticsDashboardScreenState
                     Text(
                       profileState.isFirstYear
                           ? (isArabic
-                              ? 'تقوم إدارة الكلية بتسجيل مقررات الفرقة الأولى. اضغط تحديث بعد التسجيل.'
-                              : 'First-year courses are registered by College Administration. Tap refresh after registration.')
-                          : (isArabic
-                              ? 'لم تسجل أي مواد لهذا الترم بعد.'
-                              : 'No courses enrolled yet.'),
+                              ? 'في الفرقة الأولى يقوم المرشد الأكاديمي (Advisor) بتسجيل مقرراتك. اضغط تحديث بعد التسجيل.'
+                              : 'In first year, your Academic Advisor registers your courses for you. Tap refresh after registration.')
+                          : (pendingCodes.isNotEmpty
+                              ? (isArabic
+                                  ? 'مقرراتك قيد موافقة الادفيزور ولن تُحتسب كمسجلة رسمياً حتى يتم اعتمادها.'
+                                  : 'Your courses are pending advisor approval and are not counted as enrolled until approved.')
+                              : (isArabic
+                                  ? 'لم يتم اعتماد أي مواد لهذا الترم بعد.'
+                                  : 'No approved courses enrolled yet.')),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12, color: textSecondary),
                     ),
-                    if (!profileState.isFirstYear) ...[
+                    if (!profileState.isFirstYear && pendingCodes.isEmpty) ...[
                       const SizedBox(height: 8),
                       ElevatedButton.icon(
                         onPressed: () => context.push('/academic-setup'),
@@ -1724,6 +1759,173 @@ class _AcademicAnalyticsDashboardScreenState
                 onPressed: () => WeeklyTimetableModal.show(context, profileState),
               ),
             ),
+          if (pendingCodes.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF2B2112) : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFDE68A)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.hourglass_top_rounded, size: 16, color: Color(0xFFD97706)),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          isArabic
+                              ? 'مقررات قيد الموافقة (${pendingCodes.length})'
+                              : 'Pending Advisor Approval (${pendingCodes.length})',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF92400E),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (final code in pendingCodes)
+                    Builder(builder: (_) {
+                      final c = AcademixCoursesCatalog.allCourses.where((x) => x.code == code).firstOrNull;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                c == null ? code : '$code • ${c.localizedName(isArabic)} (${c.credits} Cr)',
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF78350F)),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF3C7),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                isArabic ? 'قيد الموافقة' : 'Pending',
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  if (profileState.canSelfRegister) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => context.push('/academic-setup'),
+                            icon: const Icon(Icons.edit_outlined, size: 15),
+                            label: Text(isArabic ? 'تعديل الطلب' : 'Edit', style: const TextStyle(fontSize: 11.5)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.destructiveRed),
+                            onPressed: () async {
+                              final cubit = context.read<AcademicProfileCubit>();
+                              await cubit.cancelPendingRegistration();
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(isArabic ? 'تم إلغاء طلب التسجيل المعلق' : 'Pending registration cancelled'),
+                                  ),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.cancel_outlined, size: 15),
+                            label: Text(isArabic ? 'إلغاء الطلب' : 'Cancel', style: const TextStyle(fontSize: 11.5)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (rejectedCodes.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF2D1618) : const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.cancel_rounded, size: 16, color: AppColors.destructiveRed),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          isArabic
+                              ? 'مقررات مرفوضة (${rejectedCodes.length})'
+                              : 'Rejected Courses (${rejectedCodes.length})',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF991B1B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (final code in rejectedCodes)
+                    Builder(builder: (_) {
+                      final c = AcademixCoursesCatalog.allCourses.where((x) => x.code == code).firstOrNull;
+                      final reason = profileState.courseRejectionReason(code);
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              c == null ? code : '$code • ${c.localizedName(isArabic)} (${c.credits} Cr)',
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF991B1B)),
+                            ),
+                            if (reason != null && reason.isNotEmpty)
+                              Text(
+                                isArabic ? 'السبب: $reason' : 'Reason: $reason',
+                                style: const TextStyle(fontSize: 11, color: Color(0xFFB91C1C)),
+                              ),
+                          ],
+                        ),
+                      );
+                    }),
+                  if (profileState.canSelfRegister) ...[
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push('/academic-setup'),
+                        icon: const Icon(Icons.edit_outlined, size: 15),
+                        label: Text(
+                          isArabic ? 'تعديل وإعادة الإرسال للمرشد' : 'Edit & Resubmit',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -2220,7 +2422,7 @@ class _AcademicAnalyticsDashboardScreenState
   }
 
   Widget _buildAiAcademicCopilotTools(BuildContext context, AppStrings s, AcademicProfileState profileState, bool isArabic) {
-    final currentCourses = profileState.currentTermCourseCodes.toList();
+    final currentCourses = profileState.approvedTermCourseCodes.toList();
     final activeCourseCode = currentCourses.isNotEmpty ? currentCourses.first : 'MIS303';
     final activeCourse = AcademixCoursesCatalog.allCourses.firstWhere(
       (c) => c.code == activeCourseCode,
