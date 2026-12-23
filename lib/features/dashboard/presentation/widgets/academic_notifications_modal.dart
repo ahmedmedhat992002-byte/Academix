@@ -224,7 +224,7 @@ class _AcademicNotificationsModalState
                             decoration: BoxDecoration(
                               color: notif.isRead
                                   ? Colors.white
-                                  : const Color(0xFFF8FAFC),
+                                  : AppColors.scaffoldBackground,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: notif.isRead

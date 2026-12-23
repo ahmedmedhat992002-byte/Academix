@@ -201,7 +201,7 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
             Container(
               padding: const EdgeInsets.all(20),
               decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
+                color: AppColors.surfaceSecondary,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -473,7 +473,7 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
                 // Days TabBar
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.surfaceSecondary,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: TabBar(
@@ -682,7 +682,7 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.scaffoldBackground,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(

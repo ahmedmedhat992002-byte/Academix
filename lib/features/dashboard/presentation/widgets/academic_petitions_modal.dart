@@ -182,7 +182,7 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
                 // TabBar
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.surfaceSecondary,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: TabBar(
@@ -222,7 +222,7 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.scaffoldBackground,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
@@ -261,7 +261,7 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.scaffoldBackground,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
@@ -296,7 +296,7 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
                             ? 'اكتب هنا سبب التظلم أو العذر الطبي وتفاصيل ما حدث بالتحديد لرفعه للمرشد ولإدارة الكلية...'
                             : 'Explain the circumstances, test scores, or medical excuse for advisor review...',
                         filled: true,
-                        fillColor: const Color(0xFFF8FAFC),
+                        fillColor: AppColors.scaffoldBackground,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -419,7 +419,7 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
                                     Container(
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF8FAFC),
+                                        color: AppColors.scaffoldBackground,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(color: const Color(0xFFE2E8F0)),
                                       ),

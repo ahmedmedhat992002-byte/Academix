@@ -187,7 +187,7 @@ class _AcademicCalendarWidgetState extends State<AcademicCalendarWidget> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -243,7 +243,7 @@ class _AcademicCalendarWidgetState extends State<AcademicCalendarWidget> {
                         ),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: AppColors.scaffoldBackground,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isUrgent
