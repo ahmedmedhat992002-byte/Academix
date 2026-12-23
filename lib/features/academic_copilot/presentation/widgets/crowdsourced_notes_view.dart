@@ -122,7 +122,7 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
                     decoration: BoxDecoration(
                       border: Border.all(color: AppColors.borderSubtle, style: BorderStyle.solid),
                       borderRadius: BorderRadius.circular(8),
-                      color: const Color(0xFFF8FAFC),
+                      color: AppColors.scaffoldBackground,
                     ),
                     child: Column(
                       children: [
@@ -211,7 +211,7 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
       ),
       selected: isSelected,
       selectedColor: AppColors.primaryRoyalBlue,
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: AppColors.surfaceSecondary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       side: BorderSide.none,
       onSelected: (_) => setState(() => _selectedFilter = key),
@@ -351,7 +351,7 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: isUserMajorNote ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
+                        color: isUserMajorNote ? const Color(0xFFDBEAFE) : AppColors.surfaceSecondary,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -448,7 +448,7 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
                         duration: const Duration(milliseconds: 150),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: note.isUpvoted ? AppColors.primaryRoyalBlue : const Color(0xFFF1F5F9),
+                          color: note.isUpvoted ? AppColors.primaryRoyalBlue : AppColors.surfaceSecondary,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: note.isUpvoted ? AppColors.primaryRoyalBlue : AppColors.borderSubtle,
@@ -563,7 +563,7 @@ class _CrowdsourcedNotesViewState extends State<CrowdsourcedNotesView> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.scaffoldBackground,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AppColors.borderSubtle),
                   ),

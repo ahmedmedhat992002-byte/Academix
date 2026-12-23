@@ -152,7 +152,7 @@ class _AssignmentBreakdownModalState extends State<AssignmentBreakdownModal> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.scaffoldBackground,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.borderSubtle),
               ),
@@ -202,7 +202,7 @@ class _AssignmentBreakdownModalState extends State<AssignmentBreakdownModal> {
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 decoration: BoxDecoration(
-                  color: m.isCompleted ? const Color(0xFFF8FAFC) : Colors.white,
+                  color: m.isCompleted ? AppColors.scaffoldBackground : Colors.white,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: m.isCompleted ? AppColors.accentTeal : AppColors.borderSubtle,

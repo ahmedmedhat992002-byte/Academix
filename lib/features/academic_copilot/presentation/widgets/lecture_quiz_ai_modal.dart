@@ -142,7 +142,7 @@ class _LectureQuizAiModalState extends State<LectureQuizAiModal> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: AppColors.surfaceSecondary,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -163,7 +163,7 @@ class _LectureQuizAiModalState extends State<LectureQuizAiModal> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: AppColors.scaffoldBackground,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppColors.borderSubtle),
           ),
@@ -220,7 +220,7 @@ class _LectureQuizAiModalState extends State<LectureQuizAiModal> {
                                 ? AppColors.destructiveRed
                                 : isSelected
                                     ? AppColors.primaryRoyalBlue
-                                    : const Color(0xFFF1F5F9),
+                                    : AppColors.surfaceSecondary,
                       ),
                       child: Center(
                         child: Text(

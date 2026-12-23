@@ -319,7 +319,7 @@ class _AiAdvisingChatbotModalState extends State<AiAdvisingChatbotModal> {
                         color: AppColors.textMuted,
                       ),
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: AppColors.scaffoldBackground,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 10,
@@ -415,7 +415,7 @@ class _AiAdvisingChatbotModalState extends State<AiAdvisingChatbotModal> {
                   decoration: BoxDecoration(
                     color: isUser
                         ? AppColors.primaryRoyalBlue
-                        : const Color(0xFFF1F5F9),
+                        : AppColors.surfaceSecondary,
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(14),
                       topRight: const Radius.circular(14),
@@ -503,7 +503,7 @@ class _AiAdvisingChatbotModalState extends State<AiAdvisingChatbotModal> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: AppColors.surfaceSecondary,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(

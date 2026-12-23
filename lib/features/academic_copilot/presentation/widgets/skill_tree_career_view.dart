@@ -206,7 +206,7 @@ class _SkillTreeCareerViewState extends State<SkillTreeCareerView> {
                 borderRadius: BorderRadius.circular(6),
                 child: LinearProgressIndicator(
                   value: selectedProfile.collegeCoveragePercent,
-                  backgroundColor: const Color(0xFFF1F5F9),
+                  backgroundColor: AppColors.surfaceSecondary,
                   valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accentTeal),
                   minHeight: 10,
                 ),
@@ -431,7 +431,7 @@ class _SkillTreeCareerViewState extends State<SkillTreeCareerView> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: AppColors.surfaceSecondary,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -451,7 +451,7 @@ class _SkillTreeCareerViewState extends State<SkillTreeCareerView> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.scaffoldBackground,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: AppColors.borderSubtle),
                   ),

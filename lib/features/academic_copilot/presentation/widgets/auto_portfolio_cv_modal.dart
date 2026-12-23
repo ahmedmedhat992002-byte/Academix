@@ -237,7 +237,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.scaffoldBackground,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -427,7 +427,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: score,
-              backgroundColor: const Color(0xFFF1F5F9),
+              backgroundColor: AppColors.surfaceSecondary,
               valueColor: AlwaysStoppedAnimation<Color>(
                 score >= 0.70 ? AppColors.accentTeal : AppColors.primaryRoyalBlue,
               ),
@@ -473,7 +473,7 @@ class AutoPortfolioCvModal extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: AppColors.surfaceSecondary,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.borderSubtle),
               ),
