@@ -4,6 +4,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../data/ai_advising_service.dart';
+import '../../data/gemini_chat_service.dart';
 
 class AiAdvisingChatbotModal extends StatefulWidget {
   final AcademicProfileState profileState;
@@ -73,17 +74,31 @@ class _AiAdvisingChatbotModalState extends State<AiAdvisingChatbotModal> {
 
     _scrollToBottom();
 
-    // Natural brief pause to simulate intelligent processing
-    await Future.delayed(const Duration(milliseconds: 550));
+    // Real model first (Gemini Flash-Lite via the academix-chat Edge
+    // Function). Any failure - secret not added yet, quota, offline,
+    // timeout - returns null and the on-device engine answers instead,
+    // with no error shown to the student.
+    final historySnapshot = List<ChatMessage>.from(_messages);
+    final remoteReply = await GeminiChatService.instance.tryReply(
+      message: query,
+      profile: widget.profileState,
+      history: historySnapshot,
+    );
 
     if (!mounted) return;
 
-    final response = AiAdvisingService.instance.generateResponse(
-      query: query,
-      profile: widget.profileState,
-      isArabic: isArabic,
-      history: List<ChatMessage>.from(_messages),
-    );
+    final response = remoteReply != null
+        ? ChatMessage(
+            text: remoteReply,
+            isUser: false,
+            timestamp: DateTime.now(),
+          )
+        : AiAdvisingService.instance.generateResponse(
+            query: query,
+            profile: widget.profileState,
+            isArabic: isArabic,
+            history: historySnapshot,
+          );
 
     setState(() {
       _isTyping = false;
