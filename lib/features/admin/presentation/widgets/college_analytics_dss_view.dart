@@ -392,7 +392,7 @@ class CollegeAnalyticsDssView extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: (c.failureRiskPercent / 100).clamp(0.0, 1.0),
                       minHeight: 6,
-                      backgroundColor: const Color(0xFFF1F5F9),
+                      backgroundColor: AppColors.surfaceSecondary,
                       color: isHighRisk
                           ? AppColors.destructiveRed
                           : AppColors.warningAmber,
