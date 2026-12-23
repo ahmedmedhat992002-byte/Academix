@@ -1,4 +1,6 @@
+import '../../../core/admin/admin_overrides_service.dart';
 import '../../../core/config/supabase_config.dart';
+import '../../../core/services/announcements_service.dart';
 import '../../onboarding/data/academix_courses_catalog.dart';
 import '../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 import '../../timetable/data/official_exam_schedule.dart';
@@ -87,27 +89,43 @@ class GeminiChatService {
       'حالة التسجيل: ${profile.registrationStatus.name}',
     ];
 
-    final current = <String>[];
-    final currentNames = <String>[];
-    for (final code in profile.currentTermCourseCodes) {
+    final approved = <String>[];
+    final approvedNames = <String>[];
+    for (final code in profile.approvedTermCourseCodes) {
       final matches =
           AcademixCoursesCatalog.allCourses.where((c) => c.code == code);
       if (matches.isEmpty) {
-        current.add(code);
+        approved.add(code);
       } else {
         final course = matches.first;
-        current.add('${course.code} ${course.nameEn} (${course.credits} ساعة)');
-        currentNames.add(course.nameEn);
+        approved.add('${course.code} ${course.nameEn} (${course.credits} ساعة)');
+        approvedNames.add(course.nameEn);
       }
     }
-    current.sort();
+    approved.sort();
     lines.add(
-      current.isEmpty
-          ? 'المواد المسجلة هذا الفصل: لا توجد مواد مسجلة ظاهرة'
-          : 'المواد المسجلة هذا الفصل (${profile.currentTermCredits} ساعة): ${current.join('، ')}',
+      approved.isEmpty
+          ? 'المواد المسجلة والمعتمدة هذا الفصل: لا توجد مواد معتمدة بعد'
+          : 'المواد المسجلة والمعتمدة هذا الفصل (${profile.approvedTermCredits} ساعة): ${approved.join('، ')}',
     );
 
-    final exams = OfficialExamSchedule.forRegisteredCourses(currentNames)
+    final pending = profile.pendingTermCourseCodes.toList()..sort();
+    if (pending.isNotEmpty) {
+      lines.add(
+        'مواد قيد موافقة المرشد الأكاديمي (لم تُعتمد بعد): ${pending.join('، ')}',
+      );
+    }
+
+    final rejected = profile.rejectedTermCourseCodes.toList()..sort();
+    if (rejected.isNotEmpty) {
+      lines.add('مواد مرفوضة من المرشد: ${rejected.join('، ')}');
+    }
+
+    final wantedExams = approvedNames
+        .map((n) => n.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' '))
+        .toSet();
+    final exams = AdminOverridesService.effectiveExams
+        .where((e) => wantedExams.contains(e.normalizedName))
         .where((e) => !clock.isAfter(e.date.add(const Duration(days: 1))))
         .toList()
       ..sort((a, b) {
@@ -124,6 +142,15 @@ class GeminiChatService {
       lines.add(
         'امتحانات مواده المسجلة (${OfficialExamSchedule.termLabelAr}): ${shown.join('؛ ')}',
       );
+    }
+
+    final announcements = AnnouncementsService.cachedStudentAnnouncements;
+    if (announcements.isNotEmpty) {
+      final items = announcements.take(4).map((a) {
+        final d = '${a.createdAt.year}-${a.createdAt.month.toString().padLeft(2, '0')}-${a.createdAt.day.toString().padLeft(2, '0')}';
+        return '${a.title} ($d)';
+      });
+      lines.add('أحدث الإعلانات المنشورة للطالب: ${items.join('؛ ')}');
     }
 
     final context = lines.join('\n');

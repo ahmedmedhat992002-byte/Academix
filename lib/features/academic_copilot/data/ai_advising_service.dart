@@ -1,3 +1,4 @@
+import '../../../core/admin/admin_overrides_service.dart';
 import '../../../core/registration/registration_policy.dart';
 import '../../onboarding/data/academix_courses_catalog.dart';
 import '../../onboarding/data/models/academic_course.dart';
@@ -189,24 +190,39 @@ class AiAdvisingService {
 
   String _summary(_Ctx ctx) {
     final p = ctx.profile;
+    final pendingCount = p.pendingTermCourseCodes.length;
     if (!ctx.ar) {
-      return 'Your snapshot: ${ctx.done}/130 credits done, ${ctx.remaining} remaining, GPA ${ctx.gpaText}, ${ctx.current.length} courses this term (${p.currentTermCredits} credits). Registration: ${_statusText(ctx)}. ${_nearestExamLine(ctx)}';
+      final pendingNote = pendingCount > 0 ? ' ($pendingCount pending advisor approval)' : '';
+      return 'Your snapshot: ${ctx.done}/130 credits done, ${ctx.remaining} remaining, GPA ${ctx.gpaText}, ${ctx.current.length} approved courses this term (${p.approvedTermCredits} credits)$pendingNote. Registration: ${_statusText(ctx)}. ${_nearestExamLine(ctx)}';
     }
-    return 'ملخصك يا ${ctx.firstName} 📊\n• الساعات: مخلص ${ctx.done} من 130، وباقيلك ${ctx.remaining}.\n• المعدل التراكمي: ${ctx.gpaText}.\n• الترم ده: ${ctx.current.length} مادة بـ${p.currentTermCredits} ساعة.\n• حالة التسجيل: ${_statusText(ctx)}.\n• ${_nearestExamLine(ctx)}';
+    final pendingNote = pendingCount > 0 ? ' (+ $pendingCount قيد موافقة المرشد)' : '';
+    return 'ملخصك يا ${ctx.firstName} 📊\n• الساعات: مخلص ${ctx.done} من 130، وباقيلك ${ctx.remaining}.\n• المعدل التراكمي: ${ctx.gpaText}.\n• الترم ده: ${ctx.current.length} مادة معتمدة بـ${p.approvedTermCredits} ساعة$pendingNote.\n• حالة التسجيل: ${_statusText(ctx)}.\n• ${_nearestExamLine(ctx)}';
   }
 
   String _myCourses(_Ctx ctx) {
+    final p = ctx.profile;
+    final pending = p.pendingTermCourseCodes.toList()..sort();
     if (ctx.current.isEmpty) {
+      if (pending.isNotEmpty) {
+        return ctx.ar
+            ? 'عندك ${pending.length} مواد (${pending.join('، ')}) قيد موافقة المرشد الأكاديمي ⏳ ولسه مش محتسبة كمسجلة رسمياً لحد ما يوافق عليها.'
+            : 'You have ${pending.length} courses (${pending.join(', ')}) pending advisor approval and not yet counted as enrolled.';
+      }
       return ctx.ar
-          ? 'مش ظاهر عندي مواد مسجلة ليك الترم ده. ${ctx.profile.isFirstYear ? 'سنة أولى التسجيل بيكون عن طريق الـAdmin، فلو موادك مش ظاهرة كلم الإدارة.' : 'لو سجلت ولسه مستني موافقة المرشد، هتظهر بعد الاعتماد.'} تحب تعرف حالة تسجيلك؟'
-          : 'I do not see any courses registered for you this term yet. Want to check your registration status?';
+          ? 'مش ظاهر عندي مواد معتمدة ليك الترم ده. ${p.isFirstYear ? 'في الفرقة الأولى المرشد الأكاديمي هو اللي بيسجللك المواد.' : 'لو سجلت ولسه مستني موافقة المرشد، هتظهر بعد الاعتماد.'} تحب تعرف حالة تسجيلك؟'
+          : 'I do not see any approved courses for you this term yet. Want to check your registration status?';
     }
     final lines = ctx.current
         .map((c) => '• ${c.code} - ${ctx.ar ? c.nameAr : c.nameEn} (${c.credits} ${ctx.ar ? 'ساعات' : 'cr'})')
         .join('\n');
+    final pendingLine = pending.isEmpty
+        ? ''
+        : (ctx.ar
+            ? '\n\n⏳ مواد قيد موافقة المرشد (غير معتمدة بعد): ${pending.join('، ')}'
+            : '\n\n⏳ Pending advisor approval: ${pending.join(', ')}');
     return ctx.ar
-        ? 'موادك الترم ده (${ctx.current.length} مادة، ${ctx.profile.currentTermCredits} ساعة):\n$lines\n\nتحب تعرف مواعيد امتحاناتهم؟'
-        : 'Your courses this term (${ctx.current.length} courses, ${ctx.profile.currentTermCredits} credits):\n$lines';
+        ? 'موادك المعتمدة الترم ده (${ctx.current.length} مادة، ${p.approvedTermCredits} ساعة):\n$lines$pendingLine\n\nتحب تعرف مواعيد امتحاناتهم؟'
+        : 'Your approved courses this term (${ctx.current.length} courses, ${p.approvedTermCredits} credits):\n$lines$pendingLine';
   }
 
   String _passedCourses(_Ctx ctx) {
@@ -293,8 +309,8 @@ class AiAdvisingService {
   }
 
   String _credits(_Ctx ctx) => ctx.ar
-      ? 'إنت مخلص ${ctx.done} ساعة من 130، وباقيلك ${ctx.remaining} ساعة. ${ctx.remaining == 0 ? 'يعني كملت متطلب الساعات 🎓' : 'لو مشيت بمعدل 15-18 ساعة في الترم، فاضلك حوالي ${(ctx.remaining / 16).ceil()} ترم تقريباً.'} ومسجل الترم ده ${ctx.profile.currentTermCredits} ساعة.'
-      : 'You completed ${ctx.done} of 130 credits, with ${ctx.remaining} remaining. This term you are registered for ${ctx.profile.currentTermCredits} credits.';
+      ? 'إنت مخلص ${ctx.done} ساعة من 130، وباقيلك ${ctx.remaining} ساعة. ${ctx.remaining == 0 ? 'يعني كملت متطلب الساعات 🎓' : 'لو مشيت بمعدل 15-18 ساعة في الترم، فاضلك حوالي ${(ctx.remaining / 16).ceil()} ترم تقريباً.'} ومعتمد ليك الترم ده ${ctx.profile.approvedTermCredits} ساعة.'
+      : 'You completed ${ctx.done} of 130 credits, with ${ctx.remaining} remaining. This term you have ${ctx.profile.approvedTermCredits} approved credits.';
 
   String _graduation(_Ctx ctx) => ctx.ar
       ? '🎓 التخرج محتاج 130 ساعة معتمدة ومعدل تراكمي لا يقل عن 2.0. إنت مخلص ${ctx.done} وباقيلك ${ctx.remaining} ساعة، ومعدلك ${ctx.gpaText}. مشروع التخرج بيبدأ بعد إتمام 85 ساعة، وإنت ${ctx.done >= 85 ? 'عديت الشرط ده ✅' : 'لسه محتاج ${85 - ctx.done} ساعة عشان توصله'}. أول 4 فصول مشتركة 67 ساعة، والتخصص الفرعي من الفصل الخامس.'
@@ -380,54 +396,57 @@ class AiAdvisingService {
     if (!ctx.ar) {
       return switch (s) {
         RegistrationStatus.draft => 'draft, not submitted yet',
-        RegistrationStatus.pendingAdviser => 'waiting for adviser approval',
+        RegistrationStatus.pendingAdviser => 'pending adviser approval',
         RegistrationStatus.revisionRequested => 'revision requested by adviser',
-        RegistrationStatus.approved => 'approved and locked',
+        RegistrationStatus.rejected => 'rejected by adviser',
+        RegistrationStatus.approved => 'approved and enrolled',
         RegistrationStatus.adminRegistered => 'registered by Admin and locked',
       };
     }
     return switch (s) {
       RegistrationStatus.draft => 'مسودة، لسه ما اتبعتتش للمرشد',
-      RegistrationStatus.pendingAdviser => 'مستنية موافقة المرشد',
+      RegistrationStatus.pendingAdviser => 'قيد موافقة الادفيزور ⏳',
       RegistrationStatus.revisionRequested => 'المرشد طلب تعديل',
-      RegistrationStatus.approved => 'معتمدة ومقفولة ✅',
+      RegistrationStatus.rejected => 'مرفوض من المرشد ❌',
+      RegistrationStatus.approved => 'معتمدة ومفعّلة ✅',
       RegistrationStatus.adminRegistered => 'مسجلة من الـAdmin ومقفولة ✅',
     };
   }
 
   String _registrationStatus(_Ctx ctx) {
     final p = ctx.profile;
+    final pendingCount = p.pendingTermCourseCodes.length;
     final base = ctx.ar
-        ? 'حالة تسجيلك: ${_statusText(ctx)}. مسجل ${ctx.current.length} مادة بـ${p.currentTermCredits} ساعة الترم ده.'
-        : 'Your registration is ${_statusText(ctx)}, with ${ctx.current.length} courses (${p.currentTermCredits} credits) this term.';
+        ? 'حالة تسجيلك: ${_statusText(ctx)}. معتمد ${ctx.current.length} مادة بـ${p.approvedTermCredits} ساعة${pendingCount > 0 ? '، و$pendingCount مادة قيد الموافقة' : ''}.'
+        : 'Your registration is ${_statusText(ctx)}, with ${ctx.current.length} approved courses (${p.approvedTermCredits} credits)${pendingCount > 0 ? ' and $pendingCount pending approval' : ''}.';
     final next = switch (p.registrationStatus) {
       RegistrationStatus.draft => ctx.ar
           ? p.isFirstYear
-              ? 'سنة أولى الـAdmin هو اللي بيسجل، فاستنى تسجيل الإدارة أو كلمهم لو اتأخر.'
-              : 'راجع موادك وابعتها للمرشد عشان يعتمدها قبل قفل التسجيل.'
+              ? 'في سنة أولى المرشد الأكاديمي (Adviser) هو اللي بيسجللك المواد ويعتمدها فوراً.'
+              : 'راجع موادك وابعتها للمرشد عشان يوافق عليها قبل ما تتسجل رسمياً.'
           : '',
       RegistrationStatus.pendingAdviser => ctx.ar
-          ? 'طلبك عند المرشد دلوقتي، والتسجيل مقفول للتعديل لحد ما يرد بالموافقة أو يطلب تعديل بسبب واضح.'
-          : 'Your request is with the adviser; editing is locked until they respond.',
-      RegistrationStatus.revisionRequested => ctx.ar
-          ? 'عدّل المواد حسب سبب المرشد وابعت تاني، التسجيل مفتوح ليك للتعديل دلوقتي.'
-          : 'Edit your courses per the adviser reason and resubmit.',
+          ? 'طلبك قيد موافقة الادفيزور دلوقتي؛ المواد مش بتتحسب مسجلة لحد ما يوافق عليها، وتقدر تعدّلها أو تلغيها قبل قراره.'
+          : 'Your request is awaiting advisor approval; courses are not enrolled until approved, and you may edit or cancel before a decision.',
+      RegistrationStatus.revisionRequested || RegistrationStatus.rejected => ctx.ar
+          ? 'التسجيل مفتوح ليك للتعديل وإعادة الإرسال للمرشد.'
+          : 'You can edit and resubmit your courses to the advisor.',
       RegistrationStatus.approved ||
       RegistrationStatus.adminRegistered =>
         ctx.ar
-            ? 'تسجيلك نهائي ومقفل، وأي تغيير استثنائي بيكون عن طريق الإدارة بسبب موثق.'
-            : 'Your registration is final and locked.',
+            ? 'تسجيلك معتمد ومفعّل.'
+            : 'Your registration is approved and active.',
     };
     return '$base $next'.trim();
   }
 
   String _registrationRules(_Ctx ctx) => ctx.ar
-      ? 'قواعد التسجيل ببساطة:\n• سنة أولى: الـAdmin بيسجل موادك وتسجيله نهائي.\n• من سنة تانية: إنت بتسجل بنفسك وتبعت للـAdviser، وهو يوافق أو يطلب تعديل بسبب واضح، ومش بيسجل نيابة عنك.\n• بعد الاعتماد التسجيل بيتقفل، والتغيير الاستثنائي عن طريق الإدارة بسبب موثق.\n• الحمل العادي من 6 لـ19 ساعة، وفصل التخرج لحد 21.\nحالتك إنت: ${_statusText(ctx)}.'
-      : 'Registration rules: Admin registers first-year students; from year two you register and the adviser approves or requests a revision with a reason. Approved registration is locked. Your status: ${_statusText(ctx)}.';
+      ? 'قواعد التسجيل ببساطة:\n• سنة أولى بس: المرشد الأكاديمي (Adviser) بيسجل موادك وبتتعتمد فوراً.\n• من سنة تانية للتخرج: إنت بتسجل بنفسك والتسجيل بيبقى قيد موافقة الادفيزور ومش بيتحسب مسجل إلا بعد ما يوافق.\n• الحمل العادي من 6 لـ19 ساعة، وفصل التخرج لحد 21.\nحالتك إنت: ${_statusText(ctx)}.'
+      : 'Registration rules: In first year only, the Advisor registers your courses and they are approved immediately. From year two to graduation, you self-register and courses remain pending advisor approval until approved. Your status: ${_statusText(ctx)}.';
 
   String _roles(_Ctx ctx) => ctx.ar
-      ? 'الأدوار في Academix:\n🎓 الطالب: من سنة تانية يسجل مواده ويبعتها للاعتماد، ويتابع خطته وامتحاناته.\n🛡️ الـAdmin: يسجل سنة أولى، ويعدل الخطط وجداول الامتحانات، ويستورد الحضور والجداول من Excel.\n🧭 الـAdviser: يوافق على تسجيل الطالب أو يطلب تعديل بسبب، ويتابع الطلاب والإنذارات والالتماسات، ومش بيسجل نيابة عن الطالب.'
-      : 'Roles: students register from year two; Admin registers first years and manages plans/exams; advisers approve or request revisions and follow up students.';
+      ? 'الأدوار في Academix:\n🎓 الطالب: من سنة تانية يسجل مواده وتكون قيد موافقة المرشد، ويتابع خطته وامتحاناته.\n🧭 الـAdviser: يسجل مواد سنة أولى (وتُعتمد فوراً)، ويوافق أو يرفض تسجيل طلاب سنة تانية فأعلى مع إمكانية كتابة سبب.\n🛡️ الـAdmin: يدير الخطط وجداول الامتحانات ويستورد الحضور والجداول من Excel.'
+      : 'Roles: students self-register from year two (pending advisor approval); Advisers register first-year students directly and approve/reject year-2+ registrations; Admin manages plans, exams, and imports.';
 
   String _specializations(_Ctx ctx) => ctx.ar
       ? 'التخصص الرئيسي Management، وجواه 5 تخصصات فرعية: Marketing، Accounting، Finance and Investment، Supply Chain Management، وMIS/BIS. أول 4 فصول مشتركة بين الكل (67 ساعة)، واختيار التخصص الفرعي بيبدأ من الفصل الخامس لحد ما تكمل 130 ساعة. تخصصك الفرعي الحالي ظاهر عندي: ${ctx.profile.minorDepartment}.'
@@ -880,7 +899,7 @@ class _Ctx {
 
   List<AcademicCourse> get current {
     final list = <AcademicCourse>[];
-    for (final code in profile.currentTermCourseCodes) {
+    for (final code in profile.approvedTermCourseCodes) {
       for (final c in AcademixCoursesCatalog.allCourses) {
         if (c.code == code) list.add(c);
       }
@@ -890,9 +909,12 @@ class _Ctx {
   }
 
   List<OfficialExam> get myExams {
-    final exams = OfficialExamSchedule.forRegisteredCourses(
-      current.map((c) => c.nameEn),
-    ).toList();
+    final wanted = current
+        .map((c) => c.nameEn.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' '))
+        .toSet();
+    final exams = AdminOverridesService.effectiveExams
+        .where((e) => wanted.contains(e.normalizedName))
+        .toList();
     exams.sort((a, b) {
       final byDate = a.date.compareTo(b.date);
       return byDate != 0 ? byDate : a.session.compareTo(b.session);

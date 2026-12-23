@@ -160,7 +160,7 @@ class CourseSuccessPredictorService {
     }
 
     // Factor 3: Current term load intensity
-    final loadCount = profile.currentTermCourseCodes.length;
+    final loadCount = profile.approvedTermCourseCodes.length;
     if (loadCount > 5) {
       baseScore -= 8;
       factors.add(
