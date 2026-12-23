@@ -27,6 +27,8 @@ class AcademicProfileState extends Equatable {
   final bool isGraduating;
   final bool hasCompletedSetup;
   final RegistrationStatus registrationStatus;
+  final Map<String, Map<String, dynamic>> courseDecisions;
+  final String? rejectionReason;
 
   const AcademicProfileState({
     this.studentName = '',
@@ -42,6 +44,8 @@ class AcademicProfileState extends Equatable {
     this.isGraduating = false,
     this.hasCompletedSetup = false,
     this.registrationStatus = RegistrationStatus.draft,
+    this.courseDecisions = const {},
+    this.rejectionReason,
   });
 
   int get graduationCreditHours => RegistrationPolicy.graduationCreditHours;
@@ -54,13 +58,69 @@ class AcademicProfileState extends Equatable {
   bool get isRegistrationLocked =>
       RegistrationPolicy.isLocked(registrationStatus);
 
-  /// Only a year-2+ student in draft/revision may pick term courses.
-  /// First-year registration belongs to Admin; locked records are view-only.
+  /// Only a year-2+ student whose registration is not yet approved may pick
+  /// or edit term courses. First-year registration belongs to the Advisor.
   bool get canSelfRegister => RegistrationPolicy.canEditCourses(
     actor: RegistrationActorRole.student,
     studentYear: numericYearLevel,
     status: registrationStatus,
   );
+
+  String courseDecisionStatus(String code) {
+    final explicit = courseDecisions[code]?['status']?.toString().toLowerCase();
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    return switch (registrationStatus) {
+      RegistrationStatus.approved || RegistrationStatus.adminRegistered => 'approved',
+      RegistrationStatus.rejected || RegistrationStatus.revisionRequested => 'rejected',
+      RegistrationStatus.pendingAdviser => 'pending_adviser',
+      RegistrationStatus.draft => 'draft',
+    };
+  }
+
+  String? courseRejectionReason(String code) {
+    final explicit = courseDecisions[code]?['reason']?.toString().trim();
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    if (courseDecisionStatus(code) == 'rejected') {
+      final overall = rejectionReason?.trim();
+      if (overall != null && overall.isNotEmpty) return overall;
+    }
+    return null;
+  }
+
+  /// Courses actually enrolled (approved by Advisor or legacy admin_registered).
+  /// Pending and rejected courses are strictly excluded.
+  Set<String> get approvedTermCourseCodes => currentTermCourseCodes
+      .where((code) => courseDecisionStatus(code) == 'approved')
+      .toSet();
+
+  /// Courses submitted by a Year 2+ student awaiting Advisor approval.
+  Set<String> get pendingTermCourseCodes => currentTermCourseCodes
+      .where((code) => courseDecisionStatus(code) == 'pending_adviser')
+      .toSet();
+
+  /// Courses rejected by the Advisor.
+  Set<String> get rejectedTermCourseCodes => currentTermCourseCodes
+      .where((code) => courseDecisionStatus(code) == 'rejected')
+      .toSet();
+
+  /// Credit hours for approved/enrolled courses only.
+  int get approvedTermCredits {
+    int sum = 0;
+    for (final code in approvedTermCourseCodes) {
+      final course = AcademixCoursesCatalog.allCourses.firstWhere(
+        (c) => c.code == code,
+        orElse: () => AcademicCourse(
+          code: code,
+          nameEn: code,
+          nameAr: code,
+          credits: 3,
+          category: 'Major',
+        ),
+      );
+      sum += course.credits;
+    }
+    return sum;
+  }
 
   // Calculate Cumulative GPA based on passed & attempted courses
   double get cumulativeGpa {
@@ -258,6 +318,9 @@ class AcademicProfileState extends Equatable {
     bool? isGraduating,
     bool? hasCompletedSetup,
     RegistrationStatus? registrationStatus,
+    Map<String, Map<String, dynamic>>? courseDecisions,
+    String? rejectionReason,
+    bool clearRejectionReason = false,
   }) {
     return AcademicProfileState(
       studentName: studentName ?? this.studentName,
@@ -279,6 +342,10 @@ class AcademicProfileState extends Equatable {
       isGraduating: isGraduating ?? this.isGraduating,
       hasCompletedSetup: hasCompletedSetup ?? this.hasCompletedSetup,
       registrationStatus: registrationStatus ?? this.registrationStatus,
+      courseDecisions: courseDecisions ?? this.courseDecisions,
+      rejectionReason: clearRejectionReason
+          ? null
+          : (rejectionReason ?? this.rejectionReason),
     );
   }
 
@@ -297,10 +364,23 @@ class AcademicProfileState extends Equatable {
       'isGraduating': isGraduating,
       'hasCompletedSetup': hasCompletedSetup,
       'registrationStatus': RegistrationPolicy.statusValue(registrationStatus),
+      'courseDecisions': courseDecisions,
+      if (rejectionReason != null) 'rejectionReason': rejectionReason,
     };
   }
 
   factory AcademicProfileState.fromJson(Map<String, dynamic> json) {
+    final rawDecisions = json['courseDecisions'] as Map?;
+    final parsedDecisions = <String, Map<String, dynamic>>{};
+    if (rawDecisions != null) {
+      for (final entry in rawDecisions.entries) {
+        if (entry.value is Map) {
+          parsedDecisions[entry.key.toString()] = Map<String, dynamic>.from(
+            entry.value as Map,
+          );
+        }
+      }
+    }
     return AcademicProfileState(
       studentName: json['studentName'] as String? ?? '',
       studentId: json['studentId'] as String? ?? '',
@@ -332,6 +412,8 @@ class AcademicProfileState extends Equatable {
       registrationStatus: RegistrationPolicy.statusFromText(
         json['registrationStatus'] ?? json['status'],
       ),
+      courseDecisions: parsedDecisions,
+      rejectionReason: json['rejectionReason'] as String?,
     );
   }
 
@@ -350,6 +432,8 @@ class AcademicProfileState extends Equatable {
     isGraduating,
     hasCompletedSetup,
     registrationStatus,
+    courseDecisions,
+    rejectionReason,
   ];
 }
 
@@ -426,14 +510,31 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
                 .where((e) => e.isNotEmpty)
                 .toSet();
             var status = merged.registrationStatus;
+            var decisions = merged.courseDecisions;
+            var rejReason = merged.rejectionReason;
             try {
               final review = await client
                   .from('student_reviews')
-                  .select('status')
+                  .select()
                   .eq('owner', user.id)
                   .maybeSingle();
               if (review?['status'] != null) {
                 status = RegistrationPolicy.statusFromText(review!['status']);
+              }
+              if (review?['course_decisions'] is Map) {
+                decisions = (review!['course_decisions'] as Map).map(
+                  (k, v) => MapEntry(
+                    k.toString(),
+                    v is Map
+                        ? Map<String, dynamic>.from(v)
+                        : <String, dynamic>{},
+                  ),
+                );
+              }
+              final rReason =
+                  review?['rejection_reason'] ?? review?['revision_reason'];
+              if (rReason != null && rReason.toString().trim().isNotEmpty) {
+                rejReason = rReason.toString().trim();
               }
             } catch (_) {}
             merged = merged.copyWith(
@@ -449,8 +550,12 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
                   : merged.currentTermCourseCodes,
               registrationStatus: courses.isNotEmpty &&
                       status == RegistrationStatus.draft
-                  ? RegistrationStatus.adminRegistered
+                  ? (merged.isFirstYear
+                        ? RegistrationStatus.approved
+                        : RegistrationStatus.pendingAdviser)
                   : status,
+              courseDecisions: decisions,
+              rejectionReason: rejReason,
             );
           }
         } catch (error, stack) {
@@ -507,9 +612,15 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
         'Registration is locked and cannot be resubmitted.',
       );
     }
-    // First-year students complete their profile with no courses; Admin
-    // registers their term courses and finalises the record. From year
-    // two, submitting sends the registration to the Adviser for review.
+    // First-year students complete their profile with no courses; Advisor
+    // registers their term courses and approves them immediately. From year
+    // two, submitting sends the registration to the Advisor as pending.
+    final pendingDecisions = state.isFirstYear
+        ? const <String, Map<String, dynamic>>{}
+        : {
+            for (final code in state.currentTermCourseCodes)
+              code: const <String, dynamic>{'status': 'pending_adviser'},
+          };
     final next = state.copyWith(
       hasCompletedSetup: true,
       currentTermCourseCodes: state.isFirstYear
@@ -518,6 +629,8 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
       registrationStatus: state.isFirstYear
           ? RegistrationStatus.draft
           : RegistrationStatus.pendingAdviser,
+      courseDecisions: pendingDecisions,
+      clearRejectionReason: true,
     );
     if (next.studentName.isEmpty || next.studentId.isEmpty) {
       throw const FormatException('Enter your name and student ID.');
@@ -623,24 +736,62 @@ class AcademicProfileCubit extends Cubit<AcademicProfileState> {
     _persistState(next);
   }
 
+  /// Year 2+ student cancels a pending/rejected registration before approval.
+  Future<void> cancelPendingRegistration() async {
+    if (state.isFirstYear || state.isRegistrationLocked) {
+      throw StateError('Cannot cancel this registration.');
+    }
+    final next = state.copyWith(
+      currentTermCourseCodes: const {},
+      registrationStatus: RegistrationStatus.draft,
+      courseDecisions: const {},
+      clearRejectionReason: true,
+    );
+    if (!SupabaseConfig.demo &&
+        SupabaseConfig.client?.auth.currentUser != null) {
+      final client = SupabaseConfig.client!;
+      try {
+        await client.rpc(
+          'submit_profile',
+          params: {
+            'payload': next.toJson(),
+            'grade_average': next.cumulativeGpa,
+          },
+        );
+      } catch (error, stack) {
+        AppLogger.warning('profile.cancelPending', error, stack);
+      }
+    }
+    emit(next);
+    _persistState(next);
+  }
+
   void syncRemoteRegistrationState({
     RegistrationStatus? status,
     Set<String>? courses,
     String? advisorName,
+    Map<String, Map<String, dynamic>>? courseDecisions,
+    String? rejectionReason,
   }) {
     final nextStatus = status ?? state.registrationStatus;
     final nextCourses = courses ?? state.currentTermCourseCodes;
     final nextAdvisor = advisorName ?? state.academicAdvisor;
+    final nextDecisions = courseDecisions ?? state.courseDecisions;
+    final nextReason = rejectionReason ?? state.rejectionReason;
     if (nextStatus == state.registrationStatus &&
         nextCourses.length == state.currentTermCourseCodes.length &&
         nextCourses.containsAll(state.currentTermCourseCodes) &&
-        nextAdvisor == state.academicAdvisor) {
+        nextAdvisor == state.academicAdvisor &&
+        nextDecisions.toString() == state.courseDecisions.toString() &&
+        nextReason == state.rejectionReason) {
       return;
     }
     final nextState = state.copyWith(
       registrationStatus: nextStatus,
       currentTermCourseCodes: nextCourses,
       academicAdvisor: nextAdvisor,
+      courseDecisions: nextDecisions,
+      rejectionReason: nextReason,
     );
     emit(nextState);
     _persistState(nextState);
