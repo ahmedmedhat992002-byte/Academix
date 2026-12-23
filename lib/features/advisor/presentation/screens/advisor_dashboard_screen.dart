@@ -748,8 +748,6 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                 _showAddStudentModal(isArabic);
               } else if (value == 'timetable') {
                 _tabController.animateTo(3);
-              } else if (value == 'student') {
-                context.go('/analytics');
               }
             },
             itemBuilder: (context) => [
@@ -776,10 +774,6 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                 child: Text(
                   isArabic ? 'تصدير تقرير الطلاب CSV' : 'Export students CSV',
                 ),
-              ),
-              PopupMenuItem(
-                value: 'student',
-                child: Text(isArabic ? 'واجهة الطالب' : 'Student View'),
               ),
             ],
           ),
