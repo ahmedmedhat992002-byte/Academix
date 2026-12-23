@@ -770,7 +770,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
 
         // Quick Setup Actions Toolbar
         Container(
-          color: const Color(0xFFF8FAFC),
+          color: AppColors.scaffoldBackground,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -976,7 +976,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
                     color: isFailed
                         ? const Color(0xFFFEF2F2)
                         : isPassed
-                        ? const Color(0xFFF8FAFC)
+                        ? AppColors.scaffoldBackground
                         : Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
@@ -1894,7 +1894,7 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.primaryRoyalBlue
-              : const Color(0xFFF1F5F9),
+              : AppColors.surfaceSecondary,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected ? AppColors.primaryRoyalBlue : Colors.transparent,
