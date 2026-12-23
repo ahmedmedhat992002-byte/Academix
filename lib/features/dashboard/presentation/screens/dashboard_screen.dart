@@ -30,6 +30,7 @@ import '../widgets/weekly_timetable_modal.dart';
 import '../widgets/course_warning_inbox.dart';
 import '../widgets/academic_calendar_widget.dart';
 import '../widgets/official_exam_schedule_modal.dart';
+import '../../../timetable/data/official_exam_schedule.dart';
 import '../widgets/academic_notifications_modal.dart';
 import '../widgets/academic_petitions_modal.dart';
 import '../../../onboarding/data/academix_courses_catalog.dart';
@@ -80,6 +81,7 @@ class _AcademicAnalyticsDashboardScreenState
       })));
   }
   String? revisionCourse, replacementCourse, revisionReason;
+  RegistrationStatus? _registrationStatus;
   List<Map<String,dynamic>> courseAttendance=[];
   Timer? _refreshTimer;
   bool _loadingStatus=false;
@@ -107,6 +109,7 @@ class _AcademicAnalyticsDashboardScreenState
     final resolvedStatus = rawStatus != null && rawStatus.trim().isNotEmpty
         ? RegistrationPolicy.statusFromText(rawStatus)
         : (fallbackStatus ?? RegistrationStatus.pendingAdviser);
+    _registrationStatus = resolvedStatus;
     final needsEdit = resolvedStatus == RegistrationStatus.revisionRequested;
     final revision = needsEdit ? decision : null;
     final reason = revision?['revision_reason'] as String?;
@@ -232,11 +235,15 @@ class _AcademicAnalyticsDashboardScreenState
 
     return BlocBuilder<AcademicProfileCubit, AcademicProfileState>(
       builder: (context, profileState) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final textPrimary = isDark ? AppColors.scaffoldBackground : AppColors.textMain;
+        final textSecondary = isDark ? const Color(0xFFA89F91) : AppColors.textMuted;
+
         return Scaffold(
-          backgroundColor: AppColors.scaffoldBackground,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
             automaticallyImplyLeading: false,
-            backgroundColor: AppColors.scaffoldBackground,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             elevation: 0,
             title: Row(
               children: [
@@ -261,9 +268,9 @@ class _AcademicAnalyticsDashboardScreenState
                     children: [
                       Text(
                         s.welcomeBackStudent,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textMuted,
+                          color: textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -271,18 +278,18 @@ class _AcademicAnalyticsDashboardScreenState
                         profileState.studentName.isNotEmpty
                             ? profileState.studentName
                             : (isArabic ? 'طالب مستجد' : 'New Student'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textMain,
+                          color: textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         '${profileState.degreeProgram.split('(').first.trim()} • ${profileState.academicYear.split('(').first.trim()}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
-                          color: AppColors.primaryRoyalBlue,
+                          color: isDark ? const Color(0xFF93C5FD) : AppColors.primaryRoyalBlue,
                           fontWeight: FontWeight.w600,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -333,40 +340,60 @@ class _AcademicAnalyticsDashboardScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 1. Academic Key Metrics Section Title & Term Tag
-                Container(
-                  padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 22),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(begin: AlignmentDirectional.topStart,
-                      end: AlignmentDirectional.bottomEnd, colors: [Color(0xFF132958), Color(0xFF115D63)]),
-                    borderRadius: BorderRadius.circular(20),
+                // 1. Academic Key Metrics Section Title
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    s.academicKeyMetrics,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: textPrimary,
+                    ),
                   ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      const Icon(Icons.calendar_month_outlined, color: Color(0xFFBAE9E4), size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(profileState.isSummer ? (isArabic ? 'الفصل الصيفي' : 'Summer term')
-                        : (profileState.currentSemesterNumber == 1 ? s.semester1Label : s.semester2Label),
-                        style: const TextStyle(color: Color(0xFFD9EFEE), fontWeight: FontWeight.w600))),
-                    ]),
-                    const SizedBox(height: 12),
-                    Text(s.academicKeyMetrics, style: const TextStyle(color: Colors.white, fontSize: 25,
-                      height: 1.25, fontWeight: FontWeight.w800)),
-                  ]),
+                ),
+
+                // 2. Top Bento Row: Navy Progress Tile (flex 3) + Gold Nearest Exam Tile (flex 2)
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: _buildBentoCreditsTile(context, s, profileState, isArabic),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: _buildBentoNearestExamTile(context, profileState, isArabic),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
 
-                // 2. Metrics Dual Cards (GPA & Credits)
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildGpaCard(context, s, profileState, isArabic),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildCreditsCard(context, s, profileState, isArabic),
-                    ),
-                  ],
+                // 3. Full-width Registration / Advisor Status Tile
+                _buildBentoStatusTile(context, profileState, isArabic),
+                const SizedBox(height: 12),
+
+                // 4. Enrolled Courses Bento Grid (immediately under status tile)
+                _buildEnrolledCoursesCard(context, s, profileState, isArabic),
+                const SizedBox(height: 14),
+
+                // 5. GPA & Attendance Row
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _buildGpaCard(context, s, profileState, isArabic),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildAttendanceCard(context, s, profileState, isArabic),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
 
@@ -376,7 +403,7 @@ class _AcademicAnalyticsDashboardScreenState
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => GraduationPlanner(profile: profileState))),
                 ),
-                // 3. Attendance Rate Card
+                const SizedBox(height: 8),
                 OutlinedButton.icon(onPressed:()=>_showHistory(isArabic),icon:const Icon(Icons.history),label:Text(isArabic?'سجل طلب التسجيل':'Registration history')),
                 Builder(
                   builder: (context) {
@@ -390,12 +417,6 @@ class _AcademicAnalyticsDashboardScreenState
                     );
                   },
                 ),
-                if (review.isNotEmpty) ListTile(title: Text(isArabic ? "قرار المرشد" : "Advisor decision"), subtitle: Text(review), trailing: IconButton(icon: const Icon(Icons.refresh), onPressed: _loadAcademicStatus)),
-                if(revisionCourse!=null) OutlinedButton.icon(onPressed:_editRevision,icon:const Icon(Icons.edit),label:Text(isArabic?'تعديل التسجيل وإعادة إرساله':'Edit and resubmit registration')),
-                const SizedBox(height: 10),
-                _buildEnrolledCoursesCard(context, s, profileState, isArabic),
-                const SizedBox(height: 14),
-                _buildAttendanceCard(s, profileState, isArabic),
                 CourseAttendanceList(rows:courseAttendance,ar:isArabic),
                 const SizedBox(height: 14),
 
@@ -456,7 +477,460 @@ class _AcademicAnalyticsDashboardScreenState
     );
   }
 
+  Widget _buildBentoCreditsTile(
+    BuildContext context,
+    AppStrings s,
+    AcademicProfileState profileState,
+    bool isArabic,
+  ) {
+    final completed = profileState.completedCredits;
+    final total = profileState.graduationCreditHours;
+    final ratio = total > 0 ? (completed / total).clamp(0.0, 1.0) : 0.0;
+    final percent = (ratio * 100).round();
+    final remaining = profileState.remainingCreditHours;
+    final termLabel = profileState.isSummer
+        ? (isArabic ? 'الفصل الصيفي' : 'Summer term')
+        : (profileState.currentSemesterNumber == 1
+            ? s.semester1Label
+            : s.semester2Label);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.push('/academic-setup'),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [AppColors.primaryRoyalBlue, AppColors.primaryNavyDeep],
+            ),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+            boxShadow: AppDimensions.cardShadow,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+                ),
+                child: Text(
+                  termLabel,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                isArabic
+                    ? 'الساعات المنجزة من الخطة الدراسية'
+                    : 'Completed credit hours',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  height: 1.3,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 68,
+                          height: 68,
+                          child: CircularProgressIndicator(
+                            value: ratio,
+                            strokeWidth: 8,
+                            backgroundColor: Colors.white24,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppColors.bentoGoldLight,
+                            ),
+                            strokeCap: StrokeCap.round,
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$percent%',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                height: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '$completed/$total',
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFDBEAFE),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isArabic ? 'متبقي $remaining ساعة' : '$remaining hours remaining',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFE0E7FF),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                isArabic ? 'تعديل الخطة' : 'Edit plan',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.bentoGoldLight,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            Icon(
+                              isArabic
+                                  ? Icons.arrow_back_ios_new_rounded
+                                  : Icons.arrow_forward_ios_rounded,
+                              size: 10,
+                              color: AppColors.bentoGoldLight,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBentoNearestExamTile(
+    BuildContext context,
+    AcademicProfileState profileState,
+    bool isArabic,
+  ) {
+    final enrolledCodes = profileState.currentTermCourseCodes;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    final matchedByNormalizedName = <String, AcademicCourse>{};
+    for (final code in enrolledCodes) {
+      final course = AcademixCoursesCatalog.allCourses
+          .where((c) => c.code == code)
+          .firstOrNull;
+      if (course != null) {
+        final key = course.nameEn
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r'\s+'), ' ');
+        matchedByNormalizedName[key] = course;
+      }
+    }
+
+    OfficialExam? nearestExam;
+    AcademicCourse? nearestCourse;
+    final upcoming = OfficialExamSchedule.exams.where((exam) {
+      final examDay = DateTime(exam.date.year, exam.date.month, exam.date.day);
+      if (examDay.isBefore(today)) return false;
+      return matchedByNormalizedName.containsKey(exam.normalizedName);
+    }).toList()
+      ..sort((a, b) {
+        final cmp = a.date.compareTo(b.date);
+        return cmp != 0 ? cmp : a.session.compareTo(b.session);
+      });
+
+    if (upcoming.isNotEmpty) {
+      nearestExam = upcoming.first;
+      nearestCourse = matchedByNormalizedName[nearestExam.normalizedName];
+    }
+
+    String countdownText = '';
+    String dateText = '';
+    if (nearestExam != null) {
+      final examDay = DateTime(
+        nearestExam.date.year,
+        nearestExam.date.month,
+        nearestExam.date.day,
+      );
+      final diffDays = examDay.difference(today).inDays;
+      countdownText = diffDays == 0
+          ? (isArabic ? 'اليوم' : 'Today')
+          : diffDays == 1
+              ? (isArabic ? 'غدًا' : 'Tomorrow')
+              : (isArabic ? 'بعد $diffDays يوم' : 'in $diffDays days');
+      final d = nearestExam.date;
+      dateText =
+          '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => OfficialExamScheduleModal.show(
+          context,
+          profileState,
+          isArabic: isArabic,
+        ),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [AppColors.bentoGoldLight, AppColors.bentoGoldDeep],
+            ),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+            boxShadow: AppDimensions.cardShadow,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.star_rounded,
+                    size: 18,
+                    color: AppColors.textOnGold,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      isArabic ? 'أقرب امتحان' : 'Nearest exam',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textOnGold,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (nearestExam == null)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      isArabic
+                          ? 'لا يوجد امتحان قادم لموادك المسجلة'
+                          : 'No upcoming exam for your enrolled courses',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textOnGold,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                )
+              else ...[
+                Text(
+                  nearestCourse?.localizedName(isArabic) ?? nearestExam.courseName,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textOnGold,
+                    height: 1.25,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$dateText • ${nearestExam.timeRange}',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textOnGold.withValues(alpha: 0.85),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.textOnGold,
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+                  ),
+                  child: Text(
+                    countdownText,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.bentoGoldLight,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBentoStatusTile(
+    BuildContext context,
+    AcademicProfileState profileState,
+    bool isArabic,
+  ) {
+    final status = _registrationStatus ?? profileState.registrationStatus;
+    final List<Color> gradientColors;
+    final Color fgColor;
+
+    switch (status) {
+      case RegistrationStatus.approved:
+      case RegistrationStatus.adminRegistered:
+        gradientColors = const [AppColors.accentTeal, AppColors.accentTealDark];
+        fgColor = Colors.white;
+      case RegistrationStatus.revisionRequested:
+        gradientColors = const [AppColors.destructiveRed, Color(0xFFB91C1C)];
+        fgColor = Colors.white;
+      case RegistrationStatus.pendingAdviser:
+      case RegistrationStatus.draft:
+        gradientColors = const [AppColors.warningAmber, Color(0xFFD97706)];
+        fgColor = AppColors.textOnGold;
+    }
+
+    final bodyText = review.isNotEmpty
+        ? review
+        : (isArabic ? 'بانتظار مراجعة المرشد ⏳' : 'Pending advisor review ⏳');
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: gradientColors,
+        ),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+        boxShadow: AppDimensions.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                status == RegistrationStatus.revisionRequested
+                    ? Icons.warning_amber_rounded
+                    : (status == RegistrationStatus.approved ||
+                            status == RegistrationStatus.adminRegistered
+                        ? Icons.verified_rounded
+                        : Icons.hourglass_top_rounded),
+                color: fgColor,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isArabic
+                      ? 'قرار المرشد / حالة التسجيل'
+                      : 'Advisor decision / registration status',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: fgColor,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.refresh, color: fgColor, size: 20),
+                tooltip: isArabic ? 'تحديث الحالة' : 'Refresh status',
+                onPressed: _loadAcademicStatus,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            bodyText,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: fgColor.withValues(alpha: 0.95),
+              height: 1.35,
+            ),
+          ),
+          if (revisionCourse != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFFB91C1C),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+                  ),
+                ),
+                onPressed: _editRevision,
+                icon: const Icon(Icons.edit, size: 16),
+                label: Text(
+                  isArabic
+                      ? 'تعديل التسجيل وإعادة إرساله'
+                      : 'Edit and resubmit registration',
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildGpaCard(BuildContext context, AppStrings s, AcademicProfileState profileState, bool isArabic) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? Theme.of(context).cardColor : AppColors.surfaceWhite;
+    final cardBorder = isDark ? Theme.of(context).dividerColor : AppColors.borderSubtle;
+    final textPrimary = isDark ? AppColors.scaffoldBackground : AppColors.textMain;
+    final textSecondary = isDark ? const Color(0xFFA89F91) : AppColors.textMuted;
     final isPassing = profileState.cumulativeGpa >= 2.0;
     final standingLabel = profileState.cumulativeGpa >= 3.6
         ? s.deansHonorList
@@ -470,9 +944,9 @@ class _AcademicAnalyticsDashboardScreenState
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: cardBg,
             borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-            border: Border.all(color: AppColors.borderSubtle),
+            border: Border.all(color: cardBorder),
             boxShadow: AppDimensions.cardShadow,
           ),
           child: Column(
@@ -484,7 +958,7 @@ class _AcademicAnalyticsDashboardScreenState
                   Expanded(
                     child: Text(
                       s.cumulativeGpa,
-                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.w500),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -512,18 +986,18 @@ class _AcademicAnalyticsDashboardScreenState
                   children: [
                     TextSpan(
                       text: '${profileState.cumulativeGpa} ',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.textMain,
+                        color: textPrimary,
                       ),
                     ),
-                    const TextSpan(
+                    TextSpan(
                       text: '/ 4.0',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textMuted,
+                        color: textSecondary,
                       ),
                     ),
                   ],
@@ -562,105 +1036,12 @@ class _AcademicAnalyticsDashboardScreenState
     );
   }
 
-  Widget _buildCreditsCard(BuildContext context, AppStrings s, AcademicProfileState profileState, bool isArabic) {
-    final completed = profileState.completedCredits;
-    final total = profileState.graduationCreditHours;
-    final percent = ((completed / total) * 100).clamp(0, 100).toStringAsFixed(1);
-    final remaining = profileState.remainingCreditHours;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => context.push('/academic-setup'),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-            border: Border.all(color: AppColors.borderSubtle),
-            boxShadow: AppDimensions.cardShadow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      s.completedCredits,
-                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-                    ),
-                    child: Text(
-                      '$percent%',
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primaryBlueLight,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              RichText(
-                text: TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '$completed ',
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.textMain,
-                      ),
-                    ),
-                    TextSpan(
-                      text: '/ $total',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      isArabic ? '$remaining ساعة للتخرج' : '$remaining cr to graduate',
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppColors.textLight),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAttendanceCard(AppStrings s, AcademicProfileState profileState, bool isArabic) {
+  Widget _buildAttendanceCard(BuildContext context, AppStrings s, AcademicProfileState profileState, bool isArabic) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? Theme.of(context).cardColor : AppColors.surfaceWhite;
+    final cardBorder = isDark ? Theme.of(context).dividerColor : AppColors.borderSubtle;
+    final textPrimary = isDark ? AppColors.scaffoldBackground : AppColors.textMain;
+    final textSecondary = isDark ? const Color(0xFFA89F91) : AppColors.textMuted;
     final hasEnrolled = totalLectures > 0;
     final attendanceRatio = hasEnrolled ? attended / totalLectures : 0.0;
     final attendancePct = hasEnrolled ? '${(attendanceRatio * 100).round()}%' : '—';
@@ -670,24 +1051,24 @@ class _AcademicAnalyticsDashboardScreenState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardBg,
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: cardBorder),
         boxShadow: AppDimensions.cardShadow,
       ),
       child: Row(
         children: [
           // Circular Progress Indicator
           SizedBox(
-            width: 54,
-            height: 54,
+            width: 50,
+            height: 50,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 CircularProgressIndicator(
                   value: attendanceRatio,
                   strokeWidth: 5.5,
-                  backgroundColor: const Color(0xFFF1F5F9),
+                  backgroundColor: isDark ? const Color(0xFF352D23) : AppColors.surfaceSecondary,
                   valueColor: AlwaysStoppedAnimation<Color>(
                     hasEnrolled ? AppColors.accentTeal : AppColors.textLight,
                   ),
@@ -696,43 +1077,47 @@ class _AcademicAnalyticsDashboardScreenState
                 Text(
                   attendancePct,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: hasEnrolled ? AppColors.textMain : AppColors.textMuted,
+                    color: hasEnrolled ? textPrimary : textSecondary,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   s.attendanceRate,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textMuted,
+                    color: textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   statusText,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: hasEnrolled ? const Color(0xFF0F766E) : AppColors.textMuted,
+                    color: hasEnrolled ? const Color(0xFF0F766E) : textSecondary,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subText,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    color: AppColors.textLight,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: textSecondary,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -808,7 +1193,7 @@ class _AcademicAnalyticsDashboardScreenState
             Container(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.scaffoldBackground,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
@@ -1020,7 +1405,7 @@ class _AcademicAnalyticsDashboardScreenState
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.scaffoldBackground,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -1068,7 +1453,7 @@ class _AcademicAnalyticsDashboardScreenState
                       child: LinearProgressIndicator(
                         value: comp['value'] as double,
                         minHeight: 6,
-                        backgroundColor: const Color(0xFFF1F5F9),
+                        backgroundColor: AppColors.surfaceSecondary,
                         valueColor: AlwaysStoppedAnimation<Color>(comp['color'] as Color),
                       ),
                     ),
@@ -1100,15 +1485,20 @@ class _AcademicAnalyticsDashboardScreenState
   }
 
   Widget _buildEnrolledCoursesCard(BuildContext context, AppStrings s, AcademicProfileState profileState, bool isArabic) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? Theme.of(context).cardColor : AppColors.surfaceWhite;
+    final cardBorder = isDark ? Theme.of(context).dividerColor : AppColors.borderSubtle;
+    final textPrimary = isDark ? AppColors.scaffoldBackground : AppColors.textMain;
+    final textSecondary = isDark ? const Color(0xFFA89F91) : AppColors.textMuted;
     final failedCodes = profileState.getFailedOrUnpassedCourses().map((c) => c.code).toSet();
     final enrolledCodes = profileState.currentTermCourseCodes.toList();
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardBg,
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: cardBorder),
         boxShadow: AppDimensions.cardShadow,
       ),
       child: Column(
@@ -1122,7 +1512,7 @@ class _AcademicAnalyticsDashboardScreenState
                   isArabic
                       ? 'مقرراتك المسجلة هذا الترم (${enrolledCodes.length} مقررات)'
                       : 'Enrolled Courses (${enrolledCodes.length} Courses)',
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textMain),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: textPrimary),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1163,7 +1553,7 @@ class _AcademicAnalyticsDashboardScreenState
                               ? 'لم تسجل أي مواد لهذا الترم بعد.'
                               : 'No courses enrolled yet.'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 12, color: textSecondary),
                     ),
                     if (!profileState.isFirstYear) ...[
                       const SizedBox(height: 8),
@@ -1186,123 +1576,150 @@ class _AcademicAnalyticsDashboardScreenState
               ),
             )
           else
-            ...enrolledCodes.map((code) {
-              final course = AcademixCoursesCatalog.allCourses.firstWhere(
-                (c) => c.code == code,
-                orElse: () => AcademicCourse(code: code, nameEn: code, nameAr: code, credits: 3, category: 'College'),
-              );
-              final isRetake = failedCodes.contains(code);
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.35,
+              children: enrolledCodes.map((code) {
+                final course = AcademixCoursesCatalog.allCourses.firstWhere(
+                  (c) => c.code == code,
+                  orElse: () => AcademicCourse(code: code, nameEn: code, nameAr: code, credits: 3, category: 'College'),
+                );
+                final isRetake = failedCodes.contains(code);
+                final tileBg = isRetake
+                    ? (isDark ? const Color(0xFF332611) : const Color(0xFFFFFBEB))
+                    : (isDark ? const Color(0xFF28221A) : AppColors.surfaceWhite);
+                final tileBorder = isRetake
+                    ? (isDark ? AppColors.warningAmber : const Color(0xFFFDE68A))
+                    : cardBorder;
 
-              return Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => _showCourseQuickActionModal(context, course, isArabic),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: isRetake ? const Color(0xFFFFFBEB) : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isRetake ? const Color(0xFFFDE68A) : AppColors.borderSubtle,
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => _showCourseQuickActionModal(context, course, isArabic),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: tileBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: tileBorder),
+                        boxShadow: isDark ? null : AppDimensions.cardShadow,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: isRetake ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            course.code,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: isRetake ? const Color(0xFFD97706) : AppColors.primaryRoyalBlue,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                course.localizedName(isArabic),
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMain),
-                                overflow: TextOverflow.ellipsis,
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: isRetake ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    course.code,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: isRetake ? const Color(0xFFD97706) : AppColors.primaryRoyalBlue,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ),
-                              Text(
-                                '${course.credits} Cr • ${course.department}',
-                                style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                              const SizedBox(width: 4),
+                              InkWell(
+                                onTap: () => CourseSuccessPredictorModal.show(
+                                  context,
+                                  profileState: profileState,
+                                  initialCourseCode: course.code,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.auto_awesome, size: 9, color: AppColors.primaryRoyalBlue),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        '${CourseSuccessPredictorService.instance.predict(courseCode: course.code, profile: profileState, isArabic: isArabic).probabilityPercent}%',
+                                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.primaryRoyalBlue),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          onTap: () => CourseSuccessPredictorModal.show(
-                            context,
-                            profileState: profileState,
-                            initialCourseCode: course.code,
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
+                          Text(
+                            course.localizedName(isArabic),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: textPrimary,
+                              height: 1.25,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.auto_awesome, size: 9, color: AppColors.primaryRoyalBlue),
-                                const SizedBox(width: 2),
-                                Text(
-                                  '${CourseSuccessPredictorService.instance.predict(courseCode: course.code, profile: profileState, isArabic: isArabic).probabilityPercent}%',
-                                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.primaryRoyalBlue),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${course.credits} Cr • ${course.department}',
+                                  style: TextStyle(fontSize: 9.5, color: textSecondary),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ],
-                            ),
+                              ),
+                              if (isRetake)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.destructiveRed,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    isArabic ? 'إعادة' : 'Retake',
+                                    style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white),
+                                  ),
+                                ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isRetake ? AppColors.destructiveRed : AppColors.accentTeal,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            isRetake ? (isArabic ? 'إعادة' : 'Retake') : (isArabic ? 'نظامي' : 'Core'),
-                            style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.textLight),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
-            const SizedBox(height: 10),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               height: 40,
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFBFDBFE)),
-                  backgroundColor: const Color(0xFFEFF6FF),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  side: BorderSide(color: isDark ? const Color(0xFF3B82F6) : const Color(0xFFBFDBFE)),
+                  backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFEFF6FF),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                icon: const Icon(Icons.calendar_month_rounded, size: 18, color: AppColors.primaryRoyalBlue),
+                icon: Icon(Icons.calendar_month_rounded, size: 18, color: isDark ? const Color(0xFF93C5FD) : AppColors.primaryRoyalBlue),
                 label: Text(
                   isArabic ? 'الجدول الدراسي الأسبوعي ومواعيد الامتحانات 📅' : 'Weekly Timetable & Exam Dates 📅',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.primaryRoyalBlue),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: isDark ? const Color(0xFF93C5FD) : AppColors.primaryRoyalBlue),
                 ),
                 onPressed: () => WeeklyTimetableModal.show(context, profileState),
               ),
@@ -1677,7 +2094,7 @@ class _AcademicAnalyticsDashboardScreenState
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.scaffoldBackground,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -1794,7 +2211,7 @@ class _AcademicAnalyticsDashboardScreenState
           child: LinearProgressIndicator(
             value: score,
             minHeight: 7,
-            backgroundColor: const Color(0xFFF1F5F9),
+            backgroundColor: AppColors.surfaceSecondary,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
@@ -2043,8 +2460,9 @@ class _AcademicAnalyticsDashboardScreenState
     required String subtitle,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: Colors.white,
+      color: isDark ? Theme.of(context).cardColor : AppColors.surfaceWhite,
       borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
       child: InkWell(
         onTap: onTap,
@@ -2053,7 +2471,7 @@ class _AcademicAnalyticsDashboardScreenState
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-            border: Border.all(color: AppColors.borderSubtle),
+            border: Border.all(color: isDark ? Theme.of(context).dividerColor : AppColors.borderSubtle),
             boxShadow: AppDimensions.cardShadow,
           ),
           child: Column(
@@ -2070,10 +2488,10 @@ class _AcademicAnalyticsDashboardScreenState
               const Spacer(),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textMain,
+                  color: isDark ? AppColors.scaffoldBackground : AppColors.textMain,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -2081,9 +2499,9 @@ class _AcademicAnalyticsDashboardScreenState
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 9.5,
-                  color: AppColors.textMuted,
+                  color: isDark ? const Color(0xFFA89F91) : AppColors.textMuted,
                   height: 1.2,
                 ),
                 maxLines: 1,
