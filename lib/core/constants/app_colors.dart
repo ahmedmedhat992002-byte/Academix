@@ -33,17 +33,21 @@ class AppColors {
   static const Color warningAmber = Color(0xFFF59E0B);     // #F59E0B
   static const Color warningAmberLight = Color(0xFFFEF3C7);// #FEF3C7
   static const Color warningAmberBorder = Color(0xFFFDE68A);
+  static const Color bentoGold = Color(0xFFE8B34B);        // #E8B34B
+  static const Color bentoGoldLight = Color(0xFFF2C14E);   // #F2C14E
+  static const Color bentoGoldDeep = Color(0xFFE8A93D);    // #E8A93D
+  static const Color textOnGold = Color(0xFF172554);       // #172554
 
   // Destructive / Error
   static const Color destructiveRed = Color(0xFFEF4444);   // #EF4444
   static const Color destructiveRedLight = Color(0xFFFEE2E2);
 
   // Background & Surface
-  static const Color scaffoldBackground = Color(0xFFF8FAFC); // #F8FAFC
+  static const Color scaffoldBackground = Color(0xFFFAF6EF); // #FAF6EF
   static const Color surfaceWhite = Color(0xFFFFFFFF);
-  static const Color surfaceSecondary = Color(0xFFF1F5F9);
-  static const Color borderSubtle = Color(0xFFE2E8F0);     // #E2E8F0
-  static const Color borderCard = Color(0xFFCBD5E1);
+  static const Color surfaceSecondary = Color(0xFFF3EDE2);   // #F3EDE2
+  static const Color borderSubtle = Color(0xFFE9E1D3);       // #E9E1D3
+  static const Color borderCard = Color(0xFFDCD2BE);         // #DCD2BE
 
   // Text Colors
   static const Color textMain = Color(0xFF0F172A);         // #0F172A
