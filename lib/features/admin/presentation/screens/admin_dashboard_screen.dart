@@ -9,7 +9,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/config/supabase_config.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/widgets/announcements_board.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/backup/local_backup_service.dart';
@@ -342,8 +344,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 _buildAnalyticsTab(isArabic),
                 CollegeAnalyticsDssView(students: _realStudents),
                 StaffStudentDirectory(
-                  onAdminRegisterFirstYear: (student) =>
-                      _showAdminRegisterFirstYear(student, isArabic),
                   onAdminOverride: (student) =>
                       _showAdminOverride(student, isArabic),
                   onAssignAdviser: (student) =>
@@ -396,138 +396,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       if (minor.contains(name)) return name;
     }
     return null;
-  }
-
-  Future<void> _showAdminRegisterFirstYear(
-    Map<String, dynamic> student,
-    bool isArabic,
-  ) async {
-    var semester = _studentSemester(student);
-    var selected = AcademixCoursesCatalog.getCoursesForSemester(
-      year: 1,
-      semester: semester,
-      major: _studentMajor(student),
-      minor: _studentMinor(student),
-    ).map((c) => c.code).toSet();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, change) {
-          final courses = AcademixCoursesCatalog.getCoursesForSemester(
-            year: 1,
-            semester: semester,
-            major: _studentMajor(student),
-            minor: _studentMinor(student),
-          );
-          return AlertDialog(
-            title: Text(
-              isArabic
-                  ? 'تسجيل مقررات الفرقة الأولى'
-                  : 'Register first-year courses',
-            ),
-            scrollable: true,
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isArabic
-                      ? 'الإدارة تسجل مقررات ${student['name'] ?? ''}، وبعد الحفظ يصبح التسجيل نهائيًا (admin_registered) للعرض فقط عند الطالب والمرشد.'
-                      : 'Admin registers courses for ${student['name'] ?? ''}; saving finalises the record (admin_registered), view-only for student and Adviser.',
-                  style: const TextStyle(fontSize: 12, height: 1.45),
-                ),
-                const SizedBox(height: 12),
-                SegmentedButton<int>(
-                  segments: [
-                    ButtonSegment(
-                      value: 1,
-                      label: Text(isArabic ? 'الترم الأول' : 'Semester 1'),
-                    ),
-                    ButtonSegment(
-                      value: 2,
-                      label: Text(isArabic ? 'الترم الثاني' : 'Semester 2'),
-                    ),
-                  ],
-                  selected: {semester},
-                  onSelectionChanged: (values) {
-                    change(() {
-                      semester = values.first;
-                      selected = AcademixCoursesCatalog.getCoursesForSemester(
-                        year: 1,
-                        semester: semester,
-                        major: _studentMajor(student),
-                        minor: _studentMinor(student),
-                      ).map((c) => c.code).toSet();
-                    });
-                  },
-                ),
-                const SizedBox(height: 8),
-                for (final course in courses)
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    value: selected.contains(course.code),
-                    title: Text(
-                      course.localizedName(isArabic),
-                      style: const TextStyle(fontSize: 12.5),
-                    ),
-                    subtitle: Text(
-                      '${course.code} • ${course.credits} Cr',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                    onChanged: (value) {
-                      change(() {
-                        if (value == true) {
-                          selected.add(course.code);
-                        } else {
-                          selected.remove(course.code);
-                        }
-                      });
-                    },
-                  ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-              ),
-              FilledButton(
-                onPressed: selected.isEmpty
-                    ? null
-                    : () => Navigator.pop(ctx, true),
-                child: Text(isArabic ? 'تسجيل نهائي' : 'Register'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    try {
-      await UniversityDatabaseService.instance.adminRegisterFirstYear(
-        student: student,
-        courseCodes: selected.toList()..sort(),
-      );
-      await _loadData();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'تم تسجيل مقررات الفرقة الأولى نهائيًا 🟢'
-                : 'First-year courses registered 🟢',
-          ),
-          backgroundColor: AppColors.accentTeal,
-        ),
-      );
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(friendlyError(error))));
-      }
-    }
   }
 
   Future<void> _showAdminOverride(
@@ -1024,6 +892,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     return ListView(
       padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
       children: [
+        AnnouncementsBoard(
+          role: 'Admin',
+          userId: SupabaseConfig.client?.auth.currentUser?.id,
+        ),
+        const SizedBox(height: 16),
         // Top Banner
         Container(
           padding: const EdgeInsets.all(16),
@@ -1404,39 +1277,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (_studentYear(student) <= 1 &&
-                              !RegistrationPolicy.isLocked(
-                                _studentStatus(student),
-                              ))
-                            FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.accentTeal,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              onPressed: () => _showAdminRegisterFirstYear(
-                                student,
-                                isArabic,
-                              ),
-                              icon: const Icon(
-                                Icons.how_to_reg_outlined,
-                                size: 16,
-                              ),
-                              label: Text(
-                                isArabic
-                                    ? 'تسجيل مقررات سنة أولى'
-                                    : 'Register first-year courses',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
                           if (_studentStatus(student) ==
                                   RegistrationStatus.approved ||
                               _studentStatus(student) ==
