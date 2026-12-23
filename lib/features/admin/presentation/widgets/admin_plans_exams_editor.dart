@@ -325,9 +325,35 @@ class _AdminPlansExamsEditorState extends State<AdminPlansExamsEditor> {
             ),
           ),
         const Divider(height: 36),
-        Text(
-          ar ? 'تعديل جدول الامتحانات' : 'Edit exam schedule',
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                ar ? 'تعديل جدول الامتحانات' : 'Edit exam schedule',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+            ),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(
+                  value: 'draft',
+                  label: Text(ar ? 'مسودة' : 'Draft'),
+                ),
+                ButtonSegment(
+                  value: 'published',
+                  label: Text(ar ? 'منشور' : 'Published'),
+                ),
+              ],
+              selected: {AdminOverridesService.examsStatus},
+              onSelectionChanged: (values) async {
+                await AdminOverridesService.saveExams(
+                  AdminOverridesService.effectiveExams,
+                  status: values.first,
+                );
+                if (mounted) setState(() {});
+              },
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         Wrap(
