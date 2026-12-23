@@ -21,7 +21,7 @@ class TranscriptPdfService {
     final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
     final passedEntries = profileState.passedCoursesWithGrades.entries.toList();
-    final currentCodes = profileState.currentTermCourseCodes.toList();
+    final currentCodes = profileState.approvedTermCourseCodes.toList();
     final standing = PassedCourseRecord.standingFromGpa(
       profileState.cumulativeGpa,
       isArabic,
@@ -146,8 +146,8 @@ class TranscriptPdfService {
                   pw.SizedBox(height: 4),
                   pw.Text(
                     isArabic
-                        ? 'الساعات المنجزة: ${profileState.completedCredits} ساعة | مسجلة حالياً: ${profileState.currentTermCredits} ساعة'
-                        : 'Completed Credits: ${profileState.completedCredits} hrs | Current Term: ${profileState.currentTermCredits} hrs',
+                        ? 'الساعات المنجزة: ${profileState.completedCredits} ساعة | مسجلة حالياً: ${profileState.approvedTermCredits} ساعة'
+                        : 'Completed Credits: ${profileState.completedCredits} hrs | Current Term: ${profileState.approvedTermCredits} hrs',
                     style: pw.TextStyle(font: font, fontSize: 9.5, color: PdfColors.grey800),
                   ),
                 ],

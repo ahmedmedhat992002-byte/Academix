@@ -187,47 +187,318 @@ class UniversityDatabaseService {
     required Map<String, dynamic> student,
     required List<String> courseCodes,
   }) async {
+    throw StateError(
+      'First-year course registration is handled by the Academic Advisor.',
+    );
+  }
+
+  /// Advisor registers a first-year student's term courses. Approved
+  /// immediately (no pending state).
+  Future<void> advisorRegisterFirstYear({
+    required Map<String, dynamic> student,
+    required List<String> courseCodes,
+  }) async {
     if (_yearOf(student) > 1) {
       throw StateError(
-        'Admin first-year registration is only for first-year students.',
+        'Advisor direct registration is only for first-year students.',
       );
     }
     if (courseCodes.isEmpty) {
       throw const FormatException('Select at least one course.');
     }
     final previous = _statusOf(student);
-    if (RegistrationPolicy.isLocked(previous)) {
-      throw StateError(
-        'Registration is locked; use the documented Admin override.',
-      );
+    final owner = student['owner']?.toString();
+    var synced = false;
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      final client = SupabaseConfig.client!;
+      try {
+        await client.rpc(
+          'advisor_register_first_year',
+          params: {'student': owner ?? student['id'], 'courses': courseCodes},
+        );
+        synced = true;
+      } catch (error, stack) {
+        AppLogger.warning('advisorRegisterFirstYear.rpc', error, stack);
+        if (owner != null && owner.isNotEmpty) {
+          try {
+            final updated = await client
+                .from('student_records')
+                .update({'courses': courseCodes})
+                .eq('owner', owner)
+                .select('owner');
+            if (updated.isNotEmpty) {
+              await client.from('student_reviews').upsert({
+                'owner': owner,
+                'status': 'approved',
+              }, defaultToNull: false);
+              synced = true;
+            }
+          } catch (e2, s2) {
+            AppLogger.warning('advisorRegisterFirstYear.fallback', e2, s2);
+          }
+        }
+      }
+      if (synced && owner != null && owner.contains('-')) {
+        try {
+          await NotificationsService.instance.addNotification(
+            AcademicNotification(
+              id: 'adv_y1_${DateTime.now().millisecondsSinceEpoch}',
+              titleAr: 'تم تسجيل مقررات الفرقة الأولى ✅',
+              titleEn: 'First-Year Courses Registered ✅',
+              messageAr:
+                  'قام المرشد الأكاديمي بتسجيل واعتماد مقرراتك لهذا الفصل.',
+              messageEn:
+                  'Your academic advisor registered and approved your courses for this term.',
+              timestamp: DateTime.now(),
+              type: NotificationType.approval,
+            ),
+            recipientOwner: owner,
+          );
+        } catch (_) {}
+      }
     }
-    final synced = await _syncAdminRegistrationToServer(
-      student: student,
-      courseCodes: courseCodes,
-      newStatus: RegistrationStatus.adminRegistered,
-    );
     if (!synced && !await _isLocalStudent(student)) {
       throw StateError(
-        'Could not save the registration on the server. '
-        'Staff server access is not enabled yet.',
+        'Could not save first-year registration on the server.',
       );
     }
-    await _applyAdminRegistrationLocally(
+    final decisions = <String, Map<String, dynamic>>{
+      for (final c in courseCodes) c: {'status': 'approved'},
+    };
+    await _applyRegistrationLocally(
       student: student,
       courseCodes: courseCodes,
-      newStatus: RegistrationStatus.adminRegistered,
+      newStatus: RegistrationStatus.approved,
+      courseDecisions: decisions,
       auditEvent: {
-        'kind': 'admin_register_first_year',
-        'actor_role': 'admin',
+        'kind': 'advisor_register_first_year',
+        'actor_role': 'adviser',
         'student_id': student['id'],
         'owner': student['owner'],
         'courses': courseCodes,
         'previous_status': RegistrationPolicy.statusValue(previous),
-        'new_status': RegistrationPolicy.statusValue(
-          RegistrationStatus.adminRegistered,
-        ),
+        'new_status': 'approved',
       },
     );
+  }
+
+  /// Advisor approves or rejects a Year 2+ student's registration (per course
+  /// when [courseCode] is provided, or bulk for all submitted courses).
+  Future<Map<String, dynamic>> advisorDecideRegistration({
+    required Map<String, dynamic> student,
+    required String decision,
+    String? courseCode,
+    String? reason,
+  }) async {
+    final cleanDecision = decision.trim().toLowerCase();
+    if (cleanDecision != 'approved' && cleanDecision != 'rejected') {
+      throw ArgumentError('Decision must be approved or rejected.');
+    }
+    final year = _yearOf(student);
+    final currentStatus = _statusOf(student);
+    RegistrationPolicy.validateAdviserDecision(
+      studentYear: year,
+      status: currentStatus,
+      approve: cleanDecision == 'approved',
+      revisionReason: reason,
+    );
+    final cleanReason = reason?.trim().isNotEmpty == true ? reason!.trim() : null;
+    final courses = List<String>.from(student['courses'] ?? const []);
+    final decisions = <String, Map<String, dynamic>>{};
+    final existingDecisions = student['course_decisions'];
+    if (existingDecisions is Map) {
+      for (final entry in existingDecisions.entries) {
+        if (entry.value is Map) {
+          decisions[entry.key.toString()] = Map<String, dynamic>.from(
+            entry.value as Map,
+          );
+        }
+      }
+    }
+    if (courseCode != null && courseCode.isNotEmpty) {
+      decisions[courseCode] = {
+        'status': cleanDecision,
+        if (cleanDecision == 'rejected' && cleanReason != null)
+          'reason': cleanReason,
+      };
+    } else {
+      for (final c in courses) {
+        decisions[c] = {
+          'status': cleanDecision,
+          if (cleanDecision == 'rejected' && cleanReason != null)
+            'reason': cleanReason,
+        };
+      }
+    }
+
+    var anyPending = false;
+    var anyApproved = false;
+    for (final c in courses) {
+      final s = decisions[c]?['status']?.toString() ?? 'pending_adviser';
+      if (s == 'pending_adviser') anyPending = true;
+      if (s == 'approved') anyApproved = true;
+    }
+    final overallStatus = anyPending
+        ? RegistrationStatus.pendingAdviser
+        : (anyApproved
+              ? RegistrationStatus.approved
+              : RegistrationStatus.rejected);
+    final overallStatusStr = RegistrationPolicy.statusValue(overallStatus);
+
+    final owner = student['owner']?.toString();
+    var synced = false;
+    if (!SupabaseConfig.demo && SupabaseConfig.client != null) {
+      final client = SupabaseConfig.client!;
+      try {
+        await client.rpc(
+          'advisor_decide_registration',
+          params: {
+            'student': owner ?? student['id'],
+            'decision': cleanDecision,
+            'reason': ?cleanReason,
+            if (courseCode != null && courseCode.isNotEmpty)
+              'course_code': courseCode,
+          },
+        );
+        synced = true;
+      } catch (error, stack) {
+        AppLogger.warning('advisorDecideRegistration.rpc', error, stack);
+        if (owner != null && owner.isNotEmpty) {
+          try {
+            await client.from('student_reviews').upsert({
+              'owner': owner,
+              'status': overallStatusStr,
+              'revision_reason': ?cleanReason,
+              'revision_course': ?courseCode,
+            }, defaultToNull: false);
+            synced = true;
+          } catch (e2, s2) {
+            AppLogger.warning('advisorDecideRegistration.fallback', e2, s2);
+          }
+        }
+      }
+      if (synced && owner != null && owner.contains('-')) {
+        try {
+          await NotificationsService.instance.addNotification(
+            AcademicNotification(
+              id: 'dec_${DateTime.now().millisecondsSinceEpoch}',
+              titleAr: cleanDecision == 'approved'
+                  ? 'تم اعتماد تسجيل المقرر ✅'
+                  : 'تم رفض تسجيل المقرر ❌',
+              titleEn: cleanDecision == 'approved'
+                  ? 'Course Registration Approved ✅'
+                  : 'Course Registration Rejected ❌',
+              messageAr: courseCode != null
+                  ? 'المقرر $courseCode: ${cleanDecision == 'approved' ? 'تمت الموافقة' : 'مرفوض'}${cleanReason != null ? ' — $cleanReason' : ''}'
+                  : (cleanDecision == 'approved'
+                        ? 'تمت الموافقة على تسجيل موادك لهذا الفصل.'
+                        : 'تم رفض تسجيل موادك${cleanReason != null ? ': $cleanReason' : ''}'),
+              messageEn: courseCode != null
+                  ? 'Course $courseCode: ${cleanDecision == 'approved' ? 'Approved' : 'Rejected'}${cleanReason != null ? ' — $cleanReason' : ''}'
+                  : (cleanDecision == 'approved'
+                        ? 'Your course registration has been approved.'
+                        : 'Your course registration was rejected${cleanReason != null ? ': $cleanReason' : ''}'),
+              timestamp: DateTime.now(),
+              type: cleanDecision == 'approved'
+                  ? NotificationType.approval
+                  : NotificationType.warning,
+            ),
+            recipientOwner: owner,
+          );
+        } catch (_) {}
+      }
+    }
+
+    if (!synced && !await _isLocalStudent(student)) {
+      throw StateError('Could not save advisor decision on the server.');
+    }
+
+    await _applyRegistrationLocally(
+      student: student,
+      courseCodes: courses,
+      newStatus: overallStatus,
+      courseDecisions: decisions,
+      rejectionReason: cleanReason,
+      auditEvent: {
+        'kind': courseCode != null
+            ? 'advisor_${cleanDecision}_course'
+            : 'advisor_${cleanDecision}_registration',
+        'actor_role': 'adviser',
+        'student_id': student['id'],
+        'owner': student['owner'],
+        'course': ?courseCode,
+        'reason': ?cleanReason,
+        'previous_status': RegistrationPolicy.statusValue(currentStatus),
+        'new_status': overallStatusStr,
+      },
+    );
+
+    return {
+      'status': overallStatusStr,
+      'course_decisions': decisions,
+      'rejection_reason': ?cleanReason,
+    };
+  }
+
+  Future<void> _applyRegistrationLocally({
+    required Map<String, dynamic> student,
+    required List<String> courseCodes,
+    required RegistrationStatus newStatus,
+    Map<String, Map<String, dynamic>>? courseDecisions,
+    String? rejectionReason,
+    required Map<String, dynamic> auditEvent,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final students = _getLocalStudents(prefs);
+    final id = student['id']?.toString();
+    final owner = student['owner']?.toString();
+    final index = students.indexWhere(
+      (s) =>
+          (id != null && s['id']?.toString() == id) ||
+          (owner != null && s['owner']?.toString() == owner),
+    );
+    final record = <String, dynamic>{
+      if (index >= 0) ...students[index] else ...student,
+      'courses': courseCodes,
+      'status': RegistrationPolicy.statusValue(newStatus),
+      'course_decisions': ?courseDecisions,
+      'rejection_reason': ?rejectionReason,
+      'updatedAt': DateTime.now().toIso8601String(),
+    };
+    if (index >= 0) {
+      students[index] = record;
+    } else {
+      students.add(record);
+    }
+    await prefs.setString(_kStudentsKey, jsonEncode(students));
+
+    try {
+      for (final key in prefs.getKeys().where(
+        (k) => k.startsWith('saved_academic_profile'),
+      )) {
+        final saved = prefs.getString(key);
+        if (saved == null) continue;
+        final profile = Map<String, dynamic>.from(jsonDecode(saved) as Map);
+        if (id != null && profile['studentId']?.toString() == id) {
+          profile['currentTermCourseCodes'] = courseCodes;
+          profile['hasCompletedSetup'] = true;
+          profile['registrationStatus'] = RegistrationPolicy.statusValue(
+            newStatus,
+          );
+          if (courseDecisions != null) {
+            profile['courseDecisions'] = courseDecisions;
+          }
+          if (rejectionReason != null) {
+            profile['rejectionReason'] = rejectionReason;
+          }
+          await prefs.setString(key, jsonEncode(profile));
+        }
+      }
+    } catch (error, stack) {
+      AppLogger.warning('registration.profileSync', error, stack);
+    }
+
+    await _appendRegistrationAudit(auditEvent);
   }
 
   /// Documented Admin override of a locked (approved/admin-registered)
@@ -495,9 +766,7 @@ class UniversityDatabaseService {
           final rows = await _scopedPages(owners, (group, start, end) {
             var query = client
                 .from('student_records')
-                .select(
-                  '*,student_reviews(status,note,revision_reason,revision_course,replacement_course)',
-                );
+                .select('*,student_reviews(*)');
             if (group != null) query = query.inFilter('owner', group);
             return query.order('owner').range(start, end);
           }).timeout(const Duration(seconds: 20));
@@ -596,6 +865,12 @@ class UniversityDatabaseService {
                 'courses': mergedCourses,
                 'status': review?['status'],
               }),
+              'course_decisions':
+                  review?['course_decisions'] ?? prof?['courseDecisions'],
+              'rejection_reason':
+                  review?['rejection_reason'] ??
+                  review?['revision_reason'] ??
+                  prof?['rejectionReason'],
               'revision_reason': review?['revision_reason'],
               'revision_course': review?['revision_course'],
               'replacement_course': review?['replacement_course'],
@@ -1623,11 +1898,41 @@ class UniversityDatabaseService {
     );
   }
 
+  static const String _kAdvisorOfficeHoursKey = 'advisor_office_hours_db';
+
   /// Published academic calendar dates, or an empty map when Admin has
   /// not published any yet. Exam/deadline dates are never invented here.
-  Future<Map<String, DateTime>> getAcademicCalendarDates() async {
+  Future<Map<String, DateTime>> getAcademicCalendarDates({
+    bool includeDrafts = false,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        final events = await SupabaseConfig.client!
+            .from('academic_calendar_events')
+            .select('key, event_date, status');
+        final map = <String, DateTime>{};
+        for (final row in events as List) {
+          final r = row as Map;
+          final status = r['status']?.toString() ?? 'published';
+          if (!includeDrafts && status != 'published') continue;
+          final dt = DateTime.tryParse(r['event_date']?.toString() ?? '');
+          if (dt != null && r['key'] != null) {
+            map[r['key'].toString()] = dt;
+          }
+        }
+        if (map.isNotEmpty) {
+          await prefs.setString(
+            _kAcademicCalendarDatesKey,
+            jsonEncode({
+              for (final e in map.entries) e.key: e.value.toIso8601String(),
+            }),
+          );
+          return map;
+        }
+      } catch (error, stack) {
+        AppLogger.warning('calendar.eventsTableLoad', error, stack);
+      }
       try {
         final row = await SupabaseConfig.client!
             .from('college_settings')
@@ -1663,11 +1968,12 @@ class UniversityDatabaseService {
     }
   }
 
-  /// Save & publish updated academic calendar milestone dates
+  /// Save & publish (or save as draft) updated academic calendar milestone dates.
   Future<void> saveAcademicCalendarDates(
     Map<String, DateTime> dates, {
     String? publishedBy,
     bool notifyStudents = true,
+    String status = 'published',
   }) async {
     final payload = {
       for (final entry in dates.entries)
@@ -1688,8 +1994,21 @@ class UniversityDatabaseService {
     }
 
     if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      final client = SupabaseConfig.client!;
       try {
-        await SupabaseConfig.client!.from('college_settings').upsert({
+        for (final entry in dates.entries) {
+          await client.from('academic_calendar_events').upsert({
+            'key': entry.key,
+            'event_date': entry.value.toIso8601String().split('T').first,
+            'status': status,
+            'updated_at': DateTime.now().toIso8601String(),
+          });
+        }
+      } catch (error, stack) {
+        AppLogger.warning('calendar.eventsTableSave', error, stack);
+      }
+      try {
+        await client.from('college_settings').upsert({
           'key': 'academic_calendar_dates',
           'value': payload,
           'updated_at': DateTime.now().toIso8601String(),
@@ -1698,7 +2017,7 @@ class UniversityDatabaseService {
         AppLogger.warning('calendar.remoteSave', error, stack);
       }
     }
-
+    calendarUpdateNotifier.value = DateTime.now();
     if (notifyStudents) {
       final publisher = publishedBy ?? 'إدارة الكلية';
       await NotificationsService.instance.addNotification(
@@ -1716,8 +2035,137 @@ class UniversityDatabaseService {
         targetRole: 'student',
       );
     }
+  }
 
-    calendarUpdateNotifier.value = DateTime.now();
+  // ---- Advisor Office Hours ------------------------------------------------
+
+  Future<List<Map<String, dynamic>>> getAdvisorOfficeHours({
+    String? role,
+    String? userId,
+  }) async {
+    final effectiveRole = (role ?? SupabaseConfig.role).trim().toLowerCase();
+    final effectiveUid =
+        userId ??
+        SupabaseConfig.client?.auth.currentUser?.id ??
+        'local-$effectiveRole';
+    List<Map<String, dynamic>> all = [];
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      try {
+        final rows = await SupabaseConfig.client!
+            .from('advisor_office_hours')
+            .select()
+            .order('created_at', ascending: false);
+        all = (rows as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+      } catch (error, stack) {
+        AppLogger.warning('officeHours.remoteLoad', error, stack);
+      }
+    }
+    if (all.isEmpty) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(_kAdvisorOfficeHoursKey);
+        if (raw != null && raw.isNotEmpty) {
+          all = (jsonDecode(raw) as List)
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
+        }
+      } catch (error, stack) {
+        AppLogger.warning('officeHours.localLoad', error, stack);
+      }
+    }
+    if (effectiveRole == 'admin') return all;
+    if (effectiveRole == 'advisor' || effectiveRole == 'adviser') {
+      return all.where((r) {
+        return r['advisor_id']?.toString() == effectiveUid ||
+            r['status']?.toString() == 'published';
+      }).toList();
+    }
+    return all.where((r) => r['status']?.toString() == 'published').toList();
+  }
+
+  Future<void> saveAdvisorOfficeHour({
+    String? id,
+    required String title,
+    required String dayName,
+    required String timeRange,
+    String locationOrLink = '',
+    String status = 'published',
+    String? roleOverride,
+    String? userIdOverride,
+    String? advisorNameOverride,
+  }) async {
+    final role = (roleOverride ?? SupabaseConfig.role).trim().toLowerCase();
+    if (role != 'admin' && role != 'advisor' && role != 'adviser') {
+      throw StateError('Only Advisors or Admin can manage office hours.');
+    }
+    final uid =
+        userIdOverride ??
+        SupabaseConfig.client?.auth.currentUser?.id ??
+        'local-$role';
+    final now = DateTime.now().toIso8601String();
+    final record = <String, dynamic>{
+      'id': id ?? 'oh_${DateTime.now().millisecondsSinceEpoch}',
+      'advisor_id': uid,
+      'advisor_name':
+          advisorNameOverride ??
+          SupabaseConfig.client?.auth.currentUser?.userMetadata?['full_name']
+              ?.toString() ??
+          'Academic Advisor',
+      'title': title.trim(),
+      'day_name': dayName.trim(),
+      'time_range': timeRange.trim(),
+      'location_or_link': locationOrLink.trim(),
+      'status': status,
+      'updated_at': now,
+    };
+
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      await SupabaseConfig.client!.from('advisor_office_hours').upsert({
+        ...record,
+        if (id == null) 'created_at': now,
+      });
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kAdvisorOfficeHoursKey);
+    final list = raw != null && raw.isNotEmpty
+        ? (jsonDecode(raw) as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList()
+        : <Map<String, dynamic>>[];
+    final idx = list.indexWhere((e) => e['id'] == record['id']);
+    if (idx >= 0) {
+      list[idx] = record;
+    } else {
+      list.insert(0, record);
+    }
+    await prefs.setString(_kAdvisorOfficeHoursKey, jsonEncode(list));
+  }
+
+  Future<void> deleteAdvisorOfficeHour(
+    String id, {
+    String? roleOverride,
+  }) async {
+    final role = (roleOverride ?? SupabaseConfig.role).trim().toLowerCase();
+    if (role != 'admin' && role != 'advisor' && role != 'adviser') {
+      throw StateError('Only Advisors or Admin can delete office hours.');
+    }
+    if (!SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null) {
+      await SupabaseConfig.client!
+          .from('advisor_office_hours')
+          .delete()
+          .eq('id', id);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kAdvisorOfficeHoursKey);
+    if (raw != null && raw.isNotEmpty) {
+      final list = (jsonDecode(raw) as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .where((e) => e['id'] != id)
+          .toList();
+      await prefs.setString(_kAdvisorOfficeHoursKey, jsonEncode(list));
+    }
   }
 
   /// Get persisted course section open/closed status map
