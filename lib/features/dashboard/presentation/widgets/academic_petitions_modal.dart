@@ -3,6 +3,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/models/academic_petition.dart';
 import '../../../../core/services/academic_petitions_service.dart';
+import '../../../academic_copilot/data/gemini_chat_service.dart';
+import '../../../academic_copilot/presentation/widgets/tool_source_badge.dart';
 import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
 
 class AcademicPetitionsModal extends StatefulWidget {
@@ -27,8 +29,12 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
   late TabController _tabController;
   PetitionType _selectedType = PetitionType.gradeAppeal;
   String _selectedCourse = 'عام (General)';
+  DateTime _incidentDate = DateTime.now();
   final _reasonCtrl = TextEditingController();
   bool _isSubmitting = false;
+  bool _isDrafting = false;
+  bool _hasDraft = false;
+  bool _isAiDraft = false;
 
   List<AcademicPetition> _myPetitions = [];
 
@@ -50,6 +56,99 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
 
   void _onUpdated() {
     if (mounted) _loadMyPetitions();
+  }
+
+  Future<void> _pickIncidentDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _incidentDate,
+      firstDate: now.subtract(const Duration(days: 180)),
+      lastDate: now.add(const Duration(days: 180)),
+    );
+    if (picked != null && mounted) {
+      setState(() => _incidentDate = picked);
+    }
+  }
+
+  Future<void> _draftPetition(bool isArabic) async {
+    setState(() => _isDrafting = true);
+    final dateStr =
+        '${_incidentDate.day}/${_incidentDate.month}/${_incidentDate.year}';
+    final petitionInfo = AcademicPetition(
+      id: '',
+      studentId: '',
+      studentName: '',
+      type: _selectedType,
+      courseCode: _selectedCourse,
+      reason: '',
+      submittedAt: DateTime.now(),
+    );
+    final typeTitle =
+        isArabic ? petitionInfo.typeTitleAr() : petitionInfo.typeTitleEn();
+    final briefNotes = _reasonCtrl.text.trim();
+
+    final res = await GeminiChatService.instance.tryToolJson(
+      tool: 'academic_petition',
+      profile: widget.profileState,
+      input: {
+        'petitionType': typeTitle,
+        'course': _selectedCourse,
+        'date': dateStr,
+        'notes': briefNotes,
+      },
+    );
+    if (!mounted) return;
+    if (res != null &&
+        res['draft'] is String &&
+        res['draft'].toString().trim().isNotEmpty) {
+      final name = widget.profileState.studentName.trim();
+      final id = widget.profileState.studentId.trim();
+      var text = res['draft'].toString().trim();
+      if (name.isNotEmpty) text = text.replaceAll('[اسم الطالب]', name);
+      if (id.isNotEmpty) text = text.replaceAll('[الرقم الأكاديمي]', id);
+      _reasonCtrl.text = text;
+      setState(() {
+        _isDrafting = false;
+        _hasDraft = true;
+        _isAiDraft = true;
+      });
+      return;
+    }
+
+    // Local structured draft fallback
+    final studentLabel = widget.profileState.studentName.trim().isNotEmpty
+        ? widget.profileState.studentName.trim()
+        : (isArabic ? 'الطالب' : 'Student');
+    final idLabel = widget.profileState.studentId.trim().isNotEmpty
+        ? widget.profileState.studentId.trim()
+        : '—';
+    final reasonPart = briefNotes.isNotEmpty
+        ? briefNotes
+        : (isArabic
+            ? 'يرجى توضيح السبب أو المبرر هنا قبل الإرسال.'
+            : 'Please insert specific circumstances here before submitting.');
+
+    final localDraft = isArabic
+        ? 'السيد المرشد الأكاديمي / إدارة Academix الموقرة،\n'
+            'تحية طيبة وبعد،\n'
+            'أرفع لسيادتكم طلب ($typeTitle) بخصوص المقرر: $_selectedCourse، وذلك عن الواقعة/الموعد بتاريخ $dateStr.\n'
+            'التفاصيل والمبررات: $reasonPart\n'
+            'علماً بأن الساعات المنجزة حالياً: ${widget.profileState.completedCredits} من ${widget.profileState.graduationCreditHours} ساعة.\n'
+            'وتفضلوا بقبول فائق الاحترام.\n'
+            'مقدمه: $studentLabel (الرقم الأكاديمي: $idLabel)'
+        : 'To Academic Advising / Academix Administration,\n'
+            'I am submitting a $typeTitle request regarding $_selectedCourse for date $dateStr.\n'
+            'Details: $reasonPart\n'
+            'Completed credits: ${widget.profileState.completedCredits}/${widget.profileState.graduationCreditHours}.\n'
+            'Submitted by: $studentLabel (ID: $idLabel)';
+
+    _reasonCtrl.text = localDraft;
+    setState(() {
+      _isDrafting = false;
+      _hasDraft = true;
+      _isAiDraft = false;
+    });
   }
 
   Future<void> _loadMyPetitions() async {
@@ -283,18 +382,50 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
                     ),
                     const SizedBox(height: 14),
 
-                    Text(
-                      ar ? 'شرح الأسباب والمبررات الأكاديمية بالتفصيل:' : 'Detailed Reasons & Justifications:',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          ar ? 'تاريخ الواقعة / الامتحان:' : 'Incident / Exam Date:',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _pickIncidentDate,
+                          icon: const Icon(Icons.calendar_today_outlined, size: 15),
+                          label: Text(
+                            '${_incidentDate.day}/${_incidentDate.month}/${_incidentDate.year}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            ar ? 'نص الالتماس (قابل للتعديل):' : 'Petition Text (Editable):',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        if (_hasDraft || _isDrafting)
+                          ToolSourceBadge(
+                            isAi: _isAiDraft,
+                            isArabic: ar,
+                            isLoading: _isDrafting,
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: _reasonCtrl,
-                      maxLines: 5,
+                      maxLines: 6,
                       decoration: InputDecoration(
                         hintText: ar
-                            ? 'اكتب هنا سبب التظلم أو العذر الطبي وتفاصيل ما حدث بالتحديد لرفعه للمرشد ولإدارة الكلية...'
-                            : 'Explain the circumstances, test scores, or medical excuse for advisor review...',
+                            ? 'اكتب السبب باختصار ثم اضغط "صياغة مسودة الالتماس" أو اكتب النص كاملاً...'
+                            : 'Enter brief reason then tap "Draft Petition" or write full text...',
                         filled: true,
                         fillColor: AppColors.scaffoldBackground,
                         border: OutlineInputBorder(
@@ -303,7 +434,17 @@ class _AcademicPetitionsModalState extends State<AcademicPetitionsModal>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _isDrafting ? null : () => _draftPetition(ar),
+                      icon: const Icon(Icons.auto_awesome, size: 17),
+                      label: Text(
+                        _hasDraft
+                            ? (ar ? 'إعادة صياغة مسودة الالتماس' : 'Regenerate Draft')
+                            : (ar ? 'صياغة مسودة الالتماس' : 'Draft Petition Text'),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
 
                     FilledButton.icon(
                       style: FilledButton.styleFrom(

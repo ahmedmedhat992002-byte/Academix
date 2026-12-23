@@ -1,18 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/notifications_service.dart';
+import '../../../../shared/widgets/announcements_board.dart';
+import '../../../academic_copilot/presentation/widgets/drop_risk_rescue_modal.dart';
+import '../../../onboarding/presentation/cubit/academic_profile_cubit.dart';
+import 'academic_petitions_modal.dart';
+import 'official_exam_schedule_modal.dart';
 
 class AcademicNotificationsModal extends StatefulWidget {
-  const AcademicNotificationsModal({super.key});
+  final NotificationsService? notificationsService;
 
-  static void show(BuildContext context) {
+  const AcademicNotificationsModal({super.key, this.notificationsService});
+
+  static void show(
+    BuildContext context, {
+    NotificationsService? notificationsService,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const AcademicNotificationsModal(),
+      builder: (_) => AcademicNotificationsModal(
+        notificationsService: notificationsService,
+      ),
     );
   }
 
@@ -26,6 +40,9 @@ class _AcademicNotificationsModalState
   List<AcademicNotification> _notifications = [];
   bool _isLoading = true;
 
+  NotificationsService get _service =>
+      widget.notificationsService ?? NotificationsService.instance;
+
   @override
   void initState() {
     super.initState();
@@ -34,7 +51,7 @@ class _AcademicNotificationsModalState
 
   Future<void> _load() async {
     setState(() => _isLoading = true);
-    final list = await NotificationsService.instance.getNotifications();
+    final list = await _service.getNotifications();
     if (mounted) {
       setState(() {
         _notifications = list;
@@ -44,8 +61,241 @@ class _AcademicNotificationsModalState
   }
 
   Future<void> _markAllRead() async {
-    await NotificationsService.instance.markAllAsRead();
+    await _service.markAllAsRead();
     await _load();
+  }
+
+  Future<void> _openNotification(AcademicNotification notif, bool ar) async {
+    if (!notif.isRead) {
+      setState(() => notif.isRead = true);
+      await _service.markAsRead(notif.id);
+    }
+    if (!mounted) return;
+
+    final color = _colorForType(notif.type);
+    final icon = _iconForType(notif.type);
+    final target = _resolveTarget(notif, ar);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (detailCtx) => Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(detailCtx).size.height * 0.78,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppDimensions.radiusModal),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: color, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          ar ? notif.titleAr : notif.titleEn,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textMain,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _formatExactDate(notif.timestamp),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+              SelectableText(
+                ar ? notif.messageAr : notif.messageEn,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  color: AppColors.textMain,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 20),
+              if (target != null) ...[
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(detailCtx);
+                    Navigator.pop(context);
+                    target.onOpen();
+                  },
+                  icon: Icon(target.icon, size: 18),
+                  label: Text(target.label),
+                ),
+                const SizedBox(height: 8),
+              ],
+              OutlinedButton(
+                onPressed: () => Navigator.pop(detailCtx),
+                child: Text(ar ? 'إغلاق' : 'Close'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  _NotificationTarget? _resolveTarget(AcademicNotification notif, bool ar) {
+    final route = notif.targetRoute?.trim();
+    final combined =
+        '${notif.titleAr} ${notif.titleEn} ${notif.messageAr} ${notif.messageEn}'
+            .toLowerCase();
+
+    AcademicProfileState? profileState;
+    try {
+      profileState = context.read<AcademicProfileCubit>().state;
+    } catch (_) {}
+
+    if (route == '/recommendations' ||
+        notif.type == NotificationType.approval ||
+        combined.contains('التسجيل') ||
+        combined.contains('اعتماد') ||
+        combined.contains('مرفوض') ||
+        combined.contains('registration')) {
+      return _NotificationTarget(
+        label: ar ? 'فتح التسجيل والمقررات' : 'Open Registration & Courses',
+        icon: Icons.app_registration_rounded,
+        onOpen: () {
+          try {
+            GoRouter.of(context).go('/recommendations');
+          } catch (_) {}
+        },
+      );
+    }
+
+    if (route == '/petitions' ||
+        combined.contains('التماس') ||
+        combined.contains('تظلم') ||
+        combined.contains('petition')) {
+      if (profileState != null) {
+        return _NotificationTarget(
+          label: ar ? 'فتح الالتماسات والتظلمات' : 'Open Petitions',
+          icon: Icons.gavel_rounded,
+          onOpen: () => AcademicPetitionsModal.show(context, profileState!),
+        );
+      }
+    }
+
+    if (route == '/exams' ||
+        notif.type == NotificationType.deadline ||
+        combined.contains('امتحان') ||
+        combined.contains('جدول') ||
+        combined.contains('exam')) {
+      return _NotificationTarget(
+        label: ar ? 'عرض جدول الامتحانات' : 'View Exam Schedule',
+        icon: Icons.event_note_rounded,
+        onOpen: () => OfficialExamScheduleModal.show(
+          context,
+          profileState ?? const AcademicProfileState(),
+          isArabic: ar,
+        ),
+      );
+    }
+
+    if (route == '/warnings' || notif.type == NotificationType.warning) {
+      return _NotificationTarget(
+        label: ar ? 'فتح خطة الإنقاذ الأكاديمي' : 'Open Rescue Plan',
+        icon: Icons.shield_outlined,
+        onOpen: () => DropRiskRescueModal.show(
+          context,
+          profileState: profileState,
+        ),
+      );
+    }
+
+    if (route == '/announcements' ||
+        combined.contains('إعلان') ||
+        combined.contains('تعميم') ||
+        combined.contains('announcement')) {
+      return _NotificationTarget(
+        label: ar ? 'فتح لوحة الإعلانات' : 'Open Announcements Board',
+        icon: Icons.campaign_outlined,
+        onOpen: () {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (sheetCtx) => Container(
+              height: MediaQuery.of(sheetCtx).size.height * 0.8,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(AppDimensions.radiusModal),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              child: const SingleChildScrollView(
+                child: AnnouncementsBoard(role: 'Student', compact: false),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    if (route == '/profile' || notif.type == NotificationType.grade) {
+      return _NotificationTarget(
+        label: ar ? 'فتح الملف الأكاديمي' : 'Open Academic Profile',
+        icon: Icons.person_outline_rounded,
+        onOpen: () {
+          try {
+            GoRouter.of(context).go('/profile');
+          } catch (_) {}
+        },
+      );
+    }
+
+    return null;
+  }
+
+  String _formatExactDate(DateTime dt) {
+    final y = dt.year;
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '$y-$m-$d • $hh:$mm';
   }
 
   String _formatAgo(DateTime dt, bool ar) {
@@ -104,7 +354,6 @@ class _AcademicNotificationsModalState
       ),
       child: Column(
         children: [
-          // Header Bar
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             child: Column(
@@ -171,8 +420,6 @@ class _AcademicNotificationsModalState
             ),
           ),
           const Divider(height: 1),
-
-          // Notifications List
           Expanded(
             child: _isLoading
                 ? const Center(
@@ -219,89 +466,95 @@ class _AcademicNotificationsModalState
                           final color = _colorForType(notif.type);
                           final icon = _iconForType(notif.type);
 
-                          return Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: notif.isRead
-                                  ? Colors.white
-                                  : AppColors.scaffoldBackground,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => _openNotification(notif, ar),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
                                 color: notif.isRead
-                                    ? const Color(0xFFE2E8F0)
-                                    : color.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(icon, color: color, size: 20),
+                                    ? Colors.white
+                                    : AppColors.scaffoldBackground,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: notif.isRead
+                                      ? const Color(0xFFE2E8F0)
+                                      : color.withValues(alpha: 0.35),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              ar
-                                                  ? notif.titleAr
-                                                  : notif.titleEn,
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: notif.isRead
-                                                    ? FontWeight.w600
-                                                    : FontWeight.bold,
-                                                color: AppColors.textMain,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: color.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(icon, color: color, size: 20),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                ar
+                                                    ? notif.titleAr
+                                                    : notif.titleEn,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: notif.isRead
+                                                      ? FontWeight.w600
+                                                      : FontWeight.bold,
+                                                  color: AppColors.textMain,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                          Text(
-                                            _formatAgo(notif.timestamp, ar),
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
-                                              color: AppColors.textMuted,
+                                            Text(
+                                              _formatAgo(notif.timestamp, ar),
+                                              style: const TextStyle(
+                                                fontSize: 10.5,
+                                                color: AppColors.textMuted,
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        ar
-                                            ? notif.messageAr
-                                            : notif.messageEn,
-                                        style: const TextStyle(
-                                          fontSize: 11.5,
-                                          color: AppColors.textMuted,
-                                          height: 1.4,
+                                          ],
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (!notif.isRead) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: color,
-                                      shape: BoxShape.circle,
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          ar
+                                              ? notif.messageAr
+                                              : notif.messageEn,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            color: AppColors.textMuted,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
+                                  if (!notif.isRead) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: color,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           );
                         },
@@ -311,4 +564,16 @@ class _AcademicNotificationsModalState
       ),
     );
   }
+}
+
+class _NotificationTarget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onOpen;
+
+  const _NotificationTarget({
+    required this.label,
+    required this.icon,
+    required this.onOpen,
+  });
 }
