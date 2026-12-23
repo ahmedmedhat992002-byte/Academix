@@ -9,6 +9,7 @@ enum RegistrationStatus {
   draft,
   pendingAdviser,
   revisionRequested,
+  rejected,
   approved,
   adminRegistered,
 }
@@ -40,6 +41,7 @@ abstract final class RegistrationPolicy {
         text.contains('admin registered')) {
       return RegistrationStatus.adminRegistered;
     }
+    if (text.contains('reject')) return RegistrationStatus.rejected;
     if (text.contains('revision')) {
       return RegistrationStatus.revisionRequested;
     }
@@ -52,14 +54,23 @@ abstract final class RegistrationPolicy {
     RegistrationStatus.draft => 'draft',
     RegistrationStatus.pendingAdviser => 'pending_adviser',
     RegistrationStatus.revisionRequested => 'revision_requested',
+    RegistrationStatus.rejected => 'rejected',
     RegistrationStatus.approved => 'approved',
     RegistrationStatus.adminRegistered => 'admin_registered',
   };
 
-  static bool isLocked(RegistrationStatus status) =>
-      status == RegistrationStatus.pendingAdviser ||
+  static bool isEnrolled(RegistrationStatus status) =>
       status == RegistrationStatus.approved ||
       status == RegistrationStatus.adminRegistered;
+
+  static bool isPending(RegistrationStatus status) =>
+      status == RegistrationStatus.pendingAdviser;
+
+  static bool isRejected(RegistrationStatus status) =>
+      status == RegistrationStatus.rejected ||
+      status == RegistrationStatus.revisionRequested;
+
+  static bool isLocked(RegistrationStatus status) => isEnrolled(status);
 
   static bool canEditCourses({
     required RegistrationActorRole actor,
@@ -67,17 +78,17 @@ abstract final class RegistrationPolicy {
     required RegistrationStatus status,
   }) {
     if (studentYear <= 1) {
-      // First-year registration belongs to Admin. Once Admin has registered
-      // the student, the record is final unless Admin uses the audited
-      // override path.
-      return actor == RegistrationActorRole.admin &&
-          status != RegistrationStatus.adminRegistered;
+      // First-year registration belongs exclusively to the Advisor and is
+      // approved immediately upon registration.
+      return actor == RegistrationActorRole.adviser;
     }
-    // From year two the student owns the draft. Adviser can review only and
-    // can never add/remove courses for the student.
+    // From year two the student owns the selection until approved by Advisor
+    // (including editing/cancelling a pending registration before decision).
     return actor == RegistrationActorRole.student &&
         (status == RegistrationStatus.draft ||
-            status == RegistrationStatus.revisionRequested);
+            status == RegistrationStatus.pendingAdviser ||
+            status == RegistrationStatus.revisionRequested ||
+            status == RegistrationStatus.rejected);
   }
 
   static bool canSubmit({
@@ -85,6 +96,11 @@ abstract final class RegistrationPolicy {
     required int studentYear,
     required RegistrationStatus status,
   }) => canEditCourses(actor: actor, studentYear: studentYear, status: status);
+
+  static bool canAdviserRegisterFirstYear({
+    required RegistrationActorRole actor,
+    required int studentYear,
+  }) => actor == RegistrationActorRole.adviser && studentYear <= 1;
 
   static bool canAdviserReview({
     required int studentYear,
@@ -100,13 +116,8 @@ abstract final class RegistrationPolicy {
     if (!canAdviserReview(studentYear: studentYear, status: status)) {
       throw StateError(
         studentYear <= 1
-            ? 'First-year registration is finalised by Admin and is view-only for Adviser.'
-            : 'Only a pending registration can be reviewed by Adviser.',
-      );
-    }
-    if (!approve && (revisionReason == null || revisionReason.trim().isEmpty)) {
-      throw const FormatException(
-        'A reason is required when requesting a registration revision.',
+            ? 'First-year registration is handled directly by the Advisor.'
+            : 'Only a pending registration can be reviewed by Advisor.',
       );
     }
   }
