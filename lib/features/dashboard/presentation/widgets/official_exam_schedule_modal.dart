@@ -43,7 +43,7 @@ class _OfficialExamScheduleModalState extends State<OfficialExamScheduleModal> {
 
   Set<String> get _myExamNames {
     final names = <String>[];
-    for (final code in widget.profileState.currentTermCourseCodes) {
+    for (final code in widget.profileState.approvedTermCourseCodes) {
       final course = AcademixCoursesCatalog.courseByCode(code);
       if (course != null) names.add(course.nameEn);
     }

@@ -138,7 +138,7 @@ class _WeeklyTimetableModalState extends State<WeeklyTimetableModal>
   @override
   Widget build(BuildContext context) {
     final ar = AppStrings.of(context).isArabic;
-    final enrolled = widget.profileState.currentTermCourseCodes.toList();
+    final enrolled = widget.profileState.approvedTermCourseCodes.toList();
 
     if (enrolled.isEmpty) {
       return Container(
