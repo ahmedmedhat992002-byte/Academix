@@ -241,7 +241,7 @@ class _SemesterTimetableManagerViewState
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.scaffoldBackground,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
@@ -288,7 +288,7 @@ class _SemesterTimetableManagerViewState
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: AppColors.scaffoldBackground,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                 color: const Color(0xFFE2E8F0),
@@ -341,7 +341,7 @@ class _SemesterTimetableManagerViewState
                                     decoration: BoxDecoration(
                                       color: !isLab
                                           ? AppColors.primaryRoyalBlue
-                                          : const Color(0xFFF1F5F9),
+                                          : AppColors.surfaceSecondary,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     alignment: Alignment.center,
@@ -370,7 +370,7 @@ class _SemesterTimetableManagerViewState
                                     decoration: BoxDecoration(
                                       color: isLab
                                           ? const Color(0xFF7C3AED)
-                                          : const Color(0xFFF1F5F9),
+                                          : AppColors.surfaceSecondary,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     alignment: Alignment.center,
@@ -416,7 +416,7 @@ class _SemesterTimetableManagerViewState
                             decoration: InputDecoration(
                               hintText: '09:00',
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: AppColors.scaffoldBackground,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 10,
@@ -450,7 +450,7 @@ class _SemesterTimetableManagerViewState
                             decoration: InputDecoration(
                               hintText: '11:00',
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: AppColors.scaffoldBackground,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 10,
@@ -525,7 +525,7 @@ class _SemesterTimetableManagerViewState
                       size: 20,
                     ),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
+                    fillColor: AppColors.scaffoldBackground,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -561,7 +561,7 @@ class _SemesterTimetableManagerViewState
                                   ? 'م. معيد السكشن'
                                   : 'أ.د. أستاذ المادة',
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: AppColors.scaffoldBackground,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 10,
@@ -595,7 +595,7 @@ class _SemesterTimetableManagerViewState
                             decoration: InputDecoration(
                               hintText: 'الشعبة 1',
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: AppColors.scaffoldBackground,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 10,
@@ -1040,7 +1040,7 @@ class _SemesterTimetableManagerViewState
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.surfaceSecondary,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: const Color(0xFFCBD5E1)),
                     ),
@@ -1191,7 +1191,7 @@ class _SemesterTimetableManagerViewState
                       : 'Search course, instructor or hall...',
                   prefixIcon: const Icon(Icons.search, size: 18),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: AppColors.scaffoldBackground,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 8,
@@ -1417,7 +1417,7 @@ class _SemesterTimetableManagerViewState
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF1F5F9),
+                                        color: AppColors.surfaceSecondary,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
