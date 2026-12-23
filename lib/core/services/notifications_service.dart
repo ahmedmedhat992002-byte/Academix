@@ -15,6 +15,8 @@ class AcademicNotification {
   final DateTime timestamp;
   final NotificationType type;
   bool isRead;
+  final String? targetRoute;
+  final String? targetId;
 
   AcademicNotification({
     required this.id,
@@ -25,6 +27,8 @@ class AcademicNotification {
     required this.timestamp,
     required this.type,
     this.isRead = false,
+    this.targetRoute,
+    this.targetId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -36,6 +40,8 @@ class AcademicNotification {
     'timestamp': timestamp.toIso8601String(),
     'type': type.name,
     'isRead': isRead,
+    if (targetRoute != null) 'targetRoute': targetRoute,
+    if (targetId != null) 'targetId': targetId,
   };
 
   factory AcademicNotification.fromJson(Map<String, dynamic> json) {
@@ -59,6 +65,10 @@ class AcademicNotification {
         orElse: () => NotificationType.general,
       ),
       isRead: json['isRead'] == true,
+      targetRoute:
+          json['targetRoute']?.toString() ?? json['target_route']?.toString(),
+      targetId:
+          json['targetId']?.toString() ?? json['target_id']?.toString(),
     );
   }
 }
@@ -129,21 +139,41 @@ class NotificationsService {
     String targetRole = 'all',
   }) async {
     if (_hasLiveSupabase) {
+      final client = SupabaseConfig.client!;
+      final baseRow = <String, dynamic>{
+        'id': notification.id,
+        'recipient': recipientOwner,
+        'target_role': recipientOwner != null ? 'student' : targetRole,
+        'title_ar': notification.titleAr,
+        'title_en': notification.titleEn,
+        'message_ar': notification.messageAr,
+        'message_en': notification.messageEn,
+        'type': notification.type.name,
+        'created_at': notification.timestamp.toIso8601String(),
+      };
+      final withTargets = <String, dynamic>{
+        ...baseRow,
+        if (notification.targetRoute != null)
+          'target_route': notification.targetRoute,
+        if (notification.targetId != null) 'target_id': notification.targetId,
+      };
       try {
-        final client = SupabaseConfig.client!;
-        await client.from('academic_notifications').insert({
-          'id': notification.id,
-          'recipient': recipientOwner,
-          'target_role': recipientOwner != null ? 'student' : targetRole,
-          'title_ar': notification.titleAr,
-          'title_en': notification.titleEn,
-          'message_ar': notification.messageAr,
-          'message_en': notification.messageEn,
-          'type': notification.type.name,
-          'created_at': notification.timestamp.toIso8601String(),
-        });
+        await client.from('academic_notifications').insert(withTargets);
       } catch (error, stack) {
-        AppLogger.warning('notifications.remoteInsert', error, stack);
+        if (withTargets.length > baseRow.length) {
+          // Fallback when 20261223_notification_targets.sql is not applied yet.
+          try {
+            await client.from('academic_notifications').insert(baseRow);
+          } catch (fallbackError, fallbackStack) {
+            AppLogger.warning(
+              'notifications.remoteInsert',
+              fallbackError,
+              fallbackStack,
+            );
+          }
+        } else {
+          AppLogger.warning('notifications.remoteInsert', error, stack);
+        }
       }
     }
 
@@ -156,6 +186,32 @@ class NotificationsService {
   Future<void> saveNotifications(List<AcademicNotification> list) async {
     await _repository.saveAll(list);
     notificationsNotifier.value = DateTime.now();
+  }
+
+  Future<void> markAsRead(String notificationId) async {
+    final list = await getNotifications();
+    var changed = false;
+    for (final n in list) {
+      if (n.id == notificationId && !n.isRead) {
+        n.isRead = true;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+
+    if (_hasLiveSupabase && notificationId.isNotEmpty) {
+      try {
+        final client = SupabaseConfig.client!;
+        final uid = client.auth.currentUser!.id;
+        await client.from('notification_reads').upsert({
+          'notification_id': notificationId,
+          'reader': uid,
+        });
+      } catch (error, stack) {
+        AppLogger.warning('notifications.markOneRead', error, stack);
+      }
+    }
+    await saveNotifications(list);
   }
 
   Future<void> markAllAsRead() async {
