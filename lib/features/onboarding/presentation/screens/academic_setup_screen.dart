@@ -1831,24 +1831,33 @@ class _AcademicSetupScreenState extends State<AcademicSetupScreen> {
     bool isArabic,
     AcademicProfileState state,
   ) {
-    final message = switch (state.registrationStatus) {
-      RegistrationStatus.adminRegistered =>
-        isArabic
-            ? 'تم تسجيل مقرراتك بواسطة الإدارة، والتسجيل مقفل للعرض فقط. أي تعديل يتم بتجاوز موثق من الإدارة.'
-            : 'Your courses were registered by Admin and are locked (view-only). Changes need a documented Admin override.',
-      RegistrationStatus.approved =>
-        isArabic
-            ? 'تم اعتماد تسجيلك وهو مقفل للعرض فقط. أي تعديل يتم بتجاوز موثق من الإدارة.'
-            : 'Your registration is approved and locked (view-only). Changes need a documented Admin override.',
-      RegistrationStatus.pendingAdviser =>
-        isArabic
-            ? 'تسجيلك بانتظار اعتماد المرشد الأكاديمي وهو مقفل للعرض فقط حتى صدور القرار.'
-            : 'Your registration is pending Adviser approval and is view-only until a decision is made.',
-      _ =>
-        isArabic
-            ? 'تسجيل مقررات الفرقة الأولى يتم بواسطة الإدارة. أكمل ملفك هنا دون اختيار مقررات، وستظهر مقرراتك بعد تسجيل الإدارة لها.'
-            : 'First-year course registration is done by Admin. Complete your profile here without selecting courses; they will appear once Admin registers them.',
-    };
+    final message = state.isFirstYear
+        ? (state.registrationStatus == RegistrationStatus.approved ||
+                  state.registrationStatus == RegistrationStatus.adminRegistered
+              ? (isArabic
+                    ? 'تم تسجيل واعتماد مقررات الفرقة الأولى بواسطة المرشد الأكاديمي (Advisor) وهي للعرض فقط.'
+                    : 'Your first-year courses were registered and approved by your Academic Advisor and are view-only.')
+              : (isArabic
+                    ? 'في الفرقة الأولى لا يمكن للطالب التسجيل بنفسه؛ يقوم المرشد الأكاديمي (Advisor) بتسجيل مقرراتك لك. أكمل بياناتك هنا وستظهر مقرراتك بعد تسجيل المرشد.'
+                    : 'In first year, students cannot self-register; your Academic Advisor registers your courses for you. Complete your profile here and your courses will appear once registered by your Advisor.'))
+        : switch (state.registrationStatus) {
+            RegistrationStatus.adminRegistered =>
+              isArabic
+                  ? 'تم تسجيل مقرراتك وهي معتمدة للعرض فقط.'
+                  : 'Your courses are registered and locked (view-only).',
+            RegistrationStatus.approved =>
+              isArabic
+                  ? 'تم اعتماد تسجيلك من المرشد الأكاديمي وهو مقفل للعرض فقط.'
+                  : 'Your registration is approved by your Advisor and locked (view-only).',
+            RegistrationStatus.pendingAdviser =>
+              isArabic
+                  ? 'تسجيلك قيد موافقة الادفيزور ⏳. يمكنك تعديل اختياراتك وإعادة الإرسال قبل قرار المرشد.'
+                  : 'Your registration is pending Advisor approval ⏳. You may edit and resubmit before a decision is made.',
+            _ =>
+              isArabic
+                  ? 'اختر مقرراتك وأرسلها للاعتماد من المرشد الأكاديمي.'
+                  : 'Select your courses and submit them for Advisor approval.',
+          };
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
