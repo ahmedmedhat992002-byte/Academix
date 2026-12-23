@@ -1,37 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acadmix_app/features/academic_copilot/presentation/widgets/auto_portfolio_cv_modal.dart';
 import 'package:acadmix_app/core/config/supabase_config.dart';
 import 'package:acadmix_app/main.dart';
 
 void main() {
-  testWidgets('Acadmix App Complete 5-Screen Flow & AI Academic Copilot Test', (WidgetTester tester) async {
+  testWidgets('Acadmix App Complete 5-Screen Flow & AI Academic Copilot Test', (
+    WidgetTester tester,
+  ) async {
     // 1. Launch App (Sets mobile screen size 393 x 852 px)
     tester.view.physicalSize = const Size(393 * 2, 852 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    SharedPreferences.setMockInitialValues({});
     SupabaseConfig.demo = true;
     await tester.pumpWidget(const AcadmixApp());
     await tester.pumpAndSettle();
 
-    // Verify Screen 1: Sign In Screen
-    expect(find.text('Acadmix'), findsOneWidget);
-    expect(find.text('Welcome Back'), findsOneWidget);
+    // Verify Screen 1: Sign In Screen (new role-based design)
+    expect(find.byKey(const Key('signin-hero-student')), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Your courses, hours and timetable'), findsOneWidget);
     expect(find.text('Student'), findsOneWidget);
     expect(find.text('Advisor'), findsOneWidget);
     expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Sign in as Student'), findsOneWidget);
 
-    // Verify presence of First Time Student setup button
-    expect(find.text('First-time student? Setup your academic record & courses'), findsOneWidget);
+    // Verify removed elements are absent
+    expect(find.text('Acadmix'), findsNothing);
+    expect(find.text('Welcome Back'), findsNothing);
+    expect(
+      find.text('First-time student? Setup your academic record & courses'),
+      findsNothing,
+    );
+    expect(find.textContaining('Supabase'), findsNothing);
+    expect(find.text('v1.0.14'), findsNothing);
+    expect(find.text('Keep me signed in'), findsNothing);
 
-    await tester.ensureVisible(
-      find.text('First-time student? Setup your academic record & courses'),
-    );
-    await tester.tap(
-      find.text('First-time student? Setup your academic record & courses'),
-    );
+    await tester.ensureVisible(find.text('Sign in as Student'));
+    await tester.tap(find.text('Sign in as Student'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Test Student');
     await tester.enterText(find.byType(TextField).at(1), '20260001');
@@ -57,7 +68,10 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('First-year course registration is done by Admin'), findsOneWidget);
+    expect(
+      find.textContaining('First-year course registration is done by Admin'),
+      findsOneWidget,
+    );
     expect(find.text('Select Term Courses'), findsNothing);
 
     // Complete setup -> Unlocks the entire application
@@ -146,8 +160,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Academix bylaws content (Page 22 & Page 3 extracted from files)
-    expect(find.text('Faculty of Business & Management (Academix) Bylaws Guide'), findsOneWidget);
-    expect(find.text('1. Graduation Credit Hours Distribution'), findsOneWidget);
+    expect(
+      find.text('Faculty of Business & Management (Academix) Bylaws Guide'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('1. Graduation Credit Hours Distribution'),
+      findsOneWidget,
+    );
     expect(find.text('General Requirements'), findsOneWidget);
     expect(find.text('College Requirements'), findsOneWidget);
     expect(find.text('Major Requirements (BIS)'), findsOneWidget);
@@ -208,7 +228,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Current Semester Registration & Credit Load rules
-    expect(find.textContaining('First-year course registration is done by Admin'), findsOneWidget);
+    expect(
+      find.textContaining('First-year course registration is done by Admin'),
+      findsOneWidget,
+    );
 
     // Finish Setup
     await tester.tap(find.text('Complete & Save Profile').first);
