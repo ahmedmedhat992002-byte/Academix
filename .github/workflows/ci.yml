@@ -52,14 +52,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Check if v1.0.26 release exists
+      - name: Check if v1.0.27 release exists
         id: release_check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0.26 >/dev/null 2>&1; then
+          if gh release view v1.0.27 >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Release v1.0.26 already exists; skipping build and publish."
+            echo "Release v1.0.27 already exists; skipping build and publish."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
@@ -91,19 +91,19 @@ jobs:
             echo "Gradle build failed (attempt $attempt), retrying after backoff..."
             sleep $((attempt * 15))
           done
-          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.26.apk
-          sha256sum academix-v1.0.26.apk
-      - name: Publish v1.0.26 GitHub Release
+          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.27.apk
+          sha256sum academix-v1.0.27.apk
+      - name: Publish v1.0.27 GitHub Release
         if: steps.release_check.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Academix v1.0.26 built from commit ${GITHUB_SHA}. Removed Student View from the Admin menu."
-          if gh release view v1.0.26 >/dev/null 2>&1; then
-            echo "Release v1.0.26 already exists; skipping publish."
+          notes="Academix v1.0.27 built from commit ${GITHUB_SHA}. Dynamic AI & local analytics tools and interactive notification details."
+          if gh release view v1.0.27 >/dev/null 2>&1; then
+            echo "Release v1.0.27 already exists; skipping publish."
           else
-            gh release create v1.0.26 academix-v1.0.26.apk \
+            gh release create v1.0.27 academix-v1.0.27.apk \
               --target "$GITHUB_SHA" \
-              --title "Academix v1.0.26 (Android APK)" \
+              --title "Academix v1.0.27 (Android APK)" \
               --notes "$notes"
           fi
