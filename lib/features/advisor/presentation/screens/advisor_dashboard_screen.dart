@@ -9,7 +9,10 @@ import '../../../onboarding/data/academix_courses_catalog.dart';
 import '../../../../shared/widgets/course_attendance_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/config/supabase_config.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/widgets/announcements_board.dart';
+import '../../../../shared/widgets/office_hours_board.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/export/csv_export.dart';
@@ -90,33 +93,169 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
     super.dispose();
   }
 
-  /// Adviser reviews only year-2+ pending registrations; first-year
-  /// records are Admin-finalised and view-only here.
+  int _studentYear(Map<String, dynamic> student) =>
+      RegistrationPolicy.yearLevelFromText(
+        student['level'] ?? student['academicYear'],
+      );
+
+  int _studentSemester(Map<String, dynamic> student) {
+    final sem = student['currentSemesterNumber'];
+    if (sem is int && (sem == 1 || sem == 2)) return sem;
+    return 1;
+  }
+
+  String _studentMajor(Map<String, dynamic> student) {
+    final major = (student['major'] ?? 'Management').toString();
+    return major.isEmpty ? 'Management' : major;
+  }
+
+  String? _studentMinor(Map<String, dynamic> student) {
+    final minor = (student['minor'] ?? student['minorDepartment'] ?? '').toString();
+    for (final name in ['BIS', 'MIS', 'Finance']) {
+      if (minor.contains(name)) return name;
+    }
+    return null;
+  }
+
+  bool _isFirstYearStudent(Map<String, dynamic> student) =>
+      _studentYear(student) <= 1;
+
+  bool _isFirstYearUnregistered(Map<String, dynamic> student) {
+    if (!_isFirstYearStudent(student)) return false;
+    final courses = student['courses'] as List?;
+    return courses == null || courses.isEmpty;
+  }
+
+  /// Adviser reviews Year 2+ pending registrations.
   bool _canReview(Map<String, dynamic> student) =>
       RegistrationPolicy.canAdviserReview(
-        studentYear: RegistrationPolicy.yearLevelFromText(
-          student['level'] ?? student['academicYear'],
-        ),
+        studentYear: _studentYear(student),
         status: RegistrationPolicy.statusFromText(student['status']),
       );
 
-  void _approveRegistration(Map<String, dynamic> student, bool isArabic) async {
-    if (!_canReview(student)) {
+  Future<void> _showAdvisorRegisterFirstYear(
+    Map<String, dynamic> student,
+    bool isArabic,
+  ) async {
+    var semester = _studentSemester(student);
+    final existing = List<String>.from(student['courses'] ?? const []);
+    var selected = existing.isNotEmpty
+        ? existing.toSet()
+        : AcademixCoursesCatalog.getCoursesForSemester(
+            year: 1,
+            semester: semester,
+            major: _studentMajor(student),
+            minor: _studentMinor(student),
+          ).map((c) => c.code).toSet();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, change) {
+          final courses = AcademixCoursesCatalog.getCoursesForSemester(
+            year: 1,
+            semester: semester,
+            major: _studentMajor(student),
+            minor: _studentMinor(student),
+          );
+          return AlertDialog(
+            title: Text(
+              isArabic
+                  ? 'تسجيل مقررات الفرقة الأولى'
+                  : 'Register first-year courses',
+            ),
+            scrollable: true,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isArabic
+                      ? 'يسجل المرشد الأكاديمي مقررات ${student['name'] ?? ''} ويُعتمد التسجيل فوراً بدون حالة انتظار.'
+                      : 'Advisor registers courses for ${student['name'] ?? ''}; saving approves them immediately.',
+                  style: const TextStyle(fontSize: 12, height: 1.45),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<int>(
+                  segments: [
+                    ButtonSegment(
+                      value: 1,
+                      label: Text(isArabic ? 'الترم الأول' : 'Semester 1'),
+                    ),
+                    ButtonSegment(
+                      value: 2,
+                      label: Text(isArabic ? 'الترم الثاني' : 'Semester 2'),
+                    ),
+                  ],
+                  selected: {semester},
+                  onSelectionChanged: (values) {
+                    change(() {
+                      semester = values.first;
+                      selected = AcademixCoursesCatalog.getCoursesForSemester(
+                        year: 1,
+                        semester: semester,
+                        major: _studentMajor(student),
+                        minor: _studentMinor(student),
+                      ).map((c) => c.code).toSet();
+                    });
+                  },
+                ),
+                const SizedBox(height: 8),
+                for (final course in courses)
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: selected.contains(course.code),
+                    title: Text(
+                      course.localizedName(isArabic),
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                    subtitle: Text(
+                      '${course.code} • ${course.credits} Cr',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    onChanged: (value) {
+                      change(() {
+                        if (value == true) {
+                          selected.add(course.code);
+                        } else {
+                          selected.remove(course.code);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+              ),
+              FilledButton(
+                onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, true),
+                child: Text(isArabic ? 'تسجيل واعتماد فوري' : 'Register & Approve'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await UniversityDatabaseService.instance.advisorRegisterFirstYear(
+        student: student,
+        courseCodes: selected.toList()..sort(),
+      );
+      await _loadRealStudents();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             isArabic
-                ? 'هذا التسجيل غير قابل لمراجعة المرشد (سنة أولى أو غير معلق).'
-                : 'This registration is not open to Adviser review.',
+                ? 'تم تسجيل واعتماد مقررات الفرقة الأولى بنجاح ✅'
+                : 'First-year courses registered and approved ✅',
           ),
+          backgroundColor: AppColors.accentTeal,
         ),
-      );
-      return;
-    }
-    try {
-      await UniversityDatabaseService.instance.updateStudentApprovalStatus(
-        student['id'],
-        RegistrationPolicy.statusValue(RegistrationStatus.approved),
       );
     } catch (error) {
       if (mounted) {
@@ -124,21 +263,101 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
           context,
         ).showSnackBar(SnackBar(content: Text(friendlyError(error))));
       }
-      return;
     }
-    if (!mounted) return;
-    setState(() => student['status'] = 'approved');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isArabic
-              ? 'تم اعتماد تسجيل المواد للطالب: ${student['name']} بنجاح 🟢'
-              : 'Approved course registration for ${student['name']} 🟢',
-        ),
-        backgroundColor: AppColors.accentTeal,
-      ),
-    );
   }
+
+  Future<void> _decideRegistration(
+    Map<String, dynamic> student,
+    String decision,
+    bool isArabic, {
+    String? courseCode,
+  }) async {
+    String? reason;
+    if (decision == 'rejected') {
+      final ctrl = TextEditingController();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            courseCode != null
+                ? (isArabic ? 'رفض المقرر $courseCode' : 'Reject $courseCode')
+                : (isArabic ? 'رفض تسجيل الطالب' : 'Reject registration'),
+          ),
+          content: TextField(
+            controller: ctrl,
+            maxLines: 3,
+            maxLength: 500,
+            decoration: InputDecoration(
+              labelText: isArabic
+                  ? 'سبب الرفض (اختياري — يظهر للطالب)'
+                  : 'Rejection reason (optional — shown to student)',
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.destructiveRed),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isArabic ? 'تأكيد الرفض' : 'Confirm Reject'),
+            ),
+          ],
+        ),
+      );
+      reason = ctrl.text.trim();
+      if (confirmed != true || !mounted) return;
+    }
+
+    try {
+      final result = await UniversityDatabaseService.instance
+          .advisorDecideRegistration(
+            student: student,
+            decision: decision,
+            courseCode: courseCode,
+            reason: reason,
+          );
+      if (!mounted) return;
+      setState(() {
+        student['status'] = result['status'];
+        student['course_decisions'] = result['course_decisions'];
+        if (result['rejection_reason'] != null) {
+          student['rejection_reason'] = result['rejection_reason'];
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            decision == 'approved'
+                ? (courseCode != null
+                      ? (isArabic ? 'تم اعتماد $courseCode ✅' : 'Approved $courseCode ✅')
+                      : (isArabic
+                            ? 'تم اعتماد تسجيل المواد للطالب: ${student['name']} ✅'
+                            : 'Approved course registration for ${student['name']} ✅'))
+                : (courseCode != null
+                      ? (isArabic ? 'تم رفض $courseCode' : 'Rejected $courseCode')
+                      : (isArabic
+                            ? 'تم رفض تسجيل الطالب: ${student['name']}'
+                            : 'Rejected registration for ${student['name']}')),
+          ),
+          backgroundColor: decision == 'approved'
+              ? AppColors.accentTeal
+              : AppColors.destructiveRed,
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+      }
+    }
+  }
+
+  void _approveRegistration(Map<String, dynamic> student, bool isArabic) =>
+      _decideRegistration(student, 'approved', isArabic);
 
   Future<void> _requestRevision(Map<String, dynamic> student, bool ar) async {
     final enrolled = List<String>.from(student['courses'] ?? []);
@@ -562,8 +781,8 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                   ),
                   child: Text(
                     isArabic
-                        ? 'المرشد لا يختار مقررات للطالب: تسجيل الفرقة الأولى يتم بواسطة الإدارة، ومن الفرقة الثانية يسجل الطالب بنفسه ويراجع المرشد تسجيله المعلق فقط.'
-                        : 'Advisers do not select courses for students: Admin registers first-year students; from year two the student registers and the Adviser only reviews the pending registration.',
+                        ? 'في الفرقة الأولى يقوم المرشد الأكاديمي (Advisor) بتسجيل مقررات الطالب وتُعتمد فوراً. من الفرقة الثانية يسجل الطالب بنفسه ويوافق المرشد أو يرفض.'
+                        : 'In first year, the Advisor registers courses directly (approved immediately). From year two, students self-register and the Advisor approves or rejects.',
                     style: const TextStyle(
                       fontSize: 11.5,
                       height: 1.45,
@@ -795,8 +1014,8 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
             Tab(
               icon: const Icon(Icons.checklist_rtl_rounded, size: 18),
               text: isArabic
-                  ? 'اعتماد المواد (${_realStudents.where(_canReview).length})'
-                  : 'Approvals (${_realStudents.where(_canReview).length})',
+                  ? 'اعتماد المواد (${_realStudents.where(_canReview).length + _realStudents.where(_isFirstYearUnregistered).length})'
+                  : 'Approvals (${_realStudents.where(_canReview).length + _realStudents.where(_isFirstYearUnregistered).length})',
             ),
             Tab(
               icon: const Icon(Icons.people_alt_outlined, size: 18),
@@ -1030,6 +1249,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
 
   Widget _buildApprovalsTab(bool isArabic) {
     final pendingPetitions = _petitions.where((p) => p.status == 'pending').toList();
+    final firstYearPending = _realStudents.where(_isFirstYearUnregistered).toList();
     final pending = _realStudents.where(_canReview).toList()
           ..sort(
             (a, b) => (a['submission']?['occurred_at'] ?? 'z')
@@ -1037,71 +1257,98 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                 .compareTo((b['submission']?['occurred_at'] ?? 'z').toString()),
           );
 
-    if (pending.isEmpty && pendingPetitions.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEFF6FF),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.checklist_rtl_rounded,
-                  size: 48,
-                  color: AppColors.primaryRoyalBlue,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                isArabic
-                    ? 'لا توجد طلبات تسجيل مواد معلقة حالياً'
-                    : 'No Pending Course Registrations',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textMain,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isArabic
-                    ? 'طلبات التسجيل المعلقة لطلاب الفرقة الثانية فأعلى تظهر هنا بعد إرسال الطالب تسجيله لاعتماد المرشد.'
-                    : 'Pending registrations from year-two-and-above students appear here once they submit for Adviser approval.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textMuted,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primaryRoyalBlue,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                ),
-                onPressed: () => _showAddStudentModal(isArabic),
-                icon: const Icon(Icons.person_add_alt_1_rounded),
-                label: Text(
-                  isArabic ? 'إضافة طالب' : 'Add Student',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
+    if (pending.isEmpty && pendingPetitions.isEmpty && firstYearPending.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
+        children: [
+          AnnouncementsBoard(
+            role: 'Advisor',
+            userId: SupabaseConfig.client?.auth.currentUser?.id,
           ),
-        ),
+          const SizedBox(height: 12),
+          OfficeHoursBoard(
+            role: 'Advisor',
+            userId: SupabaseConfig.client?.auth.currentUser?.id,
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFEFF6FF),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.checklist_rtl_rounded,
+                    size: 40,
+                    color: AppColors.primaryRoyalBlue,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  isArabic
+                      ? 'لا توجد طلبات تسجيل مواد معلقة حالياً'
+                      : 'No Pending Course Registrations',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textMain,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isArabic
+                      ? 'طلبات التسجيل المعلقة لطلاب الفرقة الثانية فأعلى تظهر هنا بعد إرسال الطالب تسجيله لاعتماد المرشد.'
+                      : 'Pending registrations from year-two-and-above students appear here once they submit for Adviser approval.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primaryRoyalBlue,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  ),
+                  onPressed: () => _showAddStudentModal(isArabic),
+                  icon: const Icon(Icons.person_add_alt_1_rounded),
+                  label: Text(
+                    isArabic ? 'إضافة طالب' : 'Add Student',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       );
     }
 
     return ListView(
       padding: const EdgeInsets.all(AppDimensions.screenMarginHorizontal),
       children: [
+        AnnouncementsBoard(
+          role: 'Advisor',
+          userId: SupabaseConfig.client?.auth.currentUser?.id,
+        ),
+        const SizedBox(height: 12),
+        OfficeHoursBoard(
+          role: 'Advisor',
+          userId: SupabaseConfig.client?.auth.currentUser?.id,
+        ),
+        const SizedBox(height: 16),
         _buildPetitionsSection(isArabic),
         // Summary Header Card
         Container(
@@ -1166,10 +1413,63 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
         ),
         const SizedBox(height: 16),
 
+        if (firstYearPending.isNotEmpty) ...[
+          Text(
+            isArabic
+                ? 'طلاب الفرقة الأولى بانتظار تسجيل المرشد (${firstYearPending.length}):'
+                : 'First-Year Students Awaiting Advisor Registration (${firstYearPending.length}):',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: AppColors.textMain,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...firstYearPending.map((fy) => Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fy['name']?.toString() ?? '',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${fy['major']} • ${fy['id']} • ${fy['level']}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.accentTeal),
+                  onPressed: () => _showAdvisorRegisterFirstYear(fy, isArabic),
+                  icon: const Icon(Icons.how_to_reg_outlined, size: 16),
+                  label: Text(
+                    isArabic ? 'تسجيل المواد' : 'Register Courses',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          )),
+          const SizedBox(height: 14),
+        ],
+
         Text(
           isArabic
-              ? 'طلبات التسجيل الأكاديمي الحقيقية:'
-              : 'Live Student Registration Clearances:',
+              ? 'طلبات التسجيل المعلقة (الفرقة الثانية فأعلى):'
+              : 'Pending Student Registrations (Year 2+):',
           style: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 14,
@@ -1277,34 +1577,105 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                 ),
                 const SizedBox(height: 10),
 
-                // Courses chips
+                // Courses list with code, name, credit hours, and per-course approve/reject
                 if (courses.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: courses.map((c) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceSecondary,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Text(
-                          c.toString(),
+                  Builder(builder: (_) {
+                    final rawDecisions = req['course_decisions'] as Map?;
+                    final totalCredits = courses.fold<int>(0, (sum, code) {
+                      final c = AcademixCoursesCatalog.allCourses
+                          .where((x) => x.code == code.toString())
+                          .firstOrNull;
+                      return sum + (c?.credits ?? 3);
+                    });
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isArabic
+                              ? 'المقررات المسجلة (${courses.length} مواد • $totalCredits ساعة):'
+                              : 'Submitted courses (${courses.length} courses • $totalCredits credits):',
                           style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
                             color: AppColors.primaryNavyDeep,
                           ),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 12),
+                        const SizedBox(height: 6),
+                        for (final c in courses)
+                          Builder(builder: (_) {
+                            final code = c.toString();
+                            final course = AcademixCoursesCatalog.allCourses
+                                .where((x) => x.code == code)
+                                .firstOrNull;
+                            final cStatus = rawDecisions?[code] is Map
+                                ? (rawDecisions![code]['status']?.toString() ?? 'pending_adviser')
+                                : 'pending_adviser';
+                            final isCourseApproved = cStatus == 'approved';
+                            final isCourseRejected = cStatus == 'rejected';
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: isCourseApproved
+                                    ? const Color(0xFFF0FDF4)
+                                    : isCourseRejected
+                                        ? const Color(0xFFFEF2F2)
+                                        : AppColors.surfaceSecondary,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: isCourseApproved
+                                      ? const Color(0xFFBBF7D0)
+                                      : isCourseRejected
+                                          ? const Color(0xFFFECACA)
+                                          : const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      course == null
+                                          ? code
+                                          : '$code • ${course.localizedName(isArabic)} (${course.credits} ${isArabic ? 'ساعات' : 'Cr'})',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.primaryNavyDeep,
+                                      ),
+                                    ),
+                                  ),
+                                  if (_canReview(req) && !isCourseApproved && !isCourseRejected) ...[
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      icon: const Icon(Icons.check_circle_outline, size: 18, color: AppColors.emeraldGreen),
+                                      tooltip: isArabic ? 'اعتماد المادة' : 'Approve course',
+                                      onPressed: () => _decideRegistration(req, 'approved', isArabic, courseCode: code),
+                                    ),
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      icon: const Icon(Icons.cancel_outlined, size: 18, color: AppColors.destructiveRed),
+                                      tooltip: isArabic ? 'رفض المادة' : 'Reject course',
+                                      onPressed: () => _decideRegistration(req, 'rejected', isArabic, courseCode: code),
+                                    ),
+                                  ] else
+                                    Text(
+                                      isCourseApproved
+                                          ? (isArabic ? 'معتمد ✅' : 'Approved ✅')
+                                          : (isArabic ? 'مرفوض ❌' : 'Rejected ❌'),
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: isCourseApproved ? const Color(0xFF166534) : AppColors.destructiveRed,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          }),
+                      ],
+                    );
+                  }),
+                  const SizedBox(height: 10),
                 ] else
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -1320,11 +1691,27 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                     ),
                   ),
 
-                // Action buttons: review actions only for a year-2+
-                // pending registration.
+                // Bulk action buttons for a Year 2+ pending registration
                 if (_canReview(req))
                   Row(
                     children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(
+                              color: AppColors.destructiveRed,
+                            ),
+                            foregroundColor: AppColors.destructiveRed,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                          ),
+                          onPressed: () => _decideRegistration(req, 'rejected', isArabic),
+                          child: Text(
+                            isArabic ? 'رفض الكل' : 'Reject All',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
@@ -1336,7 +1723,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                           ),
                           onPressed: () => _requestRevision(req, isArabic),
                           child: Text(
-                            isArabic ? 'طلب تعديل المواد' : 'Request Edit',
+                            isArabic ? 'طلب تعديل' : 'Request Edit',
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
@@ -1350,7 +1737,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                           ),
                           onPressed: () => _approveRegistration(req, isArabic),
                           child: Text(
-                            isArabic ? 'اعتماد التسجيل ✅' : 'Approve ✅',
+                            isArabic ? 'اعتماد الكل ✅' : 'Approve All ✅',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -1605,6 +1992,18 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                               ? 'متابعة الحضور'
                               : 'Review attendance',
                           onPressed: () => _showGuidanceModal(st, isArabic),
+                        ),
+                      if (_isFirstYearStudent(st))
+                        IconButton(
+                          icon: const Icon(
+                            Icons.how_to_reg_outlined,
+                            color: AppColors.accentTeal,
+                          ),
+                          tooltip: isArabic
+                              ? 'تسجيل مقررات سنة أولى'
+                              : 'Register first-year courses',
+                          onPressed: () =>
+                              _showAdvisorRegisterFirstYear(st, isArabic),
                         ),
                       IconButton(
                         icon: const Icon(
