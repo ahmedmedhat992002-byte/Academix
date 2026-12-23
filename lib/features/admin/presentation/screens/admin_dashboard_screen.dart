@@ -1383,7 +1383,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: AppColors.surfaceSecondary,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
@@ -1540,7 +1540,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
             value: pct,
-            backgroundColor: const Color(0xFFF1F5F9),
+            backgroundColor: AppColors.surfaceSecondary,
             valueColor: AlwaysStoppedAnimation<Color>(color),
             minHeight: 8,
           ),
@@ -1608,7 +1608,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                       : 'Search course code or title (e.g. CS101, Database)...',
                   prefixIcon: const Icon(Icons.search, size: 20),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: AppColors.scaffoldBackground,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 8,
