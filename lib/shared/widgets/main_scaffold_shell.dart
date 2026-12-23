@@ -43,37 +43,146 @@ class MainScaffoldShell extends StatelessWidget {
       body: navigationShell,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).navigationBarTheme.backgroundColor,
+          color: Theme.of(context).navigationBarTheme.backgroundColor ??
+              Theme.of(context).colorScheme.surface,
           border: Border(
             top: BorderSide(color: Theme.of(context).dividerColor, width: 1),
           ),
         ),
-        child: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: _onTap,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.analytics_outlined, size: 22, color: AppColors.textMuted),
-              selectedIcon: const Icon(Icons.analytics, size: 22, color: AppColors.primaryRoyalBlue),
-              label: s.tabAnalytics,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 68,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                children: [
+                  _NavCapsuleItem(
+                    index: 0,
+                    selected: navigationShell.currentIndex == 0,
+                    icon: Icons.analytics_outlined,
+                    selectedIcon: Icons.analytics,
+                    label: s.tabAnalytics,
+                    onTap: () => _onTap(0),
+                  ),
+                  _NavCapsuleItem(
+                    index: 1,
+                    selected: navigationShell.currentIndex == 1,
+                    icon: Icons.lightbulb_outline,
+                    selectedIcon: Icons.lightbulb,
+                    label: s.tabHub,
+                    onTap: () => _onTap(1),
+                  ),
+                  _NavCapsuleItem(
+                    index: 2,
+                    selected: navigationShell.currentIndex == 2,
+                    icon: Icons.info_outline,
+                    selectedIcon: Icons.info,
+                    label: s.tabAbout,
+                    onTap: () => _onTap(2),
+                  ),
+                  _NavCapsuleItem(
+                    index: 3,
+                    selected: navigationShell.currentIndex == 3,
+                    icon: Icons.person_outline,
+                    selectedIcon: Icons.person,
+                    label: s.tabProfile,
+                    onTap: () => _onTap(3),
+                  ),
+                ],
+              ),
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.lightbulb_outline, size: 22, color: AppColors.textMuted),
-              selectedIcon: const Icon(Icons.lightbulb, size: 22, color: AppColors.primaryRoyalBlue),
-              label: s.tabHub,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavCapsuleItem extends StatelessWidget {
+  final int index;
+  final bool selected;
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _NavCapsuleItem({
+    required this.index,
+    required this.selected,
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mutedColor = isDark ? const Color(0xFFA89F91) : AppColors.textMuted;
+
+    return Expanded(
+      flex: selected ? 4 : 3,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.symmetric(
+                horizontal: selected ? 12 : 4,
+                vertical: selected ? 8 : 2,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primaryRoyalBlue : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: selected
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(selectedIcon, size: 20, color: Colors.white),
+                          const SizedBox(width: 6),
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 20, color: mutedColor),
+                          const SizedBox(height: 2),
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: mutedColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.info_outline, size: 22, color: AppColors.textMuted),
-              selectedIcon: const Icon(Icons.info, size: 22, color: AppColors.primaryRoyalBlue),
-              label: s.tabAbout,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline, size: 22, color: AppColors.textMuted),
-              selectedIcon: const Icon(Icons.person, size: 22, color: AppColors.primaryRoyalBlue),
-              label: s.tabProfile,
-            ),
-          ],
+          ),
         ),
       ),
     );
