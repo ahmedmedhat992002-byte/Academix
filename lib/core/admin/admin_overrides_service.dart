@@ -17,6 +17,7 @@ class AdminOverridesService {
   AdminOverridesService._();
 
   static const String _examsKey = 'admin_exam_schedule_override_v1';
+  static const String _examsStatusKey = 'admin_exam_schedule_status_v1';
   static const String _coursesKey = 'admin_course_overrides_v1';
   static const String _planKey = 'admin_plan_overrides_v1';
 
@@ -24,12 +25,18 @@ class AdminOverridesService {
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   static List<OfficialExam>? _examsOverride;
+  static String _examsStatus = 'published';
   static Map<String, Map<String, dynamic>> _courseOverrides = {};
   static Map<String, List<String>> _planOverrides = {};
   static bool _loaded = false;
 
   static bool get isLoaded => _loaded;
   static bool get hasExamOverride => _examsOverride != null;
+  static String get examsStatus => _examsStatus;
+  static bool get isExamsPublished => _examsStatus == 'published';
+
+  static bool canEditOfficialContent(String role) =>
+      role.trim().toLowerCase() == 'admin';
 
   static bool get _hasLiveSupabase =>
       !SupabaseConfig.demo && SupabaseConfig.client?.auth.currentUser != null;
@@ -40,6 +47,7 @@ class AdminOverridesService {
     if (examsJson != null) {
       _applyExamsList(jsonDecode(examsJson) as List);
     }
+    _examsStatus = prefs.getString(_examsStatusKey) ?? 'published';
     final coursesJson = prefs.getString(_coursesKey);
     if (coursesJson != null) {
       _applyCoursesMap(coursesJson);
@@ -55,12 +63,35 @@ class AdminOverridesService {
 
   static Future<void> syncFromServer() async {
     if (!_hasLiveSupabase) return;
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final examRows = await SupabaseConfig.client!
+          .from('official_exam_schedules')
+          .select('course_name, exam_date, session, status')
+          .order('exam_date')
+          .order('session');
+      if ((examRows as List).isNotEmpty) {
+        final mapped = [
+          for (final r in examRows)
+            {
+              'date': (r as Map)['exam_date'].toString(),
+              'session': (r['session'] as num).toInt(),
+              'courseName': r['course_name'].toString(),
+            },
+        ];
+        _applyExamsList(mapped);
+        _examsStatus = (examRows.first as Map)['status']?.toString() ?? 'published';
+        await prefs.setString(_examsKey, jsonEncode(mapped));
+        await prefs.setString(_examsStatusKey, _examsStatus);
+      }
+    } catch (error, stack) {
+      AppLogger.warning('adminOverrides.syncExamsTable', error, stack);
+    }
     try {
       final rows = await SupabaseConfig.client!
           .from('college_settings')
           .select('key, value')
           .inFilter('key', [_examsKey, _coursesKey, _planKey]);
-      final prefs = await SharedPreferences.getInstance();
       for (final row in rows) {
         final key = row['key']?.toString();
         final value = row['value'];
@@ -133,16 +164,27 @@ class AdminOverridesService {
 
   // ---- Exams -------------------------------------------------------------
 
-  static List<OfficialExam> get effectiveExams =>
-      _examsOverride ?? OfficialExamSchedule.exams;
+  static List<OfficialExam> effectiveExamsForRole(String role) {
+    if (_examsStatus != 'published' && role.trim().toLowerCase() != 'admin') {
+      return OfficialExamSchedule.exams;
+    }
+    return _examsOverride ?? OfficialExamSchedule.exams;
+  }
 
-  static Future<void> saveExams(List<OfficialExam> exams) async {
+  static List<OfficialExam> get effectiveExams =>
+      effectiveExamsForRole(SupabaseConfig.role);
+
+  static Future<void> saveExams(
+    List<OfficialExam> exams, {
+    String status = 'published',
+  }) async {
     final sorted = [...exams]
       ..sort((a, b) {
         final byDate = a.date.compareTo(b.date);
         return byDate != 0 ? byDate : a.session.compareTo(b.session);
       });
     _examsOverride = sorted;
+    _examsStatus = status;
     final payload = [
       for (final e in sorted)
         {
@@ -153,14 +195,35 @@ class AdminOverridesService {
     ];
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_examsKey, jsonEncode(payload));
+    await prefs.setString(_examsStatusKey, status);
     await _pushSetting(_examsKey, payload);
+    if (_hasLiveSupabase) {
+      try {
+        final client = SupabaseConfig.client!;
+        await client.from('official_exam_schedules').delete().neq('id', '');
+        await client.from('official_exam_schedules').insert([
+          for (var i = 0; i < sorted.length; i++)
+            {
+              'id': 'exam_${(i + 1).toString().padLeft(2, '0')}',
+              'course_name': sorted[i].courseName,
+              'exam_date': sorted[i].date.toIso8601String().split('T').first,
+              'session': sorted[i].session,
+              'status': status,
+            },
+        ]);
+      } catch (error, stack) {
+        AppLogger.warning('adminOverrides.pushExamsTable', error, stack);
+      }
+    }
     revision.value++;
   }
 
   static Future<void> resetExams() async {
     _examsOverride = null;
+    _examsStatus = 'published';
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_examsKey);
+    await prefs.remove(_examsStatusKey);
     await _deleteSetting(_examsKey);
     revision.value++;
   }
