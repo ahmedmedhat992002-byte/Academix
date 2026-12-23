@@ -52,14 +52,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Check if v1.0.21 release exists
+      - name: Check if v1.0.22 release exists
         id: release_check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0.21 >/dev/null 2>&1; then
+          if gh release view v1.0.22 >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Release v1.0.21 already exists; skipping build and publish."
+            echo "Release v1.0.22 already exists; skipping build and publish."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
@@ -91,19 +91,19 @@ jobs:
             echo "Gradle build failed (attempt $attempt), retrying after backoff..."
             sleep $((attempt * 15))
           done
-          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.21.apk
-          sha256sum academix-v1.0.21.apk
-      - name: Publish v1.0.21 GitHub Release
+          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.22.apk
+          sha256sum academix-v1.0.22.apk
+      - name: Publish v1.0.22 GitHub Release
         if: steps.release_check.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Academix v1.0.21 built from commit ${GITHUB_SHA}. Much stronger on-device academic chatbot: Egyptian Arabic, Modern Standard Arabic and English, typo tolerance, real answers about courses, exams, credits, GPA and registration status, conversation context and smart replies to everyday talk. No API key and no cost. If Android refuses to update the old installation because of a signing mismatch, uninstall the old app first, then install this APK."
-          if gh release view v1.0.21 >/dev/null 2>&1; then
-            echo "Release v1.0.21 already exists; skipping publish."
+          notes="Academix v1.0.22 built from commit ${GITHUB_SHA}. Removed the Student View option from the Advisor menu (Admin keeps it). Includes the stronger on-device academic chatbot from v1.0.21. If Android refuses to update the old installation because of a signing mismatch, uninstall the old app first, then install this APK."
+          if gh release view v1.0.22 >/dev/null 2>&1; then
+            echo "Release v1.0.22 already exists; skipping publish."
           else
-            gh release create v1.0.21 academix-v1.0.21.apk \
+            gh release create v1.0.22 academix-v1.0.22.apk \
               --target "$GITHUB_SHA" \
-              --title "Academix v1.0.21 (Android APK)" \
+              --title "Academix v1.0.22 (Android APK)" \
               --notes "$notes"
           fi
