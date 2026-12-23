@@ -14,7 +14,7 @@ class _GraduationPlannerState extends State<GraduationPlanner> {
   late final data = DegreePlan(widget.profile);
   late final plans = List.generate(
     2,
-    (_) => {...widget.profile.currentTermCourseCodes},
+    (_) => {...widget.profile.approvedTermCourseCodes},
   );
   int active = 0;
   String search = '';

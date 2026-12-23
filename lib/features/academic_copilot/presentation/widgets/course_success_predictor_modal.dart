@@ -43,7 +43,7 @@ class _CourseSuccessPredictorModalState
   @override
   void initState() {
     super.initState();
-    final enrolled = widget.profileState.currentTermCourseCodes.toList();
+    final enrolled = widget.profileState.approvedTermCourseCodes.toList();
     if (widget.initialCourseCode != null &&
         widget.initialCourseCode!.isNotEmpty) {
       _selectedCourse = widget.initialCourseCode!;
@@ -58,7 +58,7 @@ class _CourseSuccessPredictorModalState
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final isArabic = s.isArabic;
-    final enrolled = widget.profileState.currentTermCourseCodes.toList();
+    final enrolled = widget.profileState.approvedTermCourseCodes.toList();
 
     final prediction = CourseSuccessPredictorService.instance.predict(
       courseCode: _selectedCourse,

@@ -62,7 +62,7 @@ class _GpaWhatIfSimulatorModalState extends State<GpaWhatIfSimulatorModal> {
         final currentGpa = profileState.cumulativeGpa;
 
         // Current enrolled courses
-        final enrolledCourses = profileState.currentTermCourseCodes.map((code) {
+        final enrolledCourses = profileState.approvedTermCourseCodes.map((code) {
           return AcademixCoursesCatalog.allCourses.firstWhere(
             (c) => c.code == code,
             orElse: () => AcademicCourse(
