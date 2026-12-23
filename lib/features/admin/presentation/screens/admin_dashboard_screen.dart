@@ -254,8 +254,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 _tabController.animateTo(4);
               } else if (value == 'zero') {
                 _confirmResetData(isArabic);
-              } else if (value == 'student') {
-                context.go('/analytics');
               }
             },
             itemBuilder: (context) => [
@@ -264,10 +262,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 child: Text(
                   isArabic ? 'الجدول الدراسي الفصلي' : 'Semester Timetable',
                 ),
-              ),
-              PopupMenuItem(
-                value: 'student',
-                child: Text(isArabic ? 'واجهة الطالب' : 'Student View'),
               ),
               PopupMenuItem(
                 value: 'zero',
