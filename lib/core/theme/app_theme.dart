@@ -147,7 +147,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceSecondary,
-        selectedColor: const Color(0xFFDBEAFE),
+        selectedColor: AppColors.warningAmberLight,
         labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMain),
         side: const BorderSide(color: AppColors.borderSubtle),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
@@ -174,9 +174,14 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surfaceWhite,
-        indicatorColor: const Color(0xFFDBEAFE),
+        indicatorColor: AppColors.surfaceSecondary,
+        indicatorShape: const StadiumBorder(),
         elevation: 0,
         height: 68,
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+              size: 22,
+              color: states.contains(WidgetState.selected) ? AppColors.primaryRoyalBlue : AppColors.textMuted,
+            )),
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
               fontSize: 11,
               fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
@@ -194,8 +199,8 @@ class AppTheme {
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primaryBlueLight,
-        linearTrackColor: Color(0xFFDBEAFE),
-        circularTrackColor: Color(0xFFDBEAFE),
+        linearTrackColor: AppColors.borderSubtle,
+        circularTrackColor: AppColors.borderSubtle,
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
@@ -219,9 +224,9 @@ class AppTheme {
         ? GoogleFonts.cairoTextTheme()
         : GoogleFonts.plusJakartaSansTextTheme();
 
-    const darkBg = Color(0xFF0F172A);
-    const darkSurface = Color(0xFF1E293B);
-    const darkBorder = Color(0xFF334155);
+    const darkBg = Color(0xFF14100C);
+    const darkSurface = Color(0xFF1F1A14);
+    const darkBorder = Color(0xFF352D23);
 
     return ThemeData(
       useMaterial3: true,
@@ -311,12 +316,17 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: darkSurface,
         indicatorColor: const Color(0xFF1E3A8A),
+        indicatorShape: const StadiumBorder(),
         elevation: 0,
         height: 68,
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+              size: 22,
+              color: states.contains(WidgetState.selected) ? const Color(0xFF93C5FD) : const Color(0xFFA89F91),
+            )),
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
               fontSize: 11,
               fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
-              color: states.contains(WidgetState.selected) ? const Color(0xFF93C5FD) : const Color(0xFF94A3B8),
+              color: states.contains(WidgetState.selected) ? const Color(0xFF93C5FD) : const Color(0xFFA89F91),
             )),
       ),
       chipTheme: ChipThemeData(
