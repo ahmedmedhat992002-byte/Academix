@@ -82,6 +82,7 @@ class _AiAdvisingChatbotModalState extends State<AiAdvisingChatbotModal> {
       query: query,
       profile: widget.profileState,
       isArabic: isArabic,
+      history: List<ChatMessage>.from(_messages),
     );
 
     setState(() {
@@ -235,6 +236,24 @@ class _AiAdvisingChatbotModalState extends State<AiAdvisingChatbotModal> {
                       ),
                     ),
                     IconButton(
+                      icon: const Icon(Icons.restart_alt_rounded, size: 22),
+                      tooltip: isArabic ? 'محادثة جديدة' : 'New chat',
+                      onPressed: () {
+                        setState(() {
+                          _messages
+                            ..clear()
+                            ..add(
+                              AiAdvisingService.instance.generateResponse(
+                                query: '',
+                                profile: widget.profileState,
+                                isArabic: isArabic,
+                              ),
+                            );
+                        });
+                        _scrollToBottom();
+                      },
+                    ),
+                    IconButton(
                       icon: const Icon(Icons.close_rounded, size: 22),
                       onPressed: () => Navigator.pop(context),
                     ),
@@ -282,6 +301,22 @@ class _AiAdvisingChatbotModalState extends State<AiAdvisingChatbotModal> {
                 ),
                 _buildQuickChip(
                   isArabic ? 'هل عليّ إنذار أكاديمي؟' : 'Probation status?',
+                  isArabic,
+                ),
+                _buildQuickChip(
+                  isArabic ? 'أقرب امتحان إمتى؟' : 'Nearest exam?',
+                  isArabic,
+                ),
+                _buildQuickChip(
+                  isArabic ? 'موادي إيه الترم ده؟' : 'My courses?',
+                  isArabic,
+                ),
+                _buildQuickChip(
+                  isArabic ? 'حالة تسجيلي إيه؟' : 'Registration status?',
+                  isArabic,
+                ),
+                _buildQuickChip(
+                  isArabic ? 'جدول امتحاناتي كله' : 'All my exams',
                   isArabic,
                 ),
               ],
