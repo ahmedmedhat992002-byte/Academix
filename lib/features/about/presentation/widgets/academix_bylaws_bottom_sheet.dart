@@ -133,7 +133,7 @@ class AcademixBylawsBottomSheet extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.scaffoldBackground,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderSubtle),
       ),
@@ -250,7 +250,7 @@ class AcademixBylawsBottomSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.scaffoldBackground,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderSubtle),
       ),
@@ -340,7 +340,7 @@ class AcademixBylawsBottomSheet extends StatelessWidget {
           }),
           Container(
             padding: const EdgeInsets.all(10),
-            color: const Color(0xFFF8FAFC),
+            color: AppColors.scaffoldBackground,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -422,7 +422,7 @@ class AcademixBylawsBottomSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.scaffoldBackground,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderSubtle),
       ),
