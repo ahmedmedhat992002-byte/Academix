@@ -52,14 +52,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Check if v1.0.23 release exists
+      - name: Check if v1.0.24 release exists
         id: release_check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0.23 >/dev/null 2>&1; then
+          if gh release view v1.0.24 >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Release v1.0.23 already exists; skipping build and publish."
+            echo "Release v1.0.24 already exists; skipping build and publish."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
@@ -91,19 +91,19 @@ jobs:
             echo "Gradle build failed (attempt $attempt), retrying after backoff..."
             sleep $((attempt * 15))
           done
-          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.23.apk
-          sha256sum academix-v1.0.23.apk
-      - name: Publish v1.0.23 GitHub Release
+          cp build/app/outputs/flutter-apk/app-release.apk academix-v1.0.24.apk
+          sha256sum academix-v1.0.24.apk
+      - name: Publish v1.0.24 GitHub Release
         if: steps.release_check.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Academix v1.0.23 built from commit ${GITHUB_SHA}. The chatbot now answers with a real AI model (Gemini Flash-Lite) through a secure Supabase Edge Function, using your real courses, credits, exams and registration status as context, in Egyptian Arabic, Modern Standard Arabic or English. The on-device engine remains as a silent fallback whenever the model is unavailable. If Android refuses to update the old installation because of a signing mismatch, uninstall the old app first, then install this APK."
-          if gh release view v1.0.23 >/dev/null 2>&1; then
-            echo "Release v1.0.23 already exists; skipping publish."
+          notes="Academix v1.0.24 built from commit ${GITHUB_SHA}. Features a cleaner sign-in screen redesign with distinct Student, Advisor, and Admin role themes and animated role switching."
+          if gh release view v1.0.24 >/dev/null 2>&1; then
+            echo "Release v1.0.24 already exists; skipping publish."
           else
-            gh release create v1.0.23 academix-v1.0.23.apk \
+            gh release create v1.0.24 academix-v1.0.24.apk \
               --target "$GITHUB_SHA" \
-              --title "Academix v1.0.23 (Android APK)" \
+              --title "Academix v1.0.24 (Android APK)" \
               --notes "$notes"
           fi
