@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../core/admin/admin_overrides_service.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/services/announcements_service.dart';
@@ -73,6 +75,66 @@ class GeminiChatService {
     } catch (_) {
       // 503 gemini_not_configured, 429 quota/rate limit, offline,
       // timeout, function missing: all fall back silently.
+      return null;
+    }
+  }
+
+  /// Sends a structured analytics tool request (`mode: 'tool'`) to the
+  /// `academix-chat` Edge Function. Returns the raw reply string, or null
+  /// when the remote path is unavailable so the caller falls back locally.
+  Future<String?> tryToolReply({
+    required String tool,
+    required Map<String, dynamic> input,
+    required AcademicProfileState profile,
+    DateTime? now,
+  }) async {
+    try {
+      final data = await _invoker(<String, dynamic>{
+        'mode': 'tool',
+        'tool': tool,
+        'input': input,
+        'context': buildContext(profile, now: now),
+      }).timeout(timeout);
+      if (data is Map) {
+        final reply = data['reply'];
+        if (reply is String && reply.trim().isNotEmpty) {
+          return reply.trim();
+        }
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Calls [tryToolReply] and parses the JSON object response, stripping
+  /// optional markdown code fences. Returns null on any failure.
+  Future<Map<String, dynamic>?> tryToolJson({
+    required String tool,
+    required Map<String, dynamic> input,
+    required AcademicProfileState profile,
+    DateTime? now,
+  }) async {
+    final raw = await tryToolReply(
+      tool: tool,
+      input: input,
+      profile: profile,
+      now: now,
+    );
+    if (raw == null) return null;
+    try {
+      var cleaned = raw.trim();
+      if (cleaned.startsWith('```')) {
+        cleaned = cleaned
+            .replaceFirst(RegExp(r'^```(?:json)?\s*', caseSensitive: false), '')
+            .replaceFirst(RegExp(r'\s*```$'), '')
+            .trim();
+      }
+      final decoded = jsonDecode(cleaned);
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      return null;
+    } catch (_) {
       return null;
     }
   }
