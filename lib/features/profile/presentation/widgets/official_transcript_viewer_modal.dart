@@ -106,7 +106,7 @@ class OfficialTranscriptViewerModal extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: AppColors.scaffoldBackground,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: const Color(0xFFCBD5E1)),
                       boxShadow: const [
