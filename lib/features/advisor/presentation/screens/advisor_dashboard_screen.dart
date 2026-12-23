@@ -1295,7 +1295,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.surfaceSecondary,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
@@ -1473,7 +1473,7 @@ class _AdvisorDashboardScreenState extends State<AdvisorDashboardScreen>
                         : 'Search student by name, ID, major...',
                     prefixIcon: const Icon(Icons.search, size: 20),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
+                    fillColor: AppColors.scaffoldBackground,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 10,
