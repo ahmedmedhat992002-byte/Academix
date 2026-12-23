@@ -2623,7 +2623,10 @@ class _AcademicAnalyticsDashboardScreenState
               iconBg: const Color(0xFFFFEDD5),
               title: isArabic ? 'مفكك المشروعات' : 'Assignment Breakdown',
               subtitle: isArabic ? 'جدولة أسبوعية للتسليمات' : 'Milestones scheduler',
-              onTap: () => AssignmentBreakdownModal.show(context),
+              onTap: () => AssignmentBreakdownModal.show(
+                context,
+                profileState: profileState,
+              ),
             ),
 
             // 6. Study Technique Matcher
@@ -2634,7 +2637,11 @@ class _AcademicAnalyticsDashboardScreenState
               iconBg: const Color(0xFFD1FAE5),
               title: isArabic ? 'أسلوب المذاكرة' : 'Study Technique Matcher',
               subtitle: isArabic ? 'تشخيص الطريقة الأنسب' : 'Match technique to nature',
-              onTap: () => StudyTechniqueModal.show(context),
+              onTap: () => StudyTechniqueModal.show(
+                context,
+                courseName: activeCourse.localizedName(isArabic),
+                profileState: profileState,
+              ),
             ),
 
             // 7. Academic Petitions & Grievances
